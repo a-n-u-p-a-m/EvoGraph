@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: "EvoGraph Dashboards"
+    orgId: 1
+    folder: "EvoGraph"
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /etc/grafana/provisioning/dashboards

@@ -1,0 +1,68 @@
+# GPU Serving Overlay for vLLM Small/Large Cascade
+# Usage (on a GPU host with NVIDIA Container Toolkit):
+#   docker compose -f docker-compose.yml -f infra/serving/vllm-compose.gpu.yml up -d
+
+services:
+  vllm-small:
+    image: vllm/vllm-openai:v0.6.4.post1
+    container_name: evograph-vllm-small
+    ports:
+      - "8001:8001"
+    environment:
+      HUGGING_FACE_HUB_TOKEN: "${HF_TOKEN:-}"
+    volumes:
+      - huggingface_cache:/root/.cache/huggingface
+      - ./data/adapters:/adapters:ro
+    command: >
+      --model Qwen/Qwen3-4B
+      --served-model-name Qwen/Qwen3-4B
+      --host 0.0.0.0
+      --port 8001
+      --dtype bfloat16
+      --enable-prefix-caching
+      --guided-decoding-backend xgrammar
+      --enable-lora
+      --max-loras 4
+      --max-lora-rank 32
+      --gpu-memory-utilization 0.85
+      --max-model-len 16384
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped
+
+  vllm-large:
+    image: vllm/vllm-openai:v0.6.4.post1
+    container_name: evograph-vllm-large
+    ports:
+      - "8002:8002"
+    environment:
+      HUGGING_FACE_HUB_TOKEN: "${HF_TOKEN:-}"
+    volumes:
+      - huggingface_cache:/root/.cache/huggingface
+    command: >
+      --model Qwen/Qwen3-30B-A3B
+      --served-model-name Qwen/Qwen3-30B-A3B
+      --host 0.0.0.0
+      --port 8002
+      --dtype bfloat16
+      --kv-cache-dtype fp8
+      --enable-prefix-caching
+      --guided-decoding-backend xgrammar
+      --gpu-memory-utilization 0.90
+      --max-model-len 32768
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    restart: unless-stopped
+
+volumes:
+  huggingface_cache:

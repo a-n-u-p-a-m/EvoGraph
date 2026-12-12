@@ -1,0 +1,82 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# EvoGraph Centralized Configuration
+# Overridable at runtime via `EVOGRAPH_*` environment variables.
+# ─────────────────────────────────────────────────────────────────────────────
+
+app:
+  name: "EvoGraph"
+  env: "local"
+  log_level: "INFO"
+  api_host: "0.0.0.0"
+  api_port: 8000
+
+domains:
+  - "mechanistic_interpretability"
+  - "graph_ml"
+  - "causal_ai"
+
+neo4j:
+  uri: "bolt://localhost:7687"
+  user: "neo4j"
+  password: "evograph_dev_password"
+  database: "neo4j"
+  vector_index_name: "evograph_entity_embeddings"
+  embedding_dim: 1024
+
+redis:
+  url: "redis://localhost:6379/0"
+  semantic_cache_ttl_seconds: 3600
+  semantic_cache_threshold: 0.94
+  ingestion_stream_key: "evograph:ingestion:jobs"
+  ingestion_consumer_group: "evograph-ingestion-workers"
+
+postgres:
+  host: "localhost"
+  port: 5432
+  user: "evograph"
+  password: "evograph_dev_password"
+  database: "evograph_checkpoints"
+
+serving:
+  small_model:
+    name: "Qwen/Qwen3-4B"
+    base_url: "http://localhost:8001/v1"
+    thinking_mode: false
+    max_tokens: 1024
+    temperature: 0.1
+  large_model:
+    name: "Qwen/Qwen3-30B-A3B"
+    base_url: "http://localhost:8002/v1"
+    thinking_mode: true
+    max_tokens: 2048
+    temperature: 0.2
+  enable_prefix_caching: true
+  enable_guided_decoding: true
+  speculative_decoding_method: "ngram"
+  kv_cache_dtype: "fp16"
+
+ingestion:
+  parser_backend: "docling"
+  entity_resolution_threshold: 0.85
+  hitl_confidence_threshold: 0.75
+  max_retries: 3
+
+retrieval:
+  default_strategy: "bridge_aware"
+  default_k_hop: 2
+  vector_top_k: 12
+  bridge_boost_weight: 1.5
+
+guardrails:
+  enable_input_rails: true
+  enable_cypher_ast_validator: true
+  enforce_read_only_hot_path: true
+  enable_output_grounding: true
+  min_grounding_score: 0.80
+
+observability:
+  service_name: "evograph-api"
+  otel_endpoint: "http://localhost:4317"
+  mlflow_tracking_uri: "http://localhost:5000"
+  langfuse_host: "http://localhost:3001"
+  prometheus_metrics_path: "/metrics"

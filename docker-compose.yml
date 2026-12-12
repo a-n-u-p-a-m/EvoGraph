@@ -1,0 +1,174 @@
+name: evograph
+
+services:
+  # ── Stateful Backing Stores ─────────────────────────────────────────────────
+  neo4j:
+    image: neo4j:5.24-community
+    container_name: evograph-neo4j
+    ports:
+      - "7474:7474"   # Neo4j Browser
+      - "7687:7687"   # Bolt protocol
+    environment:
+      NEO4J_AUTH: "${EVOGRAPH_NEO4J_USER:-neo4j}/${EVOGRAPH_NEO4J_PASSWORD:-evograph_dev_password}"
+      NEO4J_PLUGINS: '["apoc"]'
+      NEO4J_server_memory_heap_initial__size: "512m"
+      NEO4J_server_memory_heap_max__size: "1G"
+    volumes:
+      - neo4j_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:7474 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: evograph-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: evograph-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: "${EVOGRAPH_POSTGRES_USER:-evograph}"
+      POSTGRES_PASSWORD: "${EVOGRAPH_POSTGRES_PASSWORD:-evograph_dev_password}"
+      POSTGRES_DB: "${EVOGRAPH_POSTGRES_DB:-evograph_checkpoints}"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${EVOGRAPH_POSTGRES_USER:-evograph} -d ${EVOGRAPH_POSTGRES_DB:-evograph_checkpoints}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ── Experiment Tracking & LLM Observability ─────────────────────────────────
+  mlflow:
+    build:
+      context: .
+      dockerfile: docker/mlflow.Dockerfile
+    container_name: evograph-mlflow
+    ports:
+      - "5000:5000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: >
+      mlflow server
+      --host 0.0.0.0
+      --port 5000
+      --backend-store-uri postgresql://${EVOGRAPH_POSTGRES_USER:-evograph}:${EVOGRAPH_POSTGRES_PASSWORD:-evograph_dev_password}@postgres:5432/mlflow_db
+      --default-artifact-root /mlflow/artifacts
+    volumes:
+      - mlflow_artifacts:/mlflow/artifacts
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3)\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  langfuse:
+    image: langfuse/langfuse:2
+    container_name: evograph-langfuse
+    ports:
+      - "3001:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: "postgresql://${EVOGRAPH_POSTGRES_USER:-evograph}:${EVOGRAPH_POSTGRES_PASSWORD:-evograph_dev_password}@postgres:5432/langfuse_db"
+      NEXTAUTH_SECRET: "evograph-local-dev-nextauth-secret"
+      SALT: "evograph-local-dev-salt"
+      NEXTAUTH_URL: "http://localhost:3001"
+      TELEMETRY_ENABLED: "false"
+    restart: unless-stopped
+
+  # ── Metrics & Distributed Tracing Spine ─────────────────────────────────────
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.111.0
+    container_name: evograph-otel-collector
+    command: ["--config=/etc/otel-collector-config.yaml"]
+    ports:
+      - "4317:4317"   # OTLP gRPC
+      - "4318:4318"   # OTLP HTTP
+      - "8889:8889"   # Prometheus metrics exporter
+    volumes:
+      - ./infra/observability/otel-collector-config.yaml:/etc/otel-collector-config.yaml:ro
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.55.0
+    container_name: evograph-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./infra/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    depends_on:
+      - otel-collector
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.2.2
+    container_name: evograph-grafana
+    ports:
+      - "3002:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: "admin"
+      GF_SECURITY_ADMIN_PASSWORD: "evograph_dev_password"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./infra/observability/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./infra/observability/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./infra/observability/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+  # ── Application Services (start with `docker compose --profile app up`) ─────
+  api:
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    container_name: evograph-api
+    ports:
+      - "8000:8000"
+    environment:
+      EVOGRAPH_NEO4J_URI: "bolt://neo4j:7687"
+      EVOGRAPH_REDIS_URL: "redis://redis:6379/0"
+      EVOGRAPH_POSTGRES_HOST: "postgres"
+      EVOGRAPH_OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector:4317"
+      EVOGRAPH_MLFLOW_TRACKING_URI: "http://mlflow:5000"
+      EVOGRAPH_LANGFUSE_HOST: "http://langfuse:3000"
+    depends_on:
+      neo4j:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  neo4j_data:
+  redis_data:
+  postgres_data:
+  mlflow_artifacts:
+  prometheus_data:
+  grafana_data:

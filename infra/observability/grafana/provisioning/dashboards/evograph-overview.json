@@ -1,0 +1,41 @@
+{
+  "uid": "evograph-overview",
+  "title": "EvoGraph — Hot Path, Guardrails & Serving Overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Hot Path Queries Total",
+      "gridPos": { "h": 6, "w": 6, "x": 0, "y": 0 },
+      "targets": [{ "expr": "evograph_hot_path_queries_total", "refId": "A" }]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Guardrail Blocks Total",
+      "gridPos": { "h": 6, "w": 6, "x": 6, "y": 0 },
+      "targets": [{ "expr": "evograph_guardrail_blocks_total", "refId": "A" }]
+    },
+    {
+      "id": 3,
+      "type": "gauge",
+      "title": "Semantic Cache Hit Rate",
+      "gridPos": { "h": 6, "w": 6, "x": 12, "y": 0 },
+      "fieldConfig": { "defaults": { "min": 0, "max": 1, "unit": "percentunit" } },
+      "targets": [{ "expr": "evograph_semantic_cache_hit_rate", "refId": "A" }]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Query & Guardrail Rate Over Time",
+      "gridPos": { "h": 8, "w": 18, "x": 0, "y": 6 },
+      "targets": [
+        { "expr": "rate(evograph_hot_path_queries_total[1m])", "legendFormat": "Queries/s", "refId": "A" },
+        { "expr": "rate(evograph_guardrail_blocks_total[1m])", "legendFormat": "Blocks/s", "refId": "B" }
+      ]
+    }
+  ]
+}

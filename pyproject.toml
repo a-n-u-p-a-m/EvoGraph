@@ -1,0 +1,102 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "evograph"
+version = "0.1.0"
+description = "EvoGraph: A Distributed, Cloud-Native, Agentic Research-Evolution GraphRAG Platform"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [
+    { name = "Anupam Dwivedi" },
+]
+
+dependencies = [
+    "pydantic>=2.8.0",
+    "pyyaml>=6.0.2",
+    "python-dotenv>=1.0.1",
+    "httpx>=0.27.2",
+    "neo4j>=5.24.0",
+    "redis>=5.1.0",
+    "psycopg[binary,pool]>=3.2.0",
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.31.0",
+    "websockets>=13.1",
+    "opentelemetry-api>=1.27.0",
+    "opentelemetry-sdk>=1.27.0",
+    "opentelemetry-exporter-otlp>=1.27.0",
+    "opentelemetry-instrumentation-fastapi>=0.48b0",
+    "prometheus-client>=0.21.0",
+    "langfuse>=2.50.0",
+    "structlog>=24.4.0",
+]
+
+[project.optional-dependencies]
+ingestion = [
+    "langgraph>=0.2.35",
+    "langgraph-checkpoint-postgres>=2.0.0",
+    "docling>=2.5.0",
+    "numpy>=1.26.4",
+]
+serving = [
+    "vllm>=0.6.3",
+    "xgrammar>=0.1.5",
+    "openai>=1.51.0",
+]
+train = [
+    "torch>=2.5.0",
+    "triton>=3.1.0",
+    "liger-kernel>=0.4.0",
+    "transformers>=4.46.0",
+    "peft>=0.13.0",
+    "datasets>=3.0.0",
+    "ray[data,train]>=2.37.0",
+    "mlflow>=2.17.0",
+    "boto3>=1.35.0",
+]
+eval = [
+    "ragas>=0.2.0",
+    "mlflow>=2.17.0",
+    "locust>=2.31.0",
+]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+    "pytest-cov>=5.0.0",
+    "hypothesis>=6.115.0",
+    "testcontainers[neo4j,redis,postgres]>=4.8.0",
+    "ruff>=0.6.9",
+    "mypy>=1.11.2",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/evograph"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "unit: fast unit and Hypothesis property-based tests (Layer 1)",
+    "kernel: GPU/Triton and distributed FSDP2/DCP tests (Layer 2)",
+    "integration: Testcontainers integration and contract tests (Layer 3)",
+    "eval: Ragas and adversarial guardrail CI gates (Layer 4)",
+    "chaos: Locust load and fault-injection tests (Layer 5)",
+]
+
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = true
+warn_unused_configs = true
+ignore_missing_imports = true

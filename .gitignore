@@ -7,40 +7,54 @@ __pycache__/
 dist/
 build/
 *.egg
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.hypothesis/
+htmlcov/
+.coverage
 
 # Virtual environments
 .venv/
 venv/
 env/
 
-# IDE
+# Node / Next.js (web/)
+web/node_modules/
+web/.next/
+web/out/
+web/.turbo/
+web/tsconfig.tsbuildinfo
+npm-debug.log*
+
+# IDE & OS
 .vscode/
 .idea/
 *.swp
 *.swo
-
-# Environment
-.env
-
-# Data (large files, local only)
-data/papers/
-data/graphs/
-data/embeddings/
-data/models/
-
-# Streamlit
-.streamlit/
-
-# Jupyter
-.ipynb_checkpoints/
-
-# OS
 .DS_Store
 Thumbs.db
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+
+# Local Data, Models, Checkpoints & Artifacts
+data/
+mlruns/
+mlartifacts/
+checkpoints/
+*.ckpt
+*.pt
+*.safetensors
+
+# Terraform
+infra/terraform/.terraform/
+infra/terraform/*.tfstate
+infra/terraform/*.tfstate.*
+infra/terraform/*.tfvars
 
 # Logs
 *.log
 logs/
-
-# W&B
-wandb/
