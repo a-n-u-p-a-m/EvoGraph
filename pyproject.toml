@@ -22,6 +22,7 @@ dependencies = [
     "redis>=5.1.0",
     "psycopg[binary,pool]>=3.2.0",
     "fastapi>=0.115.0",
+    "python-multipart>=0.0.9",
     "uvicorn[standard]>=0.31.0",
     "websockets>=13.1",
     "opentelemetry-api>=1.27.0",
@@ -38,6 +39,7 @@ ingestion = [
     "langgraph>=0.2.35",
     "langgraph-checkpoint-postgres>=2.0.0",
     "docling>=2.5.0",
+    "pymupdf>=1.24.0",
     "numpy>=1.26.4",
 ]
 serving = [

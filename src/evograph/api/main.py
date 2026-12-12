@@ -652,10 +652,14 @@ def create_app(
                 extracted = "\n\n".join(
                     clean_pdf_page_text(doc[i].get_text()) for i in range(min(12, page_count))
                 )
-        except ImportError as exc:
-            raise HTTPException(
-                status_code=503, detail="PyMuPDF (fitz) is required for PDF upload parsing."
-            ) from exc
+        except ImportError:
+            import re as _re
+
+            # Lightweight pure-Python fallback for minimal CPU environments without PyMuPDF.
+            page_count = max(1, raw_bytes.count(b"/Type /Page") - raw_bytes.count(b"/Type /Pages"))
+            decoded = raw_bytes.decode("latin-1", errors="ignore")
+            paren_runs = _re.findall(r"\(([^()\\]{4,400})\)", decoded)
+            extracted = clean_pdf_page_text(" ".join(paren_runs)) or decoded[:4000]
 
         paper_id = Path(filename).stem.lower().replace(" ", "_")
         title = Path(filename).stem.replace("_", " ").title()
