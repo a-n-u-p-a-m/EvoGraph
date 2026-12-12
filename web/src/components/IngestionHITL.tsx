@@ -1,10 +1,11 @@
 "use client";
 
 import { ChangeEvent, DragEvent, useEffect, useState } from "react";
-import { Check, FileUp, RefreshCw, RotateCcw, Upload, X } from "lucide-react";
+import { Check, FileUp, Play, RefreshCw, RotateCcw, Upload, X } from "lucide-react";
 import {
   fetchPendingHITL,
   PendingHITLThreadDTO,
+  processQueuedIngestionNow,
   reviewHITL,
   rollbackLastMutation,
   submitIngestion,
@@ -20,7 +21,11 @@ const PIPELINE_STAGES = [
   "6. Commit & Tarjan",
 ] as const;
 
-export default function IngestionHITL() {
+export default function IngestionHITL({
+  onGraphUpdated,
+}: {
+  onGraphUpdated?: () => void;
+}) {
   const [paperId, setPaperId] = useState("paper_custom_2026");
   const [title, setTitle] = useState("Causal Sparse Feature Circuits in Graph Transformers");
   const [domainHint, setDomainHint] = useState("cross_domain");
@@ -31,6 +36,7 @@ export default function IngestionHITL() {
 
   const [dragActive, setDragActive] = useState(false);
   const [uploadingPdf, setUploadingPdf] = useState(false);
+  const [processingQueue, setProcessingQueue] = useState(false);
   const [activeStageIdx, setActiveStageIdx] = useState<number>(0);
   const [submitStatus, setSubmitStatus] = useState<string | null>(null);
   const [threads, setThreads] = useState<PendingHITLThreadDTO[]>([]);
@@ -110,6 +116,26 @@ export default function IngestionHITL() {
     if (file) void handlePdfFile(file);
   };
 
+  const handleProcessNow = async () => {
+    setProcessingQueue(true);
+    setError(null);
+    try {
+      const res = await processQueuedIngestionNow();
+      setActiveStageIdx(5);
+      setSubmitStatus(
+        res.processed_jobs > 0
+          ? `Processed ${res.processed_jobs} queued job(s): committed [${res.committed_nodes.join(", ")}] & extracted ${res.extracted_claims} quantitative claim(s).`
+          : "No pending jobs in the ingestion queue.",
+      );
+      await refreshQueue();
+      onGraphUpdated?.();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setProcessingQueue(false);
+    }
+  };
+
   const handleDecision = async (threadId: string, itemId: string, approved: boolean) => {
     setError(null);
     try {
@@ -136,7 +162,17 @@ export default function IngestionHITL() {
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       {/* 6-Stage Cold Path 1 Pipeline Stepper */}
       <div className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        <div className="card-title">Cold Path 1 — Cyclic LangGraph Ingestion Pipeline</div>
+        <div className="card-title">
+          <span>Cold Path 1 — Cyclic LangGraph Ingestion Pipeline</span>
+          <button
+            className="btn"
+            style={{ fontSize: "0.76rem", padding: "6px 12px" }}
+            disabled={processingQueue}
+            onClick={() => void handleProcessNow()}
+          >
+            <Play size={13} /> {processingQueue ? "Processing..." : "Process Queued Jobs Now"}
+          </button>
+        </div>
         <div
           style={{
             display: "grid",

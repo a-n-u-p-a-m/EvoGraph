@@ -98,7 +98,7 @@ def _synthesize_natural_language_answer(
     query: str,
     retrieval: RetrievalResult,
     *,
-    min_relevance_for_answer: float = 0.10,
+    min_relevance_for_answer: float = 0.18,
 ) -> GroundedAnswerOutput:
     """Synthesize fluent, citation-numbered scholarly Markdown prose from graph + PDF chunks."""
     if not retrieval.nodes or retrieval.max_relevance_score < min_relevance_for_answer:
@@ -178,7 +178,24 @@ def _synthesize_natural_language_answer(
                 + "\n".join(lineage_bullets)
             )
 
-    # 3. Supporting Excerpts from Real Indexed arXiv PDF Chunks (Dual-Level GraphRAG!)
+    # 3. Quantitative & Empirical Comparison Table when QuantitativeClaims match the subgraph
+    if retrieval.claims:
+        table_rows = [
+            "| Method / Concept | Benchmark / Dataset | Metric | Empirical Finding |",
+            "|---|---|---|---|",
+        ]
+        for claim in retrieval.claims[:4]:
+            ent = node_by_id.get(claim.entity_id)
+            ent_label = ent.name if ent else claim.entity_id
+            c_tag = _cite(claim.entity_id, None, claim.paper_id)
+            safe_stmt = claim.statement.replace("|", "/")
+            table_rows.append(
+                f"| **{ent_label}** {c_tag} | {claim.dataset or 'Benchmark'} | "
+                f"{claim.metric or 'Result'} (`{claim.value}`) | {safe_stmt} |"
+            )
+        sections.append("### Empirical & Quantitative Comparison\n" + "\n".join(table_rows))
+
+    # 4. Supporting Excerpts from Real Indexed arXiv PDF Chunks (Dual-Level GraphRAG!)
     if retrieval.chunks:
         chunk_bullets: list[str] = []
         for chunk in retrieval.chunks[:3]:
@@ -391,6 +408,7 @@ class HotPathQueryService:
             retrieval.nodes,
             retrieval.edges,
             retrieved_chunks=retrieval.chunks,
+            retrieved_claims=retrieval.claims,
         )
 
         vector_comparison: VectorBaselineComparison | None = None
@@ -440,15 +458,105 @@ class HotPathQueryService:
         )
         return response
 
+    @property
+    def synthesizer_mode(self) -> str:
+        if self._cascade is None:
+            return "natural-language-graph-synthesizer"
+        return f"live-llm ({self._cascade.small_client.endpoint.name})"
+
     async def stream_execute(self, request: QueryRequest) -> AsyncIterator[dict[str, Any]]:
-        """Stream live LLM tokens when vLLM/Ollama is active, else structured prose chunks."""
+        """Stream live SSE tokens from Ollama/vLLM when active, else structured prose chunks."""
+        # If a live LLM cascade is configured, attempt direct SSE token streaming after retrieval
+        if self._cascade is not None and not request.compare_vector_rag:
+            rail = self.input_guardrail.check(request.query)
+            if not rail.allowed:
+                res = await self.execute(request)
+                yield {"type": "token", "delta": res.answer}
+                yield {"type": "complete", "response": res.model_dump(mode="json")}
+                return
+
+            start = time.perf_counter()
+            clean_query = rail.sanitized_query
+            route = await self.complexity_router.route(clean_query)
+            with self._uow_factory() as uow:
+                retriever = build_retriever(request.strategy, k_hop=request.k_hop)
+                retrieval = retriever.retrieve(
+                    clean_query,
+                    uow.repo,
+                    self.embedder,
+                    top_k=request.top_k,
+                    year_min=request.year_min,
+                    year_max=request.year_max,
+                    relation_types=request.relation_types,
+                )
+            cypher_check = self.cypher_validator.validate(retrieval.cypher_used)
+            if cypher_check.is_valid and retrieval.nodes and retrieval.max_relevance_score >= 0.18:
+                stream_messages = self._build_synthesis_messages(clean_query, retrieval)
+                task_kind = (
+                    TaskRouteKind.CROSS_DOMAIN_SYNTHESIS
+                    if route.use_large_model
+                    else TaskRouteKind.NL2CYPHER_1HOP
+                )
+                llm_req = LLMRequest(
+                    messages=stream_messages,
+                    task_kind=task_kind,
+                    response_schema=None,
+                )
+                collected: list[str] = []
+                try:
+                    async for delta in self._cascade.stream_tokens(llm_req):
+                        collected.append(delta)
+                        yield {"type": "token", "delta": delta}
+                    full_answer = "".join(collected).strip()
+                    if full_answer:
+                        cites = [
+                            CitationRef(
+                                entity_id=n.id,
+                                source_paper=n.source_papers[0] if n.source_papers else "",
+                            )
+                            for n in retrieval.nodes[:4]
+                        ]
+                        grounded_out = GroundedAnswerOutput(
+                            answer=full_answer,
+                            citations=cites,
+                            confidence=0.9,
+                        )
+                        grounding = self.grounding_verifier.verify(
+                            grounded_out,
+                            retrieval.nodes,
+                            retrieval.edges,
+                            retrieved_chunks=retrieval.chunks,
+                            retrieved_claims=retrieval.claims,
+                        )
+                        elapsed = round((time.perf_counter() - start) * 1000.0, 3)
+                        self.total_queries += 1
+                        self.latencies_ms.append(elapsed)
+                        resp = QueryResponse(
+                            query=clean_query,
+                            blocked=False,
+                            input_guardrail=rail,
+                            cache_hit=False,
+                            route=route,
+                            cypher_validation=cypher_check,
+                            retrieval=retrieval,
+                            answer=full_answer,
+                            citations=cites,
+                            grounding=grounding,
+                            model_used=self._cascade.small_client.endpoint.name,
+                            total_latency_ms=elapsed,
+                        )
+                        yield {"type": "complete", "response": resp.model_dump(mode="json")}
+                        return
+                except Exception:
+                    # Graceful fallback to full execute() pipeline below
+                    pass
+
         result = await self.execute(request)
         if result.blocked or not result.answer:
             yield {"type": "token", "delta": result.answer}
             yield {"type": "complete", "response": result.model_dump(mode="json")}
             return
 
-        # Stream cleanly preserving Markdown line breaks and punctuation
         pieces = result.answer.splitlines(keepends=True)
         for line in pieces:
             words = line.split(" ")

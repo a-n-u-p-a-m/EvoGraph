@@ -22,7 +22,9 @@ from evograph.training.mole_qlora_trainer import (
     GRPORewardBreakdown,
     GRPORewardCalculator,
     QLoRAMoLETrainingConfig,
+    build_qlora_peft_recipe,
     compute_grpo_group_advantages,
+    export_ollama_modelfile,
     run_grpo_mole_alignment_step,
 )
 from evograph.training.synthetic_data import (
@@ -55,11 +57,13 @@ __all__ = [
     "SyntheticTrajectory",
     "Track2ConfigEntry",
     "Track3ModelComparison",
+    "build_qlora_peft_recipe",
     "build_torch_mole_linear",
     "build_track2_experiment_matrix",
     "compute_grpo_group_advantages",
     "compute_topk_routing_and_aux_loss_python",
     "evaluate_track3_moe_routing_comparison",
+    "export_ollama_modelfile",
     "export_trajectories_jsonl",
     "generate_synthetic_trajectories",
     "run_grpo_mole_alignment_step",

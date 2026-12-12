@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Graph from "graphology";
-import { Compass, GitBranch, Layers, RefreshCw, Search } from "lucide-react";
+import { Compass, GitBranch, Layers, MessageSquareCode, RefreshCw, Search } from "lucide-react";
 import {
   CommunitySummaryDTO,
   fetchCommunities,
@@ -46,7 +46,11 @@ const RELATION_VERBS: Record<string, string> = {
   EVALUATES_ON: "evaluates on",
 };
 
-export default function GraphExplorer() {
+export default function GraphExplorer({
+  onAskLineage,
+}: {
+  onAskLineage?: (question: string) => void;
+}) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [data, setData] = useState<GraphResponseDTO | null>(null);
   const [domainFilter, setDomainFilter] = useState<string>("all");
@@ -414,13 +418,28 @@ export default function GraphExplorer() {
             </button>
           )}
           {shortestPath && (
-            <span className="badge badge-cai" style={{ marginLeft: 4 }}>
-              {shortestPath.found
-                ? `${shortestPath.hop_count} hop(s): ${shortestPath.node_ids
-                    .map((id) => nodeNameById.get(id) ?? id)
-                    .join(" → ")}`
-                : "No path found in current graph"}
-            </span>
+            <>
+              <span className="badge badge-cai" style={{ marginLeft: 4 }}>
+                {shortestPath.found
+                  ? `${shortestPath.hop_count} hop(s): ${shortestPath.node_ids
+                      .map((id) => nodeNameById.get(id) ?? id)
+                      .join(" → ")}`
+                  : "No path found in current graph"}
+              </span>
+              {shortestPath.found && onAskLineage && (
+                <button
+                  className="btn btn-secondary"
+                  style={{ fontSize: "0.75rem", padding: "5px 10px" }}
+                  onClick={() =>
+                    onAskLineage(
+                      `Explain the evolutionary bridge path connecting ${nodeNameById.get(shortestPath.source_id) ?? shortestPath.source_id} to ${nodeNameById.get(shortestPath.target_id) ?? shortestPath.target_id}.`,
+                    )
+                  }
+                >
+                  <MessageSquareCode size={13} /> Ask About This Path →
+                </button>
+              )}
+            </>
           )}
         </div>
       </div>
@@ -500,6 +519,19 @@ export default function GraphExplorer() {
                 >
                   Set as Path Target
                 </button>
+                {onAskLineage && (
+                  <button
+                    className="btn"
+                    style={{ fontSize: "0.74rem", padding: "4px 9px" }}
+                    onClick={() =>
+                      onAskLineage(
+                        `Trace the evolutionary lineage, refutations, and cross-domain bridges involving ${selectedNode.name}.`,
+                      )
+                    }
+                  >
+                    <MessageSquareCode size={12} /> Ask EvoGraph →
+                  </button>
+                )}
               </div>
               <div style={{ fontSize: "0.78rem", color: "var(--muted)" }}>
                 Canonical ID: <code>{selectedNode.id}</code>

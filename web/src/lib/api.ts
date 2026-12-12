@@ -37,6 +37,34 @@ export interface PaperChunkDTO {
   text: string;
 }
 
+export interface QuantitativeClaimDTO {
+  claim_id: string;
+  entity_id: string;
+  paper_id: string;
+  statement: string;
+  dataset: string;
+  metric: string;
+  value: string;
+}
+
+export interface RuntimeStatusDTO {
+  store_mode: string;
+  synthesizer_mode: string;
+  embedder_mode: string;
+  node_count: number;
+  edge_count: number;
+  chunk_count: number;
+  claim_count: number;
+  pending_hitl_count: number;
+  version: string;
+}
+
+export interface ProcessQueueResponseDTO {
+  processed_jobs: number;
+  committed_nodes: string[];
+  extracted_claims: number;
+}
+
 export interface GraphResponseDTO {
   nodes: GraphNodeDTO[];
   edges: GraphEdgeDTO[];
@@ -133,6 +161,7 @@ export interface QueryResponseDTO {
     nodes: GraphNodeDTO[];
     edges: GraphEdgeDTO[];
     chunks?: PaperChunkDTO[];
+    claims?: QuantitativeClaimDTO[];
     community_summaries?: string[];
     max_relevance_score?: number;
     bridge_edge_ids: string[];
@@ -371,6 +400,18 @@ export async function rollbackLastMutation(): Promise<{
     const txt = await resp.text();
     throw new Error(`Rollback failed (${resp.status}): ${txt}`);
   }
+  return resp.json();
+}
+
+export async function fetchRuntimeStatus(): Promise<RuntimeStatusDTO> {
+  const resp = await fetch(`${API_BASE}/api/v1/status`, { cache: "no-store" });
+  if (!resp.ok) throw new Error(`Status fetch failed (${resp.status})`);
+  return resp.json();
+}
+
+export async function processQueuedIngestionNow(): Promise<ProcessQueueResponseDTO> {
+  const resp = await fetch(`${API_BASE}/api/v1/ingest/process-now`, { method: "POST" });
+  if (!resp.ok) throw new Error(`Queue processing failed (${resp.status})`);
   return resp.json();
 }
 

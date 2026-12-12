@@ -20,6 +20,11 @@ from evograph.ingestion.embeddings import (
     DenseTransformerEmbedder,
     reciprocal_rank_fusion,
 )
+from evograph.ingestion.pdf_cleaner import (
+    clean_pdf_page_text,
+    detect_section_heading,
+    extract_quantitative_claims_from_text,
+)
 from evograph.ingestion.seed_corpus import EXPANDED_BENCHMARK_QUESTIONS
 from evograph.kernels.swiglu_triton import (
     fused_swiglu_autograd,
@@ -38,7 +43,9 @@ from evograph.serving.schemas import CitationRef, GroundedAnswerOutput, NL2Cyphe
 from evograph.training.mole_qlora_trainer import (
     GRPORewardCalculator,
     QLoRAMoLETrainingConfig,
+    build_qlora_peft_recipe,
     compute_grpo_group_advantages,
+    export_ollama_modelfile,
     run_grpo_mole_alignment_step,
 )
 
@@ -443,3 +450,62 @@ def test_fastapi_v2_endpoints_shortest_path_communities_temporal_and_pdf_upload(
     assert pdf_json["status"] == "queued"
     assert pdf_json["page_count"] == 1
     assert pdf_json["extracted_chars"] > 20
+
+    # Process queued PDF immediately into graph + chunks + claims and verify /api/v1/status
+    proc = client.post("/api/v1/ingest/process-now")
+    assert proc.status_code == 200
+    assert proc.json()["processed_jobs"] >= 1
+    assert "causal_sae_test" in proc.json()["committed_nodes"]
+
+    status_resp = client.get("/api/v1/status")
+    assert status_resp.status_code == 200
+    status_data = status_resp.json()
+    assert status_data["node_count"] >= 31
+    assert status_data["claim_count"] >= 7
+
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+async def test_v3_pdf_cleaner_quantitative_claim_tables_and_ollama_modelfile() -> None:
+    noisy = (
+        "arXiv:2403.19647v1 [cs.LG] 28 Mar 2024\n"
+        "3. Experiments\n"
+        "Alice Smith alice@university.edu\n"
+        "1.00 0.75 0.50 0.25 0.00 0.25 0.50 0.75\n"
+        "Sparse Feature Circuits achieve 91.4% faithfulness on IOI with a poten- tial 12x speedup."
+    )
+    cleaned = clean_pdf_page_text(noisy)
+    assert "alice@university.edu" not in cleaned
+    assert "potential" in cleaned
+    assert "1.00 0.75 0.50 0.25" not in cleaned
+    assert detect_section_heading(cleaned) == "Experiments"
+
+    claims = extract_quantitative_claims_from_text(
+        cleaned, paper_id="sfc_2024", entity_id="sparse_feature_circuits"
+    )
+    assert len(claims) >= 1
+    assert claims[0].value == "91.4%"
+
+    # Verify Markdown empirical comparison table renders for seeded QuantitativeClaims
+    container = AppContainer.build_local_seeded()
+    resp = await container.query_service.execute(
+        QueryRequest(
+            query=(
+                "Why do Causal GNNs (CAL) refute GNN Explainer "
+                "and what empirical gains do they achieve?"
+            ),
+            strategy="bridge_aware",
+            k_hop=2,
+        )
+    )
+    assert "### Empirical & Quantitative Comparison" in resp.answer
+    assert "| Method / Concept |" in resp.answer
+    assert resp.grounding is not None and resp.grounding.is_grounded
+
+    # Verify QLoRA PEFT recipe & Ollama Modelfile export
+    recipe = build_qlora_peft_recipe()
+    assert recipe["estimated_vram_gb"] < 6.0
+    assert recipe["bitsandbytes_config"]["load_in_4bit"] is True
+    modelfile = export_ollama_modelfile(base_model="qwen3:4b", adapter_path="./lora.gguf")
+    assert "FROM qwen3:4b" in modelfile
+    assert "ADAPTER ./lora.gguf" in modelfile

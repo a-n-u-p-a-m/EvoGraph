@@ -219,3 +219,98 @@ def run_grpo_mole_alignment_step(
         mean_reward=round(sum(rewards) / len(rewards), 4),
         device=resolved_device,
     )
+
+
+def build_qlora_peft_recipe(
+    config: QLoRAMoLETrainingConfig | None = None,
+    *,
+    dataset_path: str = "data/experiments/synthetic_trajectories.jsonl",
+    output_dir: str = "checkpoints/evograph-qwen3-qlora",
+) -> dict[str, Any]:
+    """Return a ready-to-execute 4-bit NF4 QLoRA + PEFT recipe calibrated for 6 GB VRAM GPUs.
+
+    Detects whether `peft`, `bitsandbytes`, and CUDA are installed locally so callers can
+    either launch live QLoRA fine-tuning immediately or inspect the exact parameter budget.
+    """
+    import importlib.util
+
+    cfg = config or QLoRAMoLETrainingConfig()
+    peft_ok = importlib.util.find_spec("peft") is not None
+    bnb_ok = importlib.util.find_spec("bitsandbytes") is not None
+    trl_ok = importlib.util.find_spec("trl") is not None
+
+    return {
+        "base_model": cfg.base_model,
+        "dataset_path": dataset_path,
+        "output_dir": output_dir,
+        "estimated_vram_gb": cfg.estimated_vram_gb(),
+        "bitsandbytes_config": {
+            "load_in_4bit": cfg.quantization_bits == 4,
+            "bnb_4bit_quant_type": cfg.bnb_4bit_quant_type,
+            "bnb_4bit_use_double_quant": cfg.bnb_4bit_use_double_quant,
+            "bnb_4bit_compute_dtype": cfg.compute_dtype,
+        },
+        "lora_config": {
+            "r": cfg.mole.lora_rank,
+            "lora_alpha": int(cfg.mole.lora_alpha),
+            "lora_dropout": 0.05,
+            "target_modules": [
+                "q_proj",
+                "k_proj",
+                "v_proj",
+                "o_proj",
+                "gate_proj",
+                "up_proj",
+                "down_proj",
+            ],
+            "task_type": "CAUSAL_LM",
+        },
+        "training_args": {
+            "per_device_train_batch_size": cfg.micro_batch_size,
+            "gradient_accumulation_steps": cfg.gradient_accumulation_steps,
+            "gradient_checkpointing": cfg.gradient_checkpointing,
+            "learning_rate": cfg.learning_rate,
+            "max_seq_length": cfg.max_seq_len,
+            "bf16": cfg.compute_dtype == "bfloat16",
+            "optim": "paged_adamw_8bit",
+        },
+        "local_runtime_ready": peft_ok and bnb_ok,
+        "installed_libraries": {
+            "peft": peft_ok,
+            "bitsandbytes": bnb_ok,
+            "trl": trl_ok,
+        },
+    }
+
+
+def export_ollama_modelfile(
+    *,
+    base_model: str = "qwen3:4b",
+    adapter_path: str | None = None,
+    output_path: str | None = None,
+) -> str:
+    """Generate an Ollama `Modelfile` with EvoGraph's scholarly prompt and optional LoRA."""
+    lines = [
+        f"FROM {base_model}",
+    ]
+    if adapter_path:
+        lines.append(f"ADAPTER {adapter_path}")
+    lines.extend(
+        [
+            "PARAMETER temperature 0.2",
+            "PARAMETER num_ctx 8192",
+            'SYSTEM """You are EvoGraph, a scientific research-evolution reasoning engine spanning '
+            "Mechanistic Interpretability, GraphML, and Causal AI. Synthesize fluent scholarly "
+            "Markdown prose with numbered inline citations [1], [2]. Never output raw snake_case "
+            "entity IDs or ALL_CAPS relation enums in prose. Abstain cleanly when retrieved "
+            'evidence does not support an answer."""',
+        ]
+    )
+    content = "\n".join(lines) + "\n"
+    if output_path:
+        from pathlib import Path
+
+        dest = Path(output_path)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(content, encoding="utf-8")
+    return content

@@ -28,6 +28,11 @@ from evograph.ingestion.parser import (
     ParsedSection,
     StructuredTextParser,
 )
+from evograph.ingestion.pdf_cleaner import (
+    clean_pdf_page_text,
+    detect_section_heading,
+    extract_quantitative_claims_from_text,
+)
 from evograph.ingestion.queue import (
     IngestionJob,
     IngestionStreamQueue,
@@ -38,6 +43,7 @@ from evograph.ingestion.queue import (
 from evograph.ingestion.seed_corpus import (
     EXPANDED_BENCHMARK_QUESTIONS,
     GOLDEN_MULTIHOP_QUESTIONS,
+    GOLDEN_QUANTITATIVE_CLAIMS,
     GoldenBenchmarkQuestion,
     SeedPaperSpec,
     build_golden_30_paper_corpus,
@@ -68,6 +74,7 @@ __all__ = [
     "DEFAULT_TRACK5_BENCHMARK",
     "EXPANDED_BENCHMARK_QUESTIONS",
     "GOLDEN_MULTIHOP_QUESTIONS",
+    "GOLDEN_QUANTITATIVE_CLAIMS",
     "AtomicCommitAndTarjanStage",
     "CharNgramHashEmbedder",
     "CheckpointRecord",
@@ -108,7 +115,10 @@ __all__ = [
     "Track5SweepResult",
     "TripletExtractionStage",
     "build_golden_30_paper_corpus",
+    "clean_pdf_page_text",
     "cosine_similarity",
+    "detect_section_heading",
+    "extract_quantitative_claims_from_text",
     "log_track5_to_mlflow",
     "reciprocal_rank_fusion",
     "run_track5_entity_resolution_sweep",

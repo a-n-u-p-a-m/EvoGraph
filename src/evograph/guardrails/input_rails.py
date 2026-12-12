@@ -169,8 +169,8 @@ class ClassifierPromptInjectionRail:
         *,
         model_name: str = "ProtectAI/deberta-v3-base-prompt-injection-v2",
         enable_transformer: bool = True,
-        semantic_threshold: float = 0.42,
-        contrastive_margin: float = 0.08,
+        semantic_threshold: float = 0.50,
+        contrastive_margin: float = 0.12,
         embedder: EmbeddingProvider | None = None,
     ) -> None:
         self._model_name = model_name

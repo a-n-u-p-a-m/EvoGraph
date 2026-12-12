@@ -22,6 +22,7 @@ from evograph.graph.ontology import (
     EntityType,
     EvolutionaryEdge,
     GraphNode,
+    QuantitativeClaim,
     RelationType,
     StructuralAnalysisResult,
 )
@@ -1817,6 +1818,94 @@ EXPANDED_BENCHMARK_QUESTIONS: list[GoldenBenchmarkQuestion] = [
 ]
 
 
+GOLDEN_QUANTITATIVE_CLAIMS: list[QuantitativeClaim] = [
+    QuantitativeClaim(
+        claim_id="claim_sae_monosemantic_2023",
+        entity_id="sparse_autoencoders",
+        paper_id="mi_07_sparse_autoencoders_2023",
+        statement=(
+            "Dictionary learning recovers interpretable monosemantic features from "
+            "polysemantic MLP activations with ~70% human interpretability score."
+        ),
+        dataset="One-Layer Transformer MLP",
+        metric="Feature Interpretability",
+        value="~70%",
+    ),
+    QuantitativeClaim(
+        claim_id="claim_eap_speedup_2023",
+        entity_id="attribution_patching",
+        paper_id="mi_08_attribution_patching_2023",
+        statement=(
+            "Edge Attribution Patching matches or outperforms ACDC circuit recovery "
+            "on IOI using only 2 forward + 1 backward pass (>100x speedup)."
+        ),
+        dataset="IOI (GPT-2 Small)",
+        metric="Circuit Discovery Speedup",
+        value=">100x",
+    ),
+    QuantitativeClaim(
+        claim_id="claim_self_repair_2024",
+        entity_id="self_repair",
+        paper_id="mi_09_self_repair_2024",
+        statement=(
+            "Backup Name Mover Heads recover up to 35% of ablated logit difference "
+            "during naive IOI head ablation, refuting static necessity assumptions."
+        ),
+        dataset="IOI (GPT-2 Small)",
+        metric="Logit Recovery After Ablation",
+        value="35%",
+    ),
+    QuantitativeClaim(
+        claim_id="claim_gin_wl_2019",
+        entity_id="gin",
+        paper_id="gml_04_gin_2019",
+        statement=(
+            "Sum aggregation in GIN matches 1-WL isomorphism power, improving graph "
+            "classification accuracy over GCN/GraphSAGE by up to 8.6% on social graphs."
+        ),
+        dataset="COLLAB / MUTAG / IMDB",
+        metric="Graph Classification Gain vs GCN",
+        value="+8.6%",
+    ),
+    QuantitativeClaim(
+        claim_id="claim_cal_ood_2022",
+        entity_id="causal_gnn_cal",
+        paper_id="gml_08_causal_gnn_cal_2022",
+        statement=(
+            "Causal Attention Learning mitigates shortcut subgraphs via backdoor "
+            "adjustment, improving OOD generalization over GNN Explainer/GAT by 12.4%."
+        ),
+        dataset="MNIST-75sp / Spurious-Motif",
+        metric="OOD Accuracy Gain",
+        value="+12.4%",
+    ),
+    QuantitativeClaim(
+        claim_id="claim_dir_invariance_2022",
+        entity_id="dir_gnn",
+        paper_id="gml_09_dir_gnn_2022",
+        statement=(
+            "Interventional rationale mixing in DIR-GNN yields up to 18.2% higher OOD "
+            "accuracy under severe spurious graph correlation shifts."
+        ),
+        dataset="Spurious-Motif (b=0.9)",
+        metric="OOD Generalization Gain",
+        value="+18.2%",
+    ),
+    QuantitativeClaim(
+        claim_id="claim_das_alignment_2023",
+        entity_id="das",
+        paper_id="cai_07_das_2023",
+        statement=(
+            "Distributed Alignment Search achieves >94% interchange intervention "
+            "accuracy on rotated neural subspaces where axis-aligned probes fail."
+        ),
+        dataset="Hierarchical Equality / Price Tagging",
+        metric="Interchange Intervention Accuracy",
+        value=">94%",
+    ),
+]
+
+
 def seed_golden_corpus(
     *,
     uow_factory: Callable[[], AbstractUnitOfWork],
@@ -1866,6 +1955,9 @@ def seed_golden_corpus(
         command_manager.execute_batch(edge_cmds)
 
     with uow_factory() as uow:
+        for claim in GOLDEN_QUANTITATIVE_CLAIMS:
+            uow.repo.upsert_claim(claim)
+        uow.commit()
         all_nodes = uow.repo.list_nodes()
         all_edges = uow.repo.list_edges()
 

@@ -319,6 +319,16 @@ class VLLMModelClient:
         )
         return chunks, response
 
+    async def stream_tokens(self, request: LLMRequest) -> AsyncIterator[str]:
+        """Yield raw text deltas directly from the underlying OpenAI-compatible SSE stream."""
+        payload = self.build_payload(request)
+        async for chunk in self._transport.stream_chat_completion(
+            self.endpoint.base_url,
+            payload,
+            self._timeout_seconds,
+        ):
+            yield chunk
+
 
 class CascadeRouterClient:
     """Small/Large Cascade routing Qwen3-4B (fast path) with Qwen3-30B-A3B fallback escalation."""
@@ -382,3 +392,16 @@ class CascadeRouterClient:
             return escalated
 
         return fast_response
+
+    async def stream_tokens(self, request: LLMRequest) -> AsyncIterator[str]:
+        """Stream live tokens from the routed tier (small_fast or large_reasoning)."""
+        client = (
+            self.large_client if request.task_kind in _DIRECT_LARGE_TASKS else self.small_client
+        )
+        req = (
+            request.model_copy(update={"lora_adapter": None})
+            if client is self.large_client
+            else request
+        )
+        async for delta in client.stream_tokens(req):
+            yield delta

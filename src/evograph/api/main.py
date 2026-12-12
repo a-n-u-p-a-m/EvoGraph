@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import json
 import os
 import uuid
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -26,9 +28,24 @@ from pydantic import BaseModel, Field
 from evograph import __version__
 from evograph.api.service import HotPathQueryService, QueryRequest, QueryResponse
 from evograph.config import EvoGraphConfig, load_config
-from evograph.graph.commands import CommandManager
-from evograph.graph.ontology import Domain, PaperChunk
+from evograph.graph.commands import (
+    ApplyStructuralTagsCommand,
+    CommandManager,
+    GraphCommand,
+    UpsertEdgeCommand,
+    UpsertNodeCommand,
+)
+from evograph.graph.ontology import (
+    Domain,
+    EntityType,
+    EvolutionaryEdge,
+    GraphNode,
+    PaperChunk,
+    QuantitativeClaim,
+    RelationType,
+)
 from evograph.graph.repository import InMemoryGraphStore
+from evograph.graph.tarjan import TarjanStructuralEngine
 from evograph.graph.uow import AbstractUnitOfWork, InMemoryUnitOfWork, Neo4jUnitOfWork
 from evograph.ingestion.agent import IngestionAgent
 from evograph.ingestion.checkpoints import (
@@ -36,8 +53,17 @@ from evograph.ingestion.checkpoints import (
     InMemoryCheckpointStore,
     PostgresCheckpointStore,
 )
-from evograph.ingestion.embeddings import CharNgramHashEmbedder, EmbeddingProvider
+from evograph.ingestion.embeddings import (
+    CharNgramHashEmbedder,
+    DenseTransformerEmbedder,
+    EmbeddingProvider,
+)
 from evograph.ingestion.parser import StructuredTextParser
+from evograph.ingestion.pdf_cleaner import (
+    clean_pdf_page_text,
+    detect_section_heading,
+    extract_quantitative_claims_from_text,
+)
 from evograph.ingestion.queue import (
     IngestionJob,
     IngestionStreamQueue,
@@ -64,6 +90,7 @@ from evograph.training.tracks_2_3_eval import (
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _DEFAULT_CHUNKS_INDEX = _REPO_ROOT / "data" / "experiments" / "pdf_chunks_index.json"
+_DEFAULT_CLAIMS_INDEX = _REPO_ROOT / "data" / "experiments" / "pdf_claims_index.json"
 
 
 class IngestSubmitRequest(BaseModel):
@@ -81,19 +108,139 @@ class HITLReviewRequest(BaseModel):
 def _load_indexed_pdf_chunks(
     uow_factory: Callable[[], AbstractUnitOfWork],
     chunks_path: Path = _DEFAULT_CHUNKS_INDEX,
+    claims_path: Path = _DEFAULT_CLAIMS_INDEX,
 ) -> int:
-    """Hydrate indexed arXiv PDF chunks into the repository when present on disk."""
-    if not chunks_path.exists():
-        return 0
-    try:
-        raw_items = json.loads(chunks_path.read_text(encoding="utf-8"))
-        with uow_factory() as uow:
-            for item in raw_items:
-                uow.repo.upsert_chunk(PaperChunk.model_validate(item))
+    """Hydrate indexed arXiv PDF chunks and claims into the repository when present on disk."""
+    loaded = 0
+    if chunks_path.exists():
+        try:
+            raw_items = json.loads(chunks_path.read_text(encoding="utf-8"))
+            with uow_factory() as uow:
+                for item in raw_items:
+                    uow.repo.upsert_chunk(PaperChunk.model_validate(item))
+                uow.commit()
+            loaded = len(raw_items)
+        except Exception:
+            loaded = 0
+    if claims_path.exists():
+        try:
+            raw_claims = json.loads(claims_path.read_text(encoding="utf-8"))
+            with uow_factory() as uow:
+                for item in raw_claims:
+                    uow.repo.upsert_claim(QuantitativeClaim.model_validate(item))
+                uow.commit()
+        except Exception:
+            pass
+    return loaded
+
+
+def _select_embedder(dim: int, *, prefer_neural: bool = False) -> EmbeddingProvider:
+    """Use cached neural BGE embedder when requested & cached locally, else hash embedder."""
+    if prefer_neural:
+        neural = DenseTransformerEmbedder(fallback_dim=dim, local_files_only=True)
+        if neural.is_neural_active:
+            return neural
+    return CharNgramHashEmbedder(dim=dim)
+
+
+async def drain_ingestion_queue_once(container: AppContainer) -> dict[str, Any]:
+    """Process any pending queued ingestion jobs via IngestionAgent or offline heuristic mode."""
+    messages = await container.stream_queue.read_batch(
+        consumer_name="api-bg-worker", count=10, block_ms=50
+    )
+    if not messages:
+        return {"processed_jobs": 0, "committed_nodes": [], "extracted_claims": 0}
+
+    committed_nodes: list[str] = []
+    total_claims = 0
+    tarjan = TarjanStructuralEngine()
+
+    for msg in messages:
+        job = msg.job
+        if container.ingestion_agent is not None:
+            state = await container.ingestion_agent.ingest(job)
+            committed_nodes.extend(state.committed_node_ids)
+            await container.stream_queue.ack(msg.message_id)
+            continue
+
+        # Offline heuristic ingestion: clean text, link to matching concepts, extract chunks/claims
+        cleaned = clean_pdf_page_text(job.raw_text or "")
+        section = detect_section_heading(cleaned, default="Abstract")
+        node_id = job.paper_id.lower().replace("-", "_").replace(" ", "_")
+        domain = job.domain_hint or Domain.CROSS_DOMAIN
+        desc = " ".join(cleaned.split())[:260] or job.title
+
+        new_node = GraphNode(
+            id=node_id,
+            name=job.title,
+            entity_type=EntityType.PAPER,
+            domain=domain,
+            description=desc,
+            year=job.year,
+            source_papers=[job.paper_id],
+            embedding=container.embedder.embed(f"{job.title} {desc}"),
+        )
+
+        with container.uow_factory() as uow:
+            existing_nodes = uow.repo.list_nodes()
+
+        # Find up to 2 existing concepts mentioned in the uploaded paper text to link lineages
+        lower_text = cleaned.lower()
+        linked_targets = [
+            n.id
+            for n in existing_nodes
+            if n.id != node_id
+            and (n.name.lower() in lower_text or n.id.replace("_", " ") in lower_text)
+        ][:2]
+
+        cmds: list[GraphCommand] = [UpsertNodeCommand(new_node)]
+        for tgt_id in linked_targets:
+            cmds.append(
+                UpsertEdgeCommand(
+                    EvolutionaryEdge(
+                        source_id=node_id,
+                        target_id=tgt_id,
+                        relation_type=RelationType.EXTENDS_METHOD,
+                        confidence=0.82,
+                        evidence=f"Uploaded paper '{job.title}' references and builds on {tgt_id}.",
+                        source_paper=job.paper_id,
+                    )
+                )
+            )
+        container.command_manager.execute_batch(cmds)
+
+        extracted_claims = extract_quantitative_claims_from_text(
+            cleaned, paper_id=job.paper_id, entity_id=node_id, max_claims=3
+        )
+        chunk = PaperChunk(
+            chunk_id=f"{job.paper_id}::upload::c0",
+            paper_id=job.paper_id,
+            paper_title=job.title,
+            section_heading=section,
+            page_number=1,
+            text=" ".join(cleaned.split())[:680] or job.title,
+            entity_ids=[node_id, *linked_targets],
+            embedding=container.embedder.embed(f"{job.title} {desc}"),
+        )
+        with container.uow_factory() as uow:
+            uow.repo.upsert_chunk(chunk)
+            for claim in extracted_claims:
+                uow.repo.upsert_claim(claim)
             uow.commit()
-        return len(raw_items)
-    except Exception:
-        return 0
+            all_nodes = uow.repo.list_nodes()
+            all_edges = uow.repo.list_edges()
+
+        analysis = tarjan.analyze(all_nodes, all_edges)
+        container.command_manager.execute_batch([ApplyStructuralTagsCommand(analysis)])
+        committed_nodes.append(node_id)
+        total_claims += len(extracted_claims)
+        await container.stream_queue.ack(msg.message_id)
+
+    return {
+        "processed_jobs": len(messages),
+        "committed_nodes": committed_nodes,
+        "extracted_claims": total_claims,
+    }
 
 
 class AppContainer:
@@ -110,6 +257,7 @@ class AppContainer:
         checkpoint_store: CheckpointStore,
         embedder: EmbeddingProvider,
         ingestion_agent: IngestionAgent | None = None,
+        store_mode: str = "in_memory_seeded",
     ) -> None:
         self.config = config
         self.uow_factory = uow_factory
@@ -119,6 +267,30 @@ class AppContainer:
         self.checkpoint_store = checkpoint_store
         self.embedder = embedder
         self.ingestion_agent = ingestion_agent
+        self.store_mode = store_mode
+
+    def runtime_status(self) -> dict[str, Any]:
+        """Return live runtime health, active backend tiers, and graph/chunk/claim counts."""
+        with self.uow_factory() as uow:
+            node_count = len(uow.repo.list_nodes())
+            edge_count = len(uow.repo.list_edges())
+            chunk_count = len(uow.repo.list_chunks())
+            claim_count = len(uow.repo.list_claims())
+        pending_hitl = len(self.checkpoint_store.list_by_status("awaiting_hitl"))
+        embedder_name = type(self.embedder).__name__
+        if isinstance(self.embedder, DenseTransformerEmbedder) and self.embedder.is_neural_active:
+            embedder_name = "DenseTransformerEmbedder (BGE)"
+        return {
+            "store_mode": self.store_mode,
+            "synthesizer_mode": self.query_service.synthesizer_mode,
+            "embedder_mode": embedder_name,
+            "node_count": node_count,
+            "edge_count": edge_count,
+            "chunk_count": chunk_count,
+            "claim_count": claim_count,
+            "pending_hitl_count": pending_hitl,
+            "version": __version__,
+        }
 
     @classmethod
     def build_live(
@@ -139,7 +311,7 @@ class AppContainer:
         def uow_factory() -> AbstractUnitOfWork:
             return Neo4jUnitOfWork(driver, database=cfg.neo4j.database)
 
-        embedder = CharNgramHashEmbedder(dim=cfg.neo4j.embedding_dim)
+        embedder = _select_embedder(cfg.neo4j.embedding_dim, prefer_neural=True)
         cmd_mgr = CommandManager(uow_factory)
         redis_client = aioredis.from_url(cfg.redis.url)
         queue = RedisStreamQueue(
@@ -190,6 +362,7 @@ class AppContainer:
             checkpoint_store=checkpoints,
             embedder=embedder,
             ingestion_agent=agent,
+            store_mode="live_neo4j_redis_postgres",
         )
 
     @classmethod
@@ -197,6 +370,9 @@ class AppContainer:
         cls,
         config: EvoGraphConfig | None = None,
         cascade_client: CascadeRouterClient | None = None,
+        *,
+        auto_detect_llm: bool = False,
+        prefer_neural_embedder: bool = False,
     ) -> AppContainer:
         """Create an immediately runnable container seeded with Golden 30 + indexed PDF chunks."""
         cfg = config or load_config()
@@ -205,7 +381,7 @@ class AppContainer:
         def uow_factory() -> AbstractUnitOfWork:
             return InMemoryUnitOfWork(store)
 
-        embedder = CharNgramHashEmbedder()
+        embedder = _select_embedder(cfg.neo4j.embedding_dim, prefer_neural=prefer_neural_embedder)
         cmd_mgr = CommandManager(uow_factory)
         seed_golden_corpus(
             uow_factory=uow_factory,
@@ -214,23 +390,27 @@ class AppContainer:
         )
         _load_indexed_pdf_chunks(uow_factory)
 
+        effective_cascade = cascade_client
+        if effective_cascade is None and auto_detect_llm:
+            effective_cascade = auto_detect_cascade_client(cfg.serving)
+
         checkpoints = InMemoryCheckpointStore()
         queue = InMemoryStreamQueue(stream_key=cfg.redis.ingestion_stream_key)
         query_service = HotPathQueryService(
             uow_factory=uow_factory,
             embedder=embedder,
-            cascade_client=cascade_client,
+            cascade_client=effective_cascade,
         )
         agent = (
             IngestionAgent(
                 parser=StructuredTextParser(),
-                cascade_client=cascade_client,
+                cascade_client=effective_cascade,
                 uow_factory=uow_factory,
                 command_manager=cmd_mgr,
                 checkpoint_store=checkpoints,
                 embedder=embedder,
             )
-            if cascade_client is not None
+            if effective_cascade is not None
             else None
         )
         return cls(
@@ -242,6 +422,7 @@ class AppContainer:
             checkpoint_store=checkpoints,
             embedder=embedder,
             ingestion_agent=agent,
+            store_mode="in_memory_seeded",
         )
 
 
@@ -266,7 +447,12 @@ def create_app(
     elif os.getenv("EVOGRAPH_USE_LIVE_STORES", "").lower() in {"1", "true", "yes"}:
         active_container = AppContainer.build_live(config=config)
     else:
-        active_container = AppContainer.build_local_seeded(config=config)
+        auto_llm = os.getenv("EVOGRAPH_AUTO_DETECT_LLM", "true").lower() in {"1", "true", "yes"}
+        active_container = AppContainer.build_local_seeded(
+            config=config,
+            auto_detect_llm=auto_llm,
+            prefer_neural_embedder=True,
+        )
     cfg = active_container.config
     configure_logging(cfg.app.log_level)
     init_telemetry(cfg.observability)
@@ -280,10 +466,31 @@ def create_app(
         "evograph_semantic_cache_hit_rate", "Semantic cache hit rate", registry=registry
     )
 
+    @contextlib.asynccontextmanager
+    async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        stop_event = asyncio.Event()
+
+        async def _worker_loop() -> None:
+            while not stop_event.is_set():
+                with contextlib.suppress(Exception):
+                    await drain_ingestion_queue_once(active_container)
+                with contextlib.suppress(TimeoutError):
+                    await asyncio.wait_for(stop_event.wait(), timeout=2.0)
+
+        bg_task = asyncio.create_task(_worker_loop())
+        try:
+            yield
+        finally:
+            stop_event.set()
+            bg_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await bg_task
+
     app = FastAPI(
         title=cfg.app.name,
         version=__version__,
         description="EvoGraph Hot Path Query & Research-Evolution GraphRAG Gateway",
+        lifespan=_lifespan,
     )
     app.state.container = active_container
 
@@ -298,6 +505,10 @@ def create_app(
     @app.get("/health")
     async def health() -> dict[str, Any]:
         return build_health_payload(cfg)
+
+    @app.get("/api/v1/status")
+    async def runtime_status() -> dict[str, Any]:
+        return active_container.runtime_status()
 
     @app.get("/metrics")
     async def metrics() -> Response:
@@ -438,7 +649,9 @@ def create_app(
 
             with fitz.open(stream=raw_bytes, filetype="pdf") as doc:
                 page_count = len(doc)
-                extracted = "\n\n".join(doc[i].get_text() for i in range(min(12, page_count)))
+                extracted = "\n\n".join(
+                    clean_pdf_page_text(doc[i].get_text()) for i in range(min(12, page_count))
+                )
         except ImportError as exc:
             raise HTTPException(
                 status_code=503, detail="PyMuPDF (fitz) is required for PDF upload parsing."
@@ -446,13 +659,14 @@ def create_app(
 
         paper_id = Path(filename).stem.lower().replace(" ", "_")
         title = Path(filename).stem.replace("_", " ").title()
+        heading = detect_section_heading(extracted, default="Abstract")
         job = IngestionJob(
             job_id=f"pdf-{uuid.uuid4().hex[:10]}",
             paper_id=paper_id,
             title=title,
             domain_hint=domain_hint,
             year=year,
-            raw_text=f"# Abstract\n{extracted[:12000]}",
+            raw_text=f"# {heading}\n{extracted[:12000]}",
             metadata={"filename": filename, "page_count": page_count},
         )
         msg_id = await active_container.stream_queue.enqueue(job)
@@ -464,6 +678,11 @@ def create_app(
             "page_count": page_count,
             "extracted_chars": len(extracted),
         }
+
+    @app.post("/api/v1/ingest/process-now")
+    async def process_queued_ingestion_now() -> dict[str, Any]:
+        """Drain queued ingestion jobs immediately into the graph, chunks, & claims stores."""
+        return await drain_ingestion_queue_once(active_container)
 
     @app.get("/api/v1/hitl/pending")
     async def list_pending_hitl() -> dict[str, Any]:

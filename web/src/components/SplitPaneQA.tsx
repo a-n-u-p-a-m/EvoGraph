@@ -1,11 +1,13 @@
 "use client";
 
-import { ReactNode, useState } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import {
   BookOpen,
   ChevronDown,
   ChevronUp,
+  Download,
   FileText,
+  History,
   Send,
   ShieldAlert,
   ShieldCheck,
@@ -48,13 +50,29 @@ function renderInlineFormatted(
   onSelectCitation: (idx: number) => void,
   activeCitationIdx: number | null,
 ): ReactNode[] {
-  const parts = text.split(/(\*\*[^*]+\*\*|\[\d+\])/g);
+  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[\d+\])/g);
   return parts.map((part, i) => {
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
       return (
         <strong key={i} style={{ color: "#f8fafc", fontWeight: 600 }}>
           {part.slice(2, -2)}
         </strong>
+      );
+    }
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code
+          key={i}
+          style={{
+            background: "rgba(56, 189, 248, 0.12)",
+            color: "#7dd3fc",
+            padding: "1px 5px",
+            borderRadius: 4,
+            fontSize: "0.82rem",
+          }}
+        >
+          {part.slice(1, -1)}
+        </code>
       );
     }
     const citeMatch = /^\[(\d+)\]$/.exec(part);
@@ -103,6 +121,64 @@ function MarkdownAnswer({
   const lines = text.split(/\r?\n/);
   const blocks: ReactNode[] = [];
   let bulletBuffer: string[] = [];
+  let tableBuffer: string[] = [];
+
+  const flushTable = (keyPrefix: number) => {
+    if (tableBuffer.length < 2) {
+      tableBuffer = [];
+      return;
+    }
+    const parseRow = (row: string) =>
+      row
+        .replace(/^\|/, "")
+        .replace(/\|$/, "")
+        .split("|")
+        .map((cell) => cell.trim());
+    const headers = parseRow(tableBuffer[0]);
+    const bodyRows = tableBuffer.slice(2).map(parseRow);
+    blocks.push(
+      <div key={`tbl-${keyPrefix}`} style={{ overflowX: "auto", margin: "6px 0 10px" }}>
+        <table
+          style={{
+            width: "100%",
+            borderCollapse: "collapse",
+            fontSize: "0.82rem",
+            border: "1px solid var(--border)",
+          }}
+        >
+          <thead>
+            <tr style={{ background: "rgba(56, 189, 248, 0.1)" }}>
+              {headers.map((h, hi) => (
+                <th
+                  key={hi}
+                  style={{
+                    textAlign: "left",
+                    padding: "6px 8px",
+                    borderBottom: "1px solid var(--border)",
+                    color: "#e2e8f0",
+                  }}
+                >
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {bodyRows.map((row, ri) => (
+              <tr key={ri} style={{ borderBottom: "1px solid var(--border)" }}>
+                {row.map((cell, ci) => (
+                  <td key={ci} style={{ padding: "6px 8px", verticalAlign: "top", lineHeight: 1.45 }}>
+                    {renderInlineFormatted(cell, onSelectCitation, activeCitationIdx)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>,
+    );
+    tableBuffer = [];
+  };
 
   const flushBullets = (keyPrefix: number) => {
     if (bulletBuffer.length === 0) return;
@@ -131,8 +207,15 @@ function MarkdownAnswer({
     const line = rawLine.trim();
     if (!line) {
       flushBullets(idx);
+      flushTable(idx);
       return;
     }
+    if (line.startsWith("|") && line.endsWith("|")) {
+      flushBullets(idx);
+      tableBuffer.push(line);
+      return;
+    }
+    flushTable(idx);
     if (line.startsWith("### ")) {
       flushBullets(idx);
       blocks.push(
@@ -165,12 +248,26 @@ function MarkdownAnswer({
     );
   });
   flushBullets(lines.length);
+  flushTable(lines.length);
 
   return <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>{blocks}</div>;
 }
 
-export default function SplitPaneQA() {
-  const [query, setQuery] = useState(SAMPLE_QUERIES[0].text);
+const HISTORY_STORAGE_KEY = "evograph_recent_queries_v1";
+
+function triggerDownload(filename: string, content: string, mime = "text/plain;charset=utf-8") {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export default function SplitPaneQA({ prefilledQuery }: { prefilledQuery?: string }) {
+  const [query, setQuery] = useState(prefilledQuery || SAMPLE_QUERIES[0].text);
+  const [recentQueries, setRecentQueries] = useState<string[]>([]);
   const [strategy, setStrategy] = useState("bridge_aware");
   const [kHop, setKHop] = useState(2);
   const [yearMin, setYearMin] = useState<string>("");
@@ -183,6 +280,58 @@ export default function SplitPaneQA() {
   const [activeCitationIdx, setActiveCitationIdx] = useState<number | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
+  useEffect(() => {
+    if (prefilledQuery && prefilledQuery.trim()) {
+      setQuery(prefilledQuery);
+    }
+  }, [prefilledQuery]);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(HISTORY_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) setRecentQueries(parsed.slice(0, 6));
+      }
+    } catch {
+      // Ignore storage unavailable errors
+    }
+  }, []);
+
+  const recordHistory = (q: string) => {
+    setRecentQueries((prev) => {
+      const next = [q, ...prev.filter((item) => item !== q)].slice(0, 6);
+      try {
+        window.localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  const handleExportMarkdown = () => {
+    if (!result) return;
+    const md = `# EvoGraph Research Synthesis\n\n**Query:** ${result.query}\n**Strategy:** ${result.retrieval?.strategy_name ?? strategy}\n**Grounding Score:** ${((result.grounding?.grounding_score ?? 0) * 100).toFixed(1)}%\n\n${result.answer}\n`;
+    triggerDownload("evograph-answer.md", md, "text/markdown;charset=utf-8");
+  };
+
+  const handleExportBibtex = () => {
+    if (!result) return;
+    const seen = new Set<string>();
+    const entries: string[] = [];
+    for (const c of result.citations) {
+      const key = (c.source_paper || c.entity_id).replace(/[^a-zA-Z0-9_]/g, "_");
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const node = result.retrieval?.nodes.find((n) => n.id === c.entity_id);
+      entries.push(
+        `@article{${key},\n  title = {${node?.name ?? c.entity_id}},\n  year = {${node?.year ?? 2024}},\n  note = {EvoGraph grounded entity: ${c.entity_id}}\n}`,
+      );
+    }
+    triggerDownload("evograph-citations.bib", entries.join("\n\n") + "\n");
+  };
+
   const handleSelectCitation = (idx: number) => {
     setActiveCitationIdx(idx);
     setDrawerOpen(true);
@@ -190,6 +339,7 @@ export default function SplitPaneQA() {
 
   const handleAsk = async () => {
     if (!query.trim()) return;
+    recordHistory(query.trim());
     setBusy(true);
     setError(null);
     setStreamingText("");
@@ -278,6 +428,28 @@ export default function SplitPaneQA() {
             </button>
           ))}
         </div>
+
+        {recentQueries.length > 0 && (
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+            <span
+              className="stat-label"
+              style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
+            >
+              <History size={12} /> Recent:
+            </span>
+            {recentQueries.map((rq, idx) => (
+              <button
+                key={idx}
+                className="badge"
+                style={{ cursor: "pointer", maxWidth: 240, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                onClick={() => setQuery(rq)}
+                title={rq}
+              >
+                {rq}
+              </button>
+            ))}
+          </div>
+        )}
 
         <div
           style={{
@@ -396,6 +568,22 @@ export default function SplitPaneQA() {
                     <FileText size={11} /> {retrievedChunks.length} PDF Excerpts
                   </span>
                 )}
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  style={{ marginLeft: "auto", padding: "3px 8px", fontSize: "0.72rem" }}
+                  onClick={handleExportMarkdown}
+                >
+                  <Download size={12} /> Markdown
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  style={{ padding: "3px 8px", fontSize: "0.72rem" }}
+                  onClick={handleExportBibtex}
+                >
+                  <Download size={12} /> BibTeX
+                </button>
               </div>
             )}
 

@@ -8,7 +8,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from evograph.graph.ontology import EvolutionaryEdge, GraphNode, PaperChunk
+from evograph.graph.ontology import EvolutionaryEdge, GraphNode, PaperChunk, QuantitativeClaim
 from evograph.serving.schemas import GroundedAnswerOutput
 
 logger = logging.getLogger(__name__)
@@ -105,6 +105,15 @@ _STOPWORDS: frozenset[str] = frozenset(
         "can",
         "not",
         "but",
+        "empirical",
+        "quantitative",
+        "comparison",
+        "comparisons",
+        "benchmark",
+        "dataset",
+        "metric",
+        "finding",
+        "method",
     }
 )
 
@@ -173,9 +182,13 @@ class OutputGroundingVerifier:
             line = raw_line.strip()
             if not line or _MARKDOWN_HEADING_RE.match(line):
                 continue
-            # Strip bullet prefix and markdown emphasis/quotes for clean token comparison.
+            if (
+                line.startswith("|")
+                and set(line.replace("|", "").replace("-", "").strip()) == set()
+            ):
+                continue
             line = re.sub(r"^[-*•]\s+", "", line)
-            line = line.replace("**", "").replace("`", "")
+            line = line.replace("**", "").replace("`", "").replace("|", " ")
             clean_lines.append(line)
 
         sentences: list[str] = []
@@ -211,6 +224,7 @@ class OutputGroundingVerifier:
         retrieved_edges: list[EvolutionaryEdge],
         *,
         retrieved_chunks: list[PaperChunk] | None = None,
+        retrieved_claims: list[QuantitativeClaim] | None = None,
     ) -> GroundingVerificationResult:
         if output.abstained:
             return GroundingVerificationResult(
@@ -226,6 +240,7 @@ class OutputGroundingVerifier:
             )
 
         chunks = retrieved_chunks or []
+        claims = retrieved_claims or []
         valid_node_ids = {n.id for n in retrieved_nodes}
         valid_edge_ids = {e.id for e in retrieved_edges}
 
@@ -261,6 +276,10 @@ class OutputGroundingVerifier:
             ]
             + [f"{e.relation_type.value} {e.evidence}" for e in retrieved_edges]
             + [f"{c.paper_id} {c.paper_title} {c.section_heading} {c.text}" for c in chunks]
+            + [
+                f"{cl.entity_id} {cl.dataset} {cl.metric} {cl.value} {cl.statement}"
+                for cl in claims
+            ]
         )
         evidence_corpus = " ".join(evidence_segments)
         evidence_tokens = set(_TOKEN_RE.findall(evidence_corpus.lower())) - _STOPWORDS

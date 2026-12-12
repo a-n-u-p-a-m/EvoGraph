@@ -9,7 +9,13 @@ from collections import deque
 
 from pydantic import BaseModel, Field
 
-from evograph.graph.ontology import EvolutionaryEdge, GraphNode, PaperChunk, RelationType
+from evograph.graph.ontology import (
+    EvolutionaryEdge,
+    GraphNode,
+    PaperChunk,
+    QuantitativeClaim,
+    RelationType,
+)
 from evograph.graph.repository import GraphRepository
 from evograph.ingestion.embeddings import (
     CrossEncoderReranker,
@@ -33,6 +39,7 @@ class RetrievalResult(BaseModel):
     nodes: list[GraphNode] = Field(default_factory=list)
     edges: list[EvolutionaryEdge] = Field(default_factory=list)
     chunks: list[PaperChunk] = Field(default_factory=list)
+    claims: list[QuantitativeClaim] = Field(default_factory=list)
     community_summaries: list[str] = Field(default_factory=list)
     bridge_edge_ids: list[str] = Field(default_factory=list)
     articulation_node_ids: list[str] = Field(default_factory=list)
@@ -611,11 +618,13 @@ class BridgeAwareGraphRAGRetriever(KHopSubgraphRetriever):
             reverse=True,
         )
 
-        # 5. Dual-Level Evidence: pull & cross-encoder rerank supporting PDF chunks
-        raw_chunks = repo.list_chunks(entity_ids=[n.id for n in retrieved_nodes])
+        # 5. Dual-Level Evidence: pull & cross-encoder rerank supporting PDF chunks + claims
+        retrieved_ids = [n.id for n in retrieved_nodes]
+        raw_chunks = repo.list_chunks(entity_ids=retrieved_ids)
         ranked_chunks = _rerank_chunks_for_query(
             query, raw_chunks, embedder, self._reranker, max_chunks=5
         )
+        matched_claims = [c for c in repo.list_claims() if c.entity_id in set(retrieved_ids)][:6]
 
         # 6. Community context for global/thematic queries
         global_cues = {"overview", "themes", "debates", "landscape", "major", "summary", "clusters"}
@@ -631,6 +640,7 @@ class BridgeAwareGraphRAGRetriever(KHopSubgraphRetriever):
             nodes=retrieved_nodes,
             edges=retrieved_edges,
             chunks=ranked_chunks,
+            claims=matched_claims,
             community_summaries=community_texts,
             bridge_edge_ids=[e.id for e in retrieved_edges if e.is_bridge or e.is_cross_domain],
             articulation_node_ids=[n.id for n in retrieved_nodes if n.is_articulation],
