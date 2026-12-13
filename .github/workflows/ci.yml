@@ -8,7 +8,7 @@ on:
 
 jobs:
   lint-type-and-test-pyramid:
-    name: Lint, Mypy & Pyramid Layers 1, 2, 4, 5
+    name: Backend Lint, Mypy & Pyramid Layers 1, 2, 4, 5
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -25,7 +25,7 @@ jobs:
           pip install -e ".[dev]"
 
       - name: Run Ruff lint
-        run: ruff check src tests
+        run: ruff check src tests scripts
 
       - name: Run Mypy static type check
         run: mypy src
@@ -36,8 +36,47 @@ jobs:
       - name: Run Pyramid Layer 2 (Kernel, MoLE, FSDP2/DCP Parity)
         run: pytest tests/kernels -v
 
-      - name: Run Pyramid Layer 4 (Golden 30-Paper Benchmark & Adversarial Guardrail Gates)
+      - name: Run Pyramid Layer 4 (Golden 30 + 60-Q Benchmark & Adversarial Guardrail Gates)
         run: pytest tests/eval -v
 
       - name: Run Pyramid Layer 5 (Automated Chaos Resilience)
         run: pytest tests/chaos -v
+
+  web-typecheck-test-and-build:
+    name: Frontend Typecheck, Vitest & Next.js Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Run TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Run Vitest unit tests
+        run: npm test
+
+      - name: Build production Next.js bundle
+        run: npm run build
+
+  docker-compose-validate:
+    name: Validate Docker Compose Manifest
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate docker-compose.yml syntax
+        run: docker compose config --quiet

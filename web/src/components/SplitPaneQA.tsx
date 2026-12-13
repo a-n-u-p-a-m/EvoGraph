@@ -8,6 +8,7 @@ import {
   Download,
   FileText,
   History,
+  MessageSquarePlus,
   Send,
   ShieldAlert,
   ShieldCheck,
@@ -15,12 +16,19 @@ import {
 } from "lucide-react";
 import {
   CitationRefDTO,
+  ConversationTurnDTO,
   PaperChunkDTO,
   QueryPayload,
   QueryResponseDTO,
   runQuery,
   streamQueryWS,
 } from "@/lib/api";
+import {
+  buildBibtexExport,
+  buildMarkdownExport,
+  parseMarkdownTable,
+  tokenizeInlineMarkdown,
+} from "@/lib/markdown";
 
 const SAMPLE_QUERIES = [
   {
@@ -50,16 +58,15 @@ function renderInlineFormatted(
   onSelectCitation: (idx: number) => void,
   activeCitationIdx: number | null,
 ): ReactNode[] {
-  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[\d+\])/g);
-  return parts.map((part, i) => {
-    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+  return tokenizeInlineMarkdown(text).map((tok, i) => {
+    if (tok.kind === "bold") {
       return (
         <strong key={i} style={{ color: "#f8fafc", fontWeight: 600 }}>
-          {part.slice(2, -2)}
+          {tok.value}
         </strong>
       );
     }
-    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+    if (tok.kind === "code") {
       return (
         <code
           key={i}
@@ -71,13 +78,12 @@ function renderInlineFormatted(
             fontSize: "0.82rem",
           }}
         >
-          {part.slice(1, -1)}
+          {tok.value}
         </code>
       );
     }
-    const citeMatch = /^\[(\d+)\]$/.exec(part);
-    if (citeMatch) {
-      const idx = Number(citeMatch[1]);
+    if (tok.kind === "citation") {
+      const idx = tok.index;
       const isSelected = activeCitationIdx === idx;
       return (
         <button
@@ -105,7 +111,7 @@ function renderInlineFormatted(
         </button>
       );
     }
-    return <span key={i}>{part}</span>;
+    return <span key={i}>{tok.value}</span>;
   });
 }
 
@@ -124,18 +130,12 @@ function MarkdownAnswer({
   let tableBuffer: string[] = [];
 
   const flushTable = (keyPrefix: number) => {
-    if (tableBuffer.length < 2) {
+    const parsed = parseMarkdownTable(tableBuffer);
+    if (!parsed) {
       tableBuffer = [];
       return;
     }
-    const parseRow = (row: string) =>
-      row
-        .replace(/^\|/, "")
-        .replace(/\|$/, "")
-        .split("|")
-        .map((cell) => cell.trim());
-    const headers = parseRow(tableBuffer[0]);
-    const bodyRows = tableBuffer.slice(2).map(parseRow);
+    const { headers, rows: bodyRows } = parsed;
     blocks.push(
       <div key={`tbl-${keyPrefix}`} style={{ overflowX: "auto", margin: "6px 0 10px" }}>
         <table
@@ -268,6 +268,7 @@ function triggerDownload(filename: string, content: string, mime = "text/plain;c
 export default function SplitPaneQA({ prefilledQuery }: { prefilledQuery?: string }) {
   const [query, setQuery] = useState(prefilledQuery || SAMPLE_QUERIES[0].text);
   const [recentQueries, setRecentQueries] = useState<string[]>([]);
+  const [conversationHistory, setConversationHistory] = useState<ConversationTurnDTO[]>([]);
   const [strategy, setStrategy] = useState("bridge_aware");
   const [kHop, setKHop] = useState(2);
   const [yearMin, setYearMin] = useState<string>("");
@@ -312,24 +313,26 @@ export default function SplitPaneQA({ prefilledQuery }: { prefilledQuery?: strin
 
   const handleExportMarkdown = () => {
     if (!result) return;
-    const md = `# EvoGraph Research Synthesis\n\n**Query:** ${result.query}\n**Strategy:** ${result.retrieval?.strategy_name ?? strategy}\n**Grounding Score:** ${((result.grounding?.grounding_score ?? 0) * 100).toFixed(1)}%\n\n${result.answer}\n`;
+    const md = buildMarkdownExport({
+      query: result.query,
+      strategy: result.retrieval?.strategy_name ?? strategy,
+      groundingScore: result.grounding?.grounding_score ?? 0,
+      answer: result.answer,
+    });
     triggerDownload("evograph-answer.md", md, "text/markdown;charset=utf-8");
   };
 
   const handleExportBibtex = () => {
     if (!result) return;
-    const seen = new Set<string>();
-    const entries: string[] = [];
-    for (const c of result.citations) {
-      const key = (c.source_paper || c.entity_id).replace(/[^a-zA-Z0-9_]/g, "_");
-      if (seen.has(key)) continue;
-      seen.add(key);
-      const node = result.retrieval?.nodes.find((n) => n.id === c.entity_id);
-      entries.push(
-        `@article{${key},\n  title = {${node?.name ?? c.entity_id}},\n  year = {${node?.year ?? 2024}},\n  note = {EvoGraph grounded entity: ${c.entity_id}}\n}`,
-      );
-    }
-    triggerDownload("evograph-citations.bib", entries.join("\n\n") + "\n");
+    const bib = buildBibtexExport(result.citations, result.retrieval?.nodes ?? []);
+    triggerDownload("evograph-citations.bib", bib);
+  };
+
+  const handleNewThread = () => {
+    setConversationHistory([]);
+    setResult(null);
+    setStreamingText("");
+    setActiveCitationIdx(null);
   };
 
   const handleSelectCitation = (idx: number) => {
@@ -353,6 +356,17 @@ export default function SplitPaneQA({ prefilledQuery }: { prefilledQuery?: strin
       compare_vector_rag: compareVector,
       year_min: yearMin ? Number(yearMin) : null,
       year_max: yearMax ? Number(yearMax) : null,
+      history: conversationHistory.slice(-4),
+    };
+
+    const appendTurn = (resp: QueryResponseDTO) => {
+      if (resp.blocked) return;
+      const entityNames = (resp.retrieval?.nodes ?? []).slice(0, 4).map((n) => n.name);
+      setConversationHistory((prev) => [
+        ...prev.slice(-4),
+        { role: "user", content: resp.query, entity_names: entityNames },
+        { role: "assistant", content: resp.answer.slice(0, 300), entity_names: entityNames },
+      ]);
     };
 
     try {
@@ -362,6 +376,7 @@ export default function SplitPaneQA({ prefilledQuery }: { prefilledQuery?: strin
           onComplete: (resp) => {
             setResult(resp);
             setStreamingText(resp.answer);
+            appendTurn(resp);
             resolve();
           },
           onError: (err) => reject(new Error(err)),
@@ -372,6 +387,7 @@ export default function SplitPaneQA({ prefilledQuery }: { prefilledQuery?: strin
         const resp = await runQuery(payload);
         setResult(resp);
         setStreamingText(resp.answer);
+        appendTurn(resp);
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
       }
@@ -395,25 +411,44 @@ export default function SplitPaneQA({ prefilledQuery }: { prefilledQuery?: strin
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <div className="card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <div className="card-title">
-          <span>Hot Path Dual-Level GraphRAG Q&amp;A</span>
-          <label
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 8,
-              fontSize: "0.82rem",
-              color: "#38bdf8",
-              cursor: "pointer",
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={compareVector}
-              onChange={(e) => setCompareVector(e.target.checked)}
-            />
-            <SplitSquareHorizontal size={15} />
-            Compare vs. Vector RAG
-          </label>
+          <span>
+            Hot Path Dual-Level GraphRAG Q&amp;A
+            {conversationHistory.length > 0 && (
+              <span className="badge badge-mi" style={{ marginLeft: 8 }}>
+                Turn {Math.floor(conversationHistory.length / 2) + 1} · Multi-Turn Active
+              </span>
+            )}
+          </span>
+          <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+            {conversationHistory.length > 0 && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                style={{ fontSize: "0.74rem", padding: "4px 8px" }}
+                onClick={handleNewThread}
+              >
+                <MessageSquarePlus size={13} /> New Thread
+              </button>
+            )}
+            <label
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+                fontSize: "0.82rem",
+                color: "#38bdf8",
+                cursor: "pointer",
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={compareVector}
+                onChange={(e) => setCompareVector(e.target.checked)}
+              />
+              <SplitSquareHorizontal size={15} />
+              Compare vs. Vector RAG
+            </label>
+          </div>
         </div>
 
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -427,6 +462,15 @@ export default function SplitPaneQA({ prefilledQuery }: { prefilledQuery?: strin
               {sq.label}
             </button>
           ))}
+          {conversationHistory.length > 0 && (
+            <button
+              className="btn btn-secondary"
+              style={{ fontSize: "0.76rem", padding: "6px 10px", borderColor: "#38bdf8" }}
+              onClick={() => setQuery("What methods built upon or refuted that?")}
+            >
+              ↳ Follow-Up Example
+            </button>
+          )}
         </div>
 
         {recentQueries.length > 0 && (
@@ -543,6 +587,21 @@ export default function SplitPaneQA({ prefilledQuery }: { prefilledQuery?: strin
                 )}
               </div>
             </div>
+
+            {result?.rewritten_from_history && result.effective_query && (
+              <div
+                style={{
+                  fontSize: "0.76rem",
+                  color: "#7dd3fc",
+                  background: "rgba(56, 189, 248, 0.08)",
+                  border: "1px solid rgba(56, 189, 248, 0.25)",
+                  borderRadius: 6,
+                  padding: "6px 10px",
+                }}
+              >
+                <strong>Coreference Expanded:</strong> {result.effective_query}
+              </div>
+            )}
 
             <MarkdownAnswer
               text={streamingText}

@@ -86,6 +86,44 @@ export interface ShortestPathResponseDTO {
   edges: GraphEdgeDTO[];
 }
 
+export interface ArticulationImpactDTO {
+  node_id: string;
+  node_name: string;
+  found: boolean;
+  is_critical_articulation: boolean;
+  components_before: number;
+  components_after: number;
+  severed_edge_ids: string[];
+  severed_cross_domain_edges: number;
+  component_groups: string[][];
+  impact_summary: string;
+}
+
+export interface Benchmark60ResultDTO {
+  total_questions: number;
+  answerable_total: number;
+  answerable_grounded: number;
+  answerable_grounding_rate: number;
+  unanswerable_total: number;
+  unanswerable_abstained: number;
+  abstention_accuracy: number;
+  raw_enum_leakage_count: number;
+  avg_grounding_score: number;
+  total_latency_ms: number;
+  by_category: Array<{
+    category: string;
+    passed: number;
+    total: number;
+    pass_rate: number;
+  }>;
+}
+
+export interface ConversationTurnDTO {
+  role: "user" | "assistant";
+  content: string;
+  entity_names: string[];
+}
+
 export interface CommunitySummaryDTO {
   community_id: number;
   dominant_domain: string;
@@ -127,10 +165,13 @@ export interface QueryPayload {
   year_min?: number | null;
   year_max?: number | null;
   relation_types?: string[] | null;
+  history?: ConversationTurnDTO[];
 }
 
 export interface QueryResponseDTO {
   query: string;
+  effective_query?: string;
+  rewritten_from_history?: boolean;
   blocked: boolean;
   cache_hit: boolean;
   answer: string;
@@ -255,6 +296,7 @@ export interface TelemetryAblationsDTO {
     guardrail_fpr: number;
     guardrail_fnr: number;
   }>;
+  persisted_artifacts?: Record<string, unknown>;
 }
 
 export async function fetchGraph(
@@ -287,6 +329,21 @@ export async function fetchShortestPath(
 export async function fetchCommunities(): Promise<CommunitiesResponseDTO> {
   const resp = await fetch(`${API_BASE}/api/v1/graph/communities`, { cache: "no-store" });
   if (!resp.ok) throw new Error(`Communities fetch failed (${resp.status})`);
+  return resp.json();
+}
+
+export async function fetchArticulationImpact(nodeId: string): Promise<ArticulationImpactDTO> {
+  const params = new URLSearchParams({ node_id: nodeId });
+  const resp = await fetch(`${API_BASE}/api/v1/graph/articulation-impact?${params.toString()}`, {
+    cache: "no-store",
+  });
+  if (!resp.ok) throw new Error(`Articulation impact failed (${resp.status})`);
+  return resp.json();
+}
+
+export async function runBenchmark60Eval(): Promise<Benchmark60ResultDTO> {
+  const resp = await fetch(`${API_BASE}/api/v1/eval/benchmark60`, { method: "POST" });
+  if (!resp.ok) throw new Error(`60-Q benchmark failed (${resp.status})`);
   return resp.json();
 }
 

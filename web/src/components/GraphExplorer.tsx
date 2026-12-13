@@ -2,9 +2,20 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Graph from "graphology";
-import { Compass, GitBranch, Layers, MessageSquareCode, RefreshCw, Search } from "lucide-react";
 import {
+  AlertTriangle,
+  Compass,
+  GitBranch,
+  Layers,
+  MessageSquareCode,
+  RefreshCw,
+  RotateCcw,
+  Search,
+} from "lucide-react";
+import {
+  ArticulationImpactDTO,
   CommunitySummaryDTO,
+  fetchArticulationImpact,
   fetchCommunities,
   fetchGraph,
   fetchShortestPath,
@@ -13,6 +24,8 @@ import {
   GraphResponseDTO,
   ShortestPathResponseDTO,
 } from "@/lib/api";
+
+const COMPONENT_PALETTE = ["#38bdf8", "#fbbf24", "#a78bfa", "#34d399", "#f472b6", "#fb923c"];
 
 const DOMAIN_COLORS: Record<string, string> = {
   mechanistic_interpretability: "#38bdf8",
@@ -64,6 +77,7 @@ export default function GraphExplorer({
   const [shortestPath, setShortestPath] = useState<ShortestPathResponseDTO | null>(null);
   const [communities, setCommunities] = useState<CommunitySummaryDTO[]>([]);
   const [highlightedCommunityId, setHighlightedCommunityId] = useState<number | null>(null);
+  const [removedImpact, setRemovedImpact] = useState<ArticulationImpactDTO | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -104,9 +118,21 @@ export default function GraphExplorer({
   const handleFindPath = async () => {
     if (!pathSource || !pathTarget) return;
     setError(null);
+    setRemovedImpact(null);
     try {
       const res = await fetchShortestPath(pathSource, pathTarget);
       setShortestPath(res);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const handleSimulateRemoval = async (nodeId: string) => {
+    setError(null);
+    setShortestPath(null);
+    try {
+      const impact = await fetchArticulationImpact(nodeId);
+      setRemovedImpact(impact);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
@@ -138,6 +164,20 @@ export default function GraphExplorer({
     const comm = communities.find((c) => c.community_id === highlightedCommunityId);
     return comm ? new Set(comm.member_ids) : null;
   }, [communities, highlightedCommunityId]);
+
+  const severedEdgeSet = useMemo(
+    () => new Set(removedImpact?.severed_edge_ids ?? []),
+    [removedImpact],
+  );
+  const impactComponentColorByNode = useMemo(() => {
+    const m = new Map<string, string>();
+    if (!removedImpact) return m;
+    removedImpact.component_groups.forEach((group, idx) => {
+      const col = COMPONENT_PALETTE[idx % COMPONENT_PALETTE.length];
+      group.forEach((nid) => m.set(nid, col));
+    });
+    return m;
+  }, [removedImpact]);
 
   const nodeNameById = useMemo(() => {
     const m = new Map<string, string>();
@@ -179,6 +219,8 @@ export default function GraphExplorer({
           y = Math.sin(angle) * ringRadius;
         }
 
+        const isRemoved = removedImpact?.node_id === node.id;
+        const impactColor = impactComponentColorByNode.get(node.id);
         const inPath = pathNodeSet.has(node.id);
         const matchesSearch =
           !q || node.name.toLowerCase().includes(q) || node.id.toLowerCase().includes(q);
@@ -188,35 +230,44 @@ export default function GraphExplorer({
         graph.addNode(node.id, {
           x,
           y,
-          size: inPath ? 16 : node.is_articulation ? 13 : 8,
-          label: inPath
-            ? `★ ${node.name}`
-            : node.is_articulation
-              ? `◆ ${node.name}`
-              : node.name,
-          color: inPath
-            ? "#facc15"
-            : isHighlighted
-              ? node.is_articulation
-                ? "#f43f5e"
-                : (DOMAIN_COLORS[node.domain] ?? "#94a3b8")
-              : "#1e293b",
+          size: isRemoved ? 6 : inPath ? 16 : node.is_articulation ? 13 : 8,
+          label: isRemoved
+            ? `✕ ${node.name} (removed)`
+            : inPath
+              ? `★ ${node.name}`
+              : node.is_articulation
+                ? `◆ ${node.name}`
+                : node.name,
+          color: isRemoved
+            ? "#334155"
+            : impactColor
+              ? impactColor
+              : inPath
+                ? "#facc15"
+                : isHighlighted
+                  ? node.is_articulation
+                    ? "#f43f5e"
+                    : (DOMAIN_COLORS[node.domain] ?? "#94a3b8")
+                  : "#1e293b",
         });
       });
 
       filteredEdges.forEach((edge) => {
         if (!graph.hasNode(edge.source_id) || !graph.hasNode(edge.target_id)) return;
+        const isSevered = severedEdgeSet.has(edge.id);
         const onPath = pathEdgeSet.has(edge.id);
-        const color = onPath
-          ? "#facc15"
-          : edge.is_bridge || edge.is_cross_domain
-            ? "#f43f5e"
-            : edge.relation_type === "REFUTES_CLAIM"
-              ? "#fb923c"
-              : "#475569";
+        const color = isSevered
+          ? "#ef4444"
+          : onPath
+            ? "#facc15"
+            : edge.is_bridge || edge.is_cross_domain
+              ? "#f43f5e"
+              : edge.relation_type === "REFUTES_CLAIM"
+                ? "#fb923c"
+                : "#475569";
         graph.addEdgeWithKey(edge.id, edge.source_id, edge.target_id, {
-          label: RELATION_VERBS[edge.relation_type] ?? edge.relation_type,
-          size: onPath ? 4.5 : edge.is_bridge || edge.is_cross_domain ? 2.8 : 1.4,
+          label: isSevered ? "✕ SEVERED" : (RELATION_VERBS[edge.relation_type] ?? edge.relation_type),
+          size: isSevered ? 3.8 : onPath ? 4.5 : edge.is_bridge || edge.is_cross_domain ? 2.8 : 1.4,
           color,
         });
       });
@@ -242,7 +293,18 @@ export default function GraphExplorer({
       cancelled = true;
       if (renderer) renderer.kill();
     };
-  }, [data, filteredEdges, searchTerm, layoutMode, pathNodeSet, pathEdgeSet, highlightedCommMembers]);
+  }, [
+    data,
+    filteredEdges,
+    searchTerm,
+    layoutMode,
+    pathNodeSet,
+    pathEdgeSet,
+    highlightedCommMembers,
+    removedImpact,
+    severedEdgeSet,
+    impactComponentColorByNode,
+  ]);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -450,6 +512,43 @@ export default function GraphExplorer({
         </div>
       )}
 
+      {removedImpact && (
+        <div
+          className="card"
+          style={{
+            borderColor: removedImpact.is_critical_articulation ? "#ef4444" : "#fbbf24",
+            display: "flex",
+            alignItems: "center",
+            gap: 12,
+            flexWrap: "wrap",
+          }}
+        >
+          <AlertTriangle
+            size={18}
+            style={{ color: removedImpact.is_critical_articulation ? "#ef4444" : "#fbbf24" }}
+          />
+          <div style={{ flex: 1, fontSize: "0.84rem", lineHeight: 1.45 }}>
+            <strong>Tarjan What-If Simulation:</strong>{" "}
+            {removedImpact.impact_summary.replace(/\*\*/g, "")}
+            <div style={{ display: "flex", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
+              <span className="badge badge-bridge">
+                Components: {removedImpact.components_before} → {removedImpact.components_after}
+              </span>
+              <span className="badge">Severed Edges: {removedImpact.severed_edge_ids.length}</span>
+              <span className="badge badge-cai">
+                Severed Bridges/Cross-Domain: {removedImpact.severed_cross_domain_edges}
+              </span>
+            </div>
+          </div>
+          <button
+            className="btn btn-secondary"
+            onClick={() => setRemovedImpact(null)}
+          >
+            <RotateCcw size={13} /> Restore Graph
+          </button>
+        </div>
+      )}
+
       <div style={{ display: "grid", gridTemplateColumns: "1fr 350px", gap: 16 }}>
         <div className="card" style={{ padding: 0, overflow: "hidden", position: "relative" }}>
           <div
@@ -518,6 +617,13 @@ export default function GraphExplorer({
                   onClick={() => setPathTarget(selectedNode.id)}
                 >
                   Set as Path Target
+                </button>
+                <button
+                  className="btn btn-danger"
+                  style={{ fontSize: "0.74rem", padding: "4px 9px" }}
+                  onClick={() => void handleSimulateRemoval(selectedNode.id)}
+                >
+                  <AlertTriangle size={12} /> Simulate Removal
                 </button>
                 {onAskLineage && (
                   <button

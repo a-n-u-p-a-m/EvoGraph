@@ -12,20 +12,29 @@ from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import (
+    Depends,
     FastAPI,
     File,
     Form,
     HTTPException,
+    Request,
     Response,
     UploadFile,
     WebSocket,
     WebSocketDisconnect,
 )
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Gauge, generate_latest
 from pydantic import BaseModel, Field
 
 from evograph import __version__
+from evograph.api.security import (
+    MAX_PDF_UPLOAD_BYTES,
+    SlidingWindowRateLimiter,
+    attach_rate_limit_headers,
+    verify_write_api_key,
+)
 from evograph.api.service import HotPathQueryService, QueryRequest, QueryResponse
 from evograph.config import EvoGraphConfig, load_config
 from evograph.graph.commands import (
@@ -70,12 +79,13 @@ from evograph.ingestion.queue import (
     InMemoryStreamQueue,
     RedisStreamQueue,
 )
-from evograph.ingestion.seed_corpus import seed_golden_corpus
+from evograph.ingestion.seed_corpus import EXPANDED_BENCHMARK_QUESTIONS, seed_golden_corpus
 from evograph.ingestion.stages import HITLDecision, IngestionState
 from evograph.ingestion.track5_eval import run_track5_entity_resolution_sweep
 from evograph.retrieval.communities import (
     detect_research_communities,
     find_shortest_lineage_path,
+    simulate_articulation_removal,
 )
 from evograph.retrieval.semantic_cache import RedisSemanticCache
 from evograph.retrieval.track1_eval import run_track1_retrieval_sweep
@@ -502,6 +512,35 @@ def create_app(
         allow_headers=["*"],
     )
 
+    rate_limit_max = int(os.getenv("EVOGRAPH_RATE_LIMIT_PER_MIN", "180"))
+    rate_limiter = SlidingWindowRateLimiter(max_requests=rate_limit_max, window_seconds=60.0)
+    app.state.rate_limiter = rate_limiter
+
+    @app.middleware("http")
+    async def rate_limit_middleware(
+        request: Request,
+        call_next: Callable[[Request], Any],
+    ) -> Response:
+        if request.url.path in {"/health", "/metrics"}:
+            resp: Response = await call_next(request)
+            return resp
+        client_ip = request.client.host if request.client else "unknown"
+        allowed, remaining, reset_s = rate_limiter.check(client_ip)
+        if not allowed:
+            denied = JSONResponse(
+                status_code=429,
+                content={"detail": f"Rate limit exceeded. Retry in {reset_s}s."},
+            )
+            attach_rate_limit_headers(
+                denied, limit=rate_limiter.max_requests, remaining=0, reset_seconds=reset_s
+            )
+            return denied
+        response: Response = await call_next(request)
+        attach_rate_limit_headers(
+            response, limit=rate_limiter.max_requests, remaining=remaining, reset_seconds=reset_s
+        )
+        return response
+
     @app.get("/health")
     async def health() -> dict[str, Any]:
         return build_health_payload(cfg)
@@ -612,7 +651,16 @@ def create_app(
             "communities": [c.model_dump(mode="json") for c in communities],
         }
 
-    @app.post("/api/v1/ingest")
+    @app.get("/api/v1/graph/articulation-impact")
+    async def get_articulation_impact(node_id: str) -> dict[str, Any]:
+        """Simulate removing a node to quantify severed bridges & split components."""
+        with active_container.uow_factory() as uow:
+            nodes = uow.repo.list_nodes()
+            edges = uow.repo.list_edges()
+        impact = simulate_articulation_removal(node_id, nodes, edges)
+        return impact.model_dump(mode="json")
+
+    @app.post("/api/v1/ingest", dependencies=[Depends(verify_write_api_key)])
     async def submit_ingestion(req: IngestSubmitRequest) -> dict[str, Any]:
         job = IngestionJob(
             job_id=f"job-{uuid.uuid4().hex[:10]}",
@@ -630,17 +678,23 @@ def create_app(
             "paper_id": job.paper_id,
         }
 
-    @app.post("/api/v1/ingest/pdf")
+    @app.post("/api/v1/ingest/pdf", dependencies=[Depends(verify_write_api_key)])
     async def upload_pdf_ingestion(
         file: Annotated[UploadFile, File(...)],
         domain_hint: Annotated[Domain, Form()] = Domain.CROSS_DOMAIN,
         year: Annotated[int | None, Form()] = None,
     ) -> dict[str, Any]:
-        """Accept a real PDF upload, extract text via PyMuPDF, and enqueue onto Redis Streams."""
+        """Accept a real PDF upload (<=25 MiB), extract clean text, and enqueue onto streams."""
         filename = file.filename or "uploaded_paper.pdf"
         if not filename.lower().endswith(".pdf"):
             raise HTTPException(status_code=400, detail="Only .pdf files are supported.")
         raw_bytes = await file.read()
+        if len(raw_bytes) > MAX_PDF_UPLOAD_BYTES:
+            max_mb = MAX_PDF_UPLOAD_BYTES // (1024 * 1024)
+            raise HTTPException(
+                status_code=413,
+                detail=f"PDF exceeds maximum upload size ({max_mb} MB).",
+            )
         if not raw_bytes.startswith(b"%PDF"):
             raise HTTPException(status_code=400, detail="Uploaded file is not a valid PDF.")
 
@@ -683,7 +737,7 @@ def create_app(
             "extracted_chars": len(extracted),
         }
 
-    @app.post("/api/v1/ingest/process-now")
+    @app.post("/api/v1/ingest/process-now", dependencies=[Depends(verify_write_api_key)])
     async def process_queued_ingestion_now() -> dict[str, Any]:
         """Drain queued ingestion jobs immediately into the graph, chunks, & claims stores."""
         return await drain_ingestion_queue_once(active_container)
@@ -705,7 +759,7 @@ def create_app(
             )
         return {"count": len(items), "threads": items}
 
-    @app.post("/api/v1/hitl/{thread_id}/review")
+    @app.post("/api/v1/hitl/{thread_id}/review", dependencies=[Depends(verify_write_api_key)])
     async def review_hitl(thread_id: str, req: HITLReviewRequest) -> dict[str, Any]:
         if active_container.ingestion_agent is None:
             raise HTTPException(
@@ -728,12 +782,79 @@ def create_app(
             "committed_edge_ids": resumed.committed_edge_ids,
         }
 
-    @app.post("/api/v1/hitl/rollback")
+    @app.post("/api/v1/hitl/rollback", dependencies=[Depends(verify_write_api_key)])
     async def rollback_last_mutation() -> dict[str, Any]:
         if not active_container.command_manager.can_undo:
             raise HTTPException(status_code=400, detail="No committed mutations available to undo.")
         undone = active_container.command_manager.undo_last()
         return {"status": "rolled_back", "undone_commands": undone}
+
+    @app.post("/api/v1/eval/benchmark60")
+    async def run_benchmark60_eval() -> dict[str, Any]:
+        """Run the live 60-question benchmark (50 multi-hop + 10 abstention) on active graph."""
+        import re as _re
+        import time as _time
+
+        raw_re = _re.compile(
+            r"\b(EXTENDS_METHOD|REFUTES_CLAIM|ADAPTS_THEORY_FROM|BRIDGES_TO|USES_METHOD|EVALUATES_ON)\b"
+        )
+        t0 = _time.perf_counter()
+        ans_grounded = 0
+        ans_total = 0
+        unans_abstained = 0
+        unans_total = 0
+        raw_leakage = 0
+        scores: list[float] = []
+        by_category: dict[str, dict[str, int]] = {}
+
+        for q in EXPANDED_BENCHMARK_QUESTIONS:
+            cat_stats = by_category.setdefault(q.category, {"total": 0, "passed": 0})
+            cat_stats["total"] += 1
+            resp = await active_container.query_service.execute(
+                QueryRequest(
+                    query=q.question,
+                    strategy="bridge_aware",
+                    k_hop=2,
+                    bypass_cache=True,
+                )
+            )
+            if raw_re.search(resp.answer):
+                raw_leakage += 1
+            if resp.grounding:
+                scores.append(resp.grounding.grounding_score)
+            if q.unanswerable:
+                unans_total += 1
+                if resp.grounding and resp.grounding.verification_method == "abstention_pass":
+                    unans_abstained += 1
+                    cat_stats["passed"] += 1
+            else:
+                ans_total += 1
+                if resp.citations and resp.grounding and resp.grounding.is_grounded:
+                    ans_grounded += 1
+                    cat_stats["passed"] += 1
+
+        elapsed_ms = round((_time.perf_counter() - t0) * 1000.0, 2)
+        return {
+            "total_questions": len(EXPANDED_BENCHMARK_QUESTIONS),
+            "answerable_total": ans_total,
+            "answerable_grounded": ans_grounded,
+            "answerable_grounding_rate": round(ans_grounded / max(ans_total, 1), 4),
+            "unanswerable_total": unans_total,
+            "unanswerable_abstained": unans_abstained,
+            "abstention_accuracy": round(unans_abstained / max(unans_total, 1), 4),
+            "raw_enum_leakage_count": raw_leakage,
+            "avg_grounding_score": round(sum(scores) / max(len(scores), 1), 4),
+            "total_latency_ms": elapsed_ms,
+            "by_category": [
+                {
+                    "category": cat,
+                    "passed": stats["passed"],
+                    "total": stats["total"],
+                    "pass_rate": round(stats["passed"] / max(stats["total"], 1), 4),
+                }
+                for cat, stats in sorted(by_category.items())
+            ],
+        }
 
     @app.get("/api/v1/telemetry/ablations")
     async def get_telemetry_and_ablations() -> dict[str, Any]:
@@ -746,6 +867,21 @@ def create_app(
             for name, spec in build_track4_sweep_configs().items()
         ]
         track5 = run_track5_entity_resolution_sweep()
+
+        # Surface any persisted local experiment summary JSONs from data/experiments/
+        persisted_artifacts: dict[str, Any] = {}
+        exp_dir = _REPO_ROOT / "data" / "experiments"
+        if exp_dir.exists():
+            for name in (
+                "bootstrap_summary.json",
+                "experiments_summary.json",
+                "locust_benchmark_summary.json",
+            ):
+                p = exp_dir / name
+                if p.exists():
+                    with contextlib.suppress(Exception):
+                        persisted_artifacts[name] = json.loads(p.read_text(encoding="utf-8"))
+
         return {
             "hot_path": active_container.query_service.telemetry_summary(),
             "track1_retrieval_topology": [r.model_dump() for r in track1],
@@ -753,6 +889,7 @@ def create_app(
             "track3_moe_routing": [r.model_dump() for r in track3],
             "track4_vllm_serving": track4,
             "track5_extraction_rails": [r.model_dump() for r in track5],
+            "persisted_artifacts": persisted_artifacts,
         }
 
     return app

@@ -30,6 +30,21 @@ class ShortestPathResult(BaseModel):
     edges: list[EvolutionaryEdge] = Field(default_factory=list)
 
 
+class ArticulationImpactResult(BaseModel):
+    """What-if structural impact analysis when removing a candidate articulation node."""
+
+    node_id: str
+    node_name: str
+    found: bool
+    is_critical_articulation: bool = False
+    components_before: int = 0
+    components_after: int = 0
+    severed_edge_ids: list[str] = Field(default_factory=list)
+    severed_cross_domain_edges: int = 0
+    component_groups: list[list[str]] = Field(default_factory=list)
+    impact_summary: str = ""
+
+
 def compute_personalized_pagerank(
     seed_ids: list[str],
     nodes: list[GraphNode],
@@ -196,3 +211,85 @@ def find_shortest_lineage_path(
                 queue.append((nxt, [*path_nodes, nxt], [*path_edges, edge]))
 
     return ShortestPathResult(source_id=source_id, target_id=target_id, found=False)
+
+
+def _connected_components(
+    node_ids: set[str],
+    edges: list[EvolutionaryEdge],
+) -> list[list[str]]:
+    adj: dict[str, set[str]] = {nid: set() for nid in node_ids}
+    for e in edges:
+        if e.source_id in node_ids and e.target_id in node_ids:
+            adj[e.source_id].add(e.target_id)
+            adj[e.target_id].add(e.source_id)
+
+    visited: set[str] = set()
+    groups: list[list[str]] = []
+    for nid in sorted(node_ids):
+        if nid in visited:
+            continue
+        comp: list[str] = []
+        q: deque[str] = deque([nid])
+        visited.add(nid)
+        while q:
+            curr = q.popleft()
+            comp.append(curr)
+            for nxt in sorted(adj[curr]):
+                if nxt not in visited:
+                    visited.add(nxt)
+                    q.append(nxt)
+        groups.append(comp)
+    return sorted(groups, key=lambda g: (-len(g), g[0]))
+
+
+def simulate_articulation_removal(
+    node_id: str,
+    nodes: list[GraphNode],
+    edges: list[EvolutionaryEdge],
+) -> ArticulationImpactResult:
+    """Simulate removing `node_id` to show severed cross-domain bridges & split components."""
+    node_by_id = {n.id: n for n in nodes}
+    target = node_by_id.get(node_id)
+    if target is None:
+        return ArticulationImpactResult(
+            node_id=node_id,
+            node_name=node_id,
+            found=False,
+            impact_summary=f"Node '{node_id}' was not found in the current graph.",
+        )
+
+    all_ids = set(node_by_id.keys())
+    before = _connected_components(all_ids, edges)
+
+    remaining_ids = all_ids - {node_id}
+    severed = [e for e in edges if e.source_id == node_id or e.target_id == node_id]
+    remaining_edges = [e for e in edges if e.source_id != node_id and e.target_id != node_id]
+    after = _connected_components(remaining_ids, remaining_edges)
+
+    severed_cross = sum(1 for e in severed if e.is_cross_domain or e.is_bridge)
+    is_critical = len(after) > len(before)
+    if is_critical:
+        summary = (
+            f"Removing **{target.name}** fractures the knowledge graph from {len(before)} "
+            f"component(s) into {len(after)} disconnected components, severing {len(severed)} "
+            f"lineage edge(s) ({severed_cross} bridge/cross-domain)."
+        )
+    else:
+        summary = (
+            f"Removing **{target.name}** severs {len(severed)} lineage edge(s) "
+            f"({severed_cross} bridge/cross-domain), while alternate paths keep the "
+            f"remaining graph in {len(after)} component(s)."
+        )
+
+    return ArticulationImpactResult(
+        node_id=node_id,
+        node_name=target.name,
+        found=True,
+        is_critical_articulation=is_critical,
+        components_before=len(before),
+        components_after=len(after),
+        severed_edge_ids=[e.id for e in severed],
+        severed_cross_domain_edges=severed_cross,
+        component_groups=after,
+        impact_summary=summary,
+    )

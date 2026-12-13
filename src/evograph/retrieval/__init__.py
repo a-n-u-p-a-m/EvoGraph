@@ -1,11 +1,13 @@
 """Hot Path retrieval: semantic cache, Complexity Router, PPR/Communities, NL2Cypher, & Track 1."""
 
 from evograph.retrieval.communities import (
+    ArticulationImpactResult,
     CommunitySummary,
     ShortestPathResult,
     compute_personalized_pagerank,
     detect_research_communities,
     find_shortest_lineage_path,
+    simulate_articulation_removal,
 )
 from evograph.retrieval.complexity_router import (
     ComplexityRouterStrategy,
@@ -39,6 +41,7 @@ from evograph.retrieval.track1_eval import (
 )
 
 __all__ = [
+    "ArticulationImpactResult",
     "BridgeAwareGraphRAGRetriever",
     "CommunitySummary",
     "ComplexityRouterStrategy",
@@ -64,4 +67,5 @@ __all__ = [
     "log_track1_to_mlflow",
     "run_track1_retrieval_sweep",
     "serialize_subgraph",
+    "simulate_articulation_removal",
 ]

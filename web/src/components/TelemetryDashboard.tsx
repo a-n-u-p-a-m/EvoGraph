@@ -1,11 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { RefreshCw } from "lucide-react";
-import { fetchTelemetryAblations, TelemetryAblationsDTO } from "@/lib/api";
+import { Play, RefreshCw, ShieldCheck } from "lucide-react";
+import {
+  Benchmark60ResultDTO,
+  fetchTelemetryAblations,
+  runBenchmark60Eval,
+  TelemetryAblationsDTO,
+} from "@/lib/api";
 
 export default function TelemetryDashboard() {
   const [data, setData] = useState<TelemetryAblationsDTO | null>(null);
+  const [bench60, setBench60] = useState<Benchmark60ResultDTO | null>(null);
+  const [runningBench, setRunningBench] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const load = async () => {
@@ -17,22 +24,112 @@ export default function TelemetryDashboard() {
     }
   };
 
+  const handleRunBenchmark60 = async () => {
+    setRunningBench(true);
+    setError(null);
+    try {
+      const res = await runBenchmark60Eval();
+      setBench60(res);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setRunningBench(false);
+    }
+  };
+
   useEffect(() => {
     void load();
   }, []);
 
+  const persistedKeys = Object.keys(data?.persisted_artifacts ?? {});
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
         <h2 style={{ fontSize: "1.05rem" }}>Live Telemetry &amp; 5-Track Experimentation Matrix</h2>
-        <button className="btn btn-secondary" onClick={() => void load()}>
-          <RefreshCw size={14} /> Refresh Metrics
-        </button>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button
+            className="btn"
+            disabled={runningBench}
+            onClick={() => void handleRunBenchmark60()}
+          >
+            <Play size={14} /> {runningBench ? "Running 60-Q Eval..." : "Run Live 60-Question Benchmark"}
+          </button>
+          <button className="btn btn-secondary" onClick={() => void load()}>
+            <RefreshCw size={14} /> Refresh Metrics
+          </button>
+        </div>
       </div>
 
       {error && (
         <div className="card" style={{ borderColor: "#f43f5e", color: "#fda4af" }}>
           {error}
+        </div>
+      )}
+
+      {/* Live 60-Question Benchmark Card */}
+      {bench60 && (
+        <div className="card" style={{ display: "flex", flexDirection: "column", gap: 12, borderColor: "#38bdf8" }}>
+          <div className="card-title">
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              <ShieldCheck size={15} /> Live 60-Question Benchmark Results (50 Multi-Hop + 10 Abstention)
+            </span>
+            <span className="badge badge-gml">{bench60.total_latency_ms} ms total</span>
+          </div>
+
+          <div className="stat-grid">
+            <div className="stat-box">
+              <div className="stat-label">Answerable Grounded</div>
+              <div className="stat-val" style={{ color: "#34d399" }}>
+                {bench60.answerable_grounded}/{bench60.answerable_total} (
+                {(bench60.answerable_grounding_rate * 100).toFixed(0)}%)
+              </div>
+            </div>
+            <div className="stat-box">
+              <div className="stat-label">Abstention Accuracy</div>
+              <div className="stat-val" style={{ color: "#38bdf8" }}>
+                {bench60.unanswerable_abstained}/{bench60.unanswerable_total} (
+                {(bench60.abstention_accuracy * 100).toFixed(0)}%)
+              </div>
+            </div>
+            <div className="stat-box">
+              <div className="stat-label">Raw ALL_CAPS Leakage</div>
+              <div
+                className="stat-val"
+                style={{ color: bench60.raw_enum_leakage_count === 0 ? "#34d399" : "#f43f5e" }}
+              >
+                {bench60.raw_enum_leakage_count}
+              </div>
+            </div>
+            <div className="stat-box">
+              <div className="stat-label">Avg Grounding Score</div>
+              <div className="stat-val">{(bench60.avg_grounding_score * 100).toFixed(1)}%</div>
+            </div>
+          </div>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            {bench60.by_category.map((cat) => (
+              <div
+                key={cat.category}
+                style={{ display: "grid", gridTemplateColumns: "140px 1fr 90px", gap: 10, alignItems: "center", fontSize: "0.8rem" }}
+              >
+                <code>{cat.category}</code>
+                <div className="bar-track">
+                  <div
+                    className="bar-fill"
+                    style={{
+                      width: `${cat.pass_rate * 100}%`,
+                      background: cat.category === "unanswerable" ? "#fbbf24" : "#34d399",
+                    }}
+                  />
+                </div>
+                <span style={{ textAlign: "right", color: "var(--muted)" }}>
+                  {cat.passed}/{cat.total} ({(cat.pass_rate * 100).toFixed(0)}%)
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
@@ -62,7 +159,62 @@ export default function TelemetryDashboard() {
           </div>
 
           <div className="card">
-            <div className="card-title">Track 1 — Retrieval &amp; Topology Ablation (Golden 30-Paper Benchmark)</div>
+            <div className="card-title">
+              <span>Track 1 — Retrieval &amp; Topology Ablation (Golden 30-Paper Benchmark)</span>
+              <span className="badge badge-mi">Visual Comparison</span>
+            </div>
+
+            {/* Visual Grouped Bar Comparison Chart */}
+            <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 14 }}>
+              {data.track1_retrieval_topology.map((row) => (
+                <div
+                  key={`chart-${row.strategy_name}`}
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "130px 1fr 1fr 1fr",
+                    gap: 10,
+                    alignItems: "center",
+                    fontSize: "0.76rem",
+                  }}
+                >
+                  <code>{row.strategy_name}</code>
+                  <div>
+                    <div style={{ color: "var(--muted)", marginBottom: 2 }}>
+                      Recall {(row.multihop_recall_at_k * 100).toFixed(0)}%
+                    </div>
+                    <div className="bar-track">
+                      <div
+                        className="bar-fill"
+                        style={{ width: `${row.multihop_recall_at_k * 100}%`, background: "#38bdf8" }}
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <div style={{ color: "var(--muted)", marginBottom: 2 }}>
+                      Cross-Domain {(row.cross_domain_recall * 100).toFixed(0)}%
+                    </div>
+                    <div className="bar-track">
+                      <div
+                        className="bar-fill"
+                        style={{ width: `${row.cross_domain_recall * 100}%`, background: "#fbbf24" }}
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <div style={{ color: "var(--muted)", marginBottom: 2 }}>
+                      Faithfulness {(row.ragas_faithfulness * 100).toFixed(0)}%
+                    </div>
+                    <div className="bar-track">
+                      <div
+                        className="bar-fill"
+                        style={{ width: `${row.ragas_faithfulness * 100}%`, background: "#34d399" }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
             <table className="table">
               <thead>
                 <tr>
@@ -79,17 +231,7 @@ export default function TelemetryDashboard() {
                     <td>
                       <code>{row.strategy_name}</code>
                     </td>
-                    <td>
-                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                        <span>{(row.multihop_recall_at_k * 100).toFixed(1)}%</span>
-                        <div className="bar-track" style={{ maxWidth: 110 }}>
-                          <div
-                            className="bar-fill"
-                            style={{ width: `${row.multihop_recall_at_k * 100}%` }}
-                          />
-                        </div>
-                      </div>
-                    </td>
+                    <td>{(row.multihop_recall_at_k * 100).toFixed(1)}%</td>
                     <td>{(row.cross_domain_recall * 100).toFixed(1)}%</td>
                     <td>{(row.ragas_faithfulness * 100).toFixed(1)}%</td>
                     <td>{row.p95_latency_ms} ms</td>
@@ -159,7 +301,10 @@ export default function TelemetryDashboard() {
 
           <div className="split-2">
             <div className="card">
-              <div className="card-title">Track 2 — Kernels &amp; FSDP2 Sharding Matrix ({data.track2_kernels_fsdp2.length} Configs)</div>
+              <div className="card-title">
+                Track 2 — Kernels &amp; FSDP2 Sharding Matrix ({data.track2_kernels_fsdp2.length}{" "}
+                Configs)
+              </div>
               <table className="table">
                 <thead>
                   <tr>
@@ -172,8 +317,12 @@ export default function TelemetryDashboard() {
                 <tbody>
                   {data.track2_kernels_fsdp2.slice(0, 6).map((row) => (
                     <tr key={row.run_name}>
-                      <td><code>{row.kernel_backend}</code></td>
-                      <td><code>{row.sharding_strategy}</code></td>
+                      <td>
+                        <code>{row.kernel_backend}</code>
+                      </td>
+                      <td>
+                        <code>{row.sharding_strategy}</code>
+                      </td>
                       <td>{row.reshard_after_forward ? "True" : "False"}</td>
                       <td>{(row.estimated_vram_ratio * 100).toFixed(0)}%</td>
                     </tr>
@@ -197,7 +346,9 @@ export default function TelemetryDashboard() {
                 <tbody>
                   {data.track4_vllm_serving.map((row) => (
                     <tr key={row.config_name}>
-                      <td><code>{row.config_name}</code></td>
+                      <td>
+                        <code>{row.config_name}</code>
+                      </td>
                       <td>{row.enable_prefix_caching ? "On" : "Off"}</td>
                       <td>{row.kv_cache_dtype}</td>
                       <td>{row.speculative_method}</td>
@@ -208,6 +359,21 @@ export default function TelemetryDashboard() {
               </table>
             </div>
           </div>
+
+          {persistedKeys.length > 0 && (
+            <div className="card">
+              <div className="card-title">
+                Persisted Local Experiment Artifacts ({persistedKeys.length})
+              </div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {persistedKeys.map((k) => (
+                  <span key={k} className="badge badge-gml">
+                    data/experiments/{k}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
         </>
       )}
     </div>

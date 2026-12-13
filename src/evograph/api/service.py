@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import re
 import time
 from collections.abc import AsyncIterator, Callable
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -53,6 +54,55 @@ _DOMAIN_LABELS: dict[Domain, str] = {
 }
 
 
+_COREFERENCE_RE = re.compile(
+    r"\b(it|its|that|this|they|them|their|those|these|such|previous|above|"
+    r"same|former|latter|compare(?:d)?\s+to\s+that|what\s+about)\b",
+    re.IGNORECASE,
+)
+
+
+class ConversationTurn(BaseModel):
+    """Single prior user/assistant turn used for multi-turn coreference rewriting."""
+
+    role: Literal["user", "assistant"]
+    content: str = Field(..., min_length=1)
+    entity_names: list[str] = Field(default_factory=list)
+
+
+def rewrite_followup_query(
+    query: str,
+    history: list[ConversationTurn],
+) -> tuple[str, bool]:
+    """Expand anaphoric follow-up questions using prior turn entity names or topics."""
+    if not history:
+        return query, False
+
+    word_count = len(query.split())
+    needs_context = bool(_COREFERENCE_RE.search(query)) or word_count <= 5
+    if not needs_context:
+        return query, False
+
+    recent_entities: list[str] = []
+    for turn in reversed(history[-4:]):
+        for name in turn.entity_names:
+            if name and name not in recent_entities:
+                recent_entities.append(name)
+            if len(recent_entities) >= 4:
+                break
+        if len(recent_entities) >= 4:
+            break
+
+    if recent_entities:
+        anchor = ", ".join(recent_entities)
+        return f"{query} (regarding {anchor})", True
+
+    last_user = next((t.content for t in reversed(history) if t.role == "user"), "")
+    if last_user:
+        snippet = last_user.strip().rstrip("?.!")[:110]
+        return f"{query} (following up on: {snippet})", True
+    return query, False
+
+
 class QueryRequest(BaseModel):
     query: str = Field(..., min_length=1)
     strategy: str = "bridge_aware"
@@ -61,6 +111,7 @@ class QueryRequest(BaseModel):
     year_min: int | None = Field(default=None, ge=1900, le=2100)
     year_max: int | None = Field(default=None, ge=1900, le=2100)
     relation_types: list[RelationType] | None = None
+    history: list[ConversationTurn] = Field(default_factory=list)
     compare_vector_rag: bool = False
     bypass_cache: bool = False
 
@@ -75,6 +126,8 @@ class VectorBaselineComparison(BaseModel):
 
 class QueryResponse(BaseModel):
     query: str
+    effective_query: str = ""
+    rewritten_from_history: bool = False
     blocked: bool = False
     input_guardrail: InputGuardrailResult
     cache_hit: bool = False
@@ -339,12 +392,14 @@ class HotPathQueryService:
             )
 
         clean_query = rail.sanitized_query
-        query_vec = self.embedder.embed(clean_query)
+        effective_query, rewritten = rewrite_followup_query(clean_query, request.history)
+        query_vec = self.embedder.embed(effective_query)
 
-        # 2. Semantic Cache lookup (only when unfiltered & not comparing side-by-side)
+        # 2. Semantic Cache lookup (only when unfiltered & not rewritten from history)
         cacheable = (
             not request.bypass_cache
             and not request.compare_vector_rag
+            and not rewritten
             and request.year_min is None
             and request.year_max is None
             and not request.relation_types
@@ -359,13 +414,13 @@ class HotPathQueryService:
                 return resp
 
         # 3. Complexity Routing
-        route = await self.complexity_router.route(clean_query)
+        route = await self.complexity_router.route(effective_query)
 
         # 4. Dual-Level GraphRAG Retrieval (Subgraph + Reranked PDF Chunks)
         retriever = build_retriever(request.strategy, k_hop=request.k_hop)
         with self._uow_factory() as uow:
             retrieval = retriever.retrieve(
-                clean_query,
+                effective_query,
                 uow.repo,
                 self.embedder,
                 top_k=request.top_k,
@@ -375,7 +430,7 @@ class HotPathQueryService:
             )
             vector_retrieval = (
                 VectorOnlyRetriever().retrieve(
-                    clean_query,
+                    effective_query,
                     uow.repo,
                     self.embedder,
                     top_k=request.top_k,
@@ -402,7 +457,7 @@ class HotPathQueryService:
             )
 
         # 6. Natural-Language Answer Synthesis + Sentence-Level Output Grounding Verification
-        grounded_out, model_used = await self._generate_answer(clean_query, route, retrieval)
+        grounded_out, model_used = await self._generate_answer(effective_query, route, retrieval)
         grounding = self.grounding_verifier.verify(
             grounded_out,
             retrieval.nodes,
@@ -430,6 +485,8 @@ class HotPathQueryService:
 
         response = QueryResponse(
             query=clean_query,
+            effective_query=effective_query,
+            rewritten_from_history=rewritten,
             blocked=False,
             input_guardrail=rail,
             cache_hit=False,
