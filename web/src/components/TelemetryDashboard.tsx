@@ -1,45 +1,84 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Play, RefreshCw, ShieldCheck } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Play, RefreshCw, ShieldCheck, Square } from "lucide-react";
 import {
   Benchmark60ResultDTO,
   fetchTelemetryAblations,
-  runBenchmark60Eval,
+  streamBenchmark60Eval,
   TelemetryAblationsDTO,
 } from "@/lib/api";
 
 export default function TelemetryDashboard() {
   const [data, setData] = useState<TelemetryAblationsDTO | null>(null);
+  const [loadingMetrics, setLoadingMetrics] = useState(false);
   const [bench60, setBench60] = useState<Benchmark60ResultDTO | null>(null);
-  const [runningBench, setRunningBench] = useState(false);
+  const [runningBench, setRunningBench] = useState<null | "fast" | "live_llm">(null);
+  const [benchProgress, setBenchProgress] = useState<{
+    completed: number;
+    total: number;
+    category: string;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const cancelRef = useRef<(() => void) | null>(null);
 
-  const load = async () => {
+  const load = async (refresh = false) => {
+    setLoadingMetrics(true);
     setError(null);
     try {
-      setData(await fetchTelemetryAblations());
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    }
-  };
-
-  const handleRunBenchmark60 = async () => {
-    setRunningBench(true);
-    setError(null);
-    try {
-      const res = await runBenchmark60Eval();
-      setBench60(res);
-      await load();
+      const res = await fetchTelemetryAblations(refresh);
+      setData(res);
+      // Pre-populate persisted live GPU 60-Q result if user hasn't run one in this session yet
+      const saved60 = res.persisted_artifacts?.["live_benchmark60_postfix.json"] as
+        | Benchmark60ResultDTO
+        | undefined;
+      if (saved60 && !bench60) {
+        setBench60(saved60);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
-      setRunningBench(false);
+      setLoadingMetrics(false);
     }
   };
 
+  const handleRunBenchmark60 = (mode: "fast" | "live_llm") => {
+    cancelRef.current?.();
+    setRunningBench(mode);
+    setBenchProgress({ completed: 0, total: 60, category: "starting" });
+    setError(null);
+    cancelRef.current = streamBenchmark60Eval(mode, {
+      onProgress: (p) =>
+        setBenchProgress({ completed: p.completed, total: p.total, category: p.category }),
+      onComplete: (res) => {
+        setBench60(res);
+        setRunningBench(null);
+        setBenchProgress(null);
+        cancelRef.current = null;
+        void load(false);
+      },
+      onError: (msg) => {
+        setError(msg);
+        setRunningBench(null);
+        setBenchProgress(null);
+        cancelRef.current = null;
+      },
+    });
+  };
+
+  const handleCancelBenchmark60 = () => {
+    cancelRef.current?.();
+    cancelRef.current = null;
+    setRunningBench(null);
+    setBenchProgress(null);
+  };
+
   useEffect(() => {
-    void load();
+    void load(false);
+    return () => {
+      cancelRef.current?.();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const persistedKeys = Object.keys(data?.persisted_artifacts ?? {});
@@ -48,19 +87,72 @@ export default function TelemetryDashboard() {
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
         <h2 style={{ fontSize: "1.05rem" }}>Live Telemetry &amp; 5-Track Experimentation Matrix</h2>
-        <div style={{ display: "flex", gap: 8 }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button
             className="btn"
-            disabled={runningBench}
-            onClick={() => void handleRunBenchmark60()}
+            disabled={runningBench !== null}
+            onClick={() => handleRunBenchmark60("fast")}
+            title="Evaluates all 60 questions against live Neo4j + neural embeddings in ~2–4s"
           >
-            <Play size={14} /> {runningBench ? "Running 60-Q Eval..." : "Run Live 60-Question Benchmark"}
+            <Play size={14} />{" "}
+            {runningBench === "fast" ? "Running Fast 60-Q..." : "Run Fast 60-Q Benchmark (~3s)"}
           </button>
-          <button className="btn btn-secondary" onClick={() => void load()}>
-            <RefreshCw size={14} /> Refresh Metrics
+          <button
+            className="btn btn-secondary"
+            disabled={runningBench !== null}
+            onClick={() => handleRunBenchmark60("live_llm")}
+            title="Runs all 60 questions through live RTX 4050 Ollama LLM (~4–5 min, cancelable)"
+          >
+            <Play size={14} />{" "}
+            {runningBench === "live_llm" ? "Running Full GPU 60-Q..." : "Run Full GPU LLM 60-Q"}
+          </button>
+          {runningBench !== null && (
+            <button
+              className="btn btn-secondary"
+              style={{ borderColor: "#f43f5e", color: "#fda4af" }}
+              onClick={handleCancelBenchmark60}
+            >
+              <Square size={13} /> Stop
+            </button>
+          )}
+          <button
+            className="btn btn-secondary"
+            disabled={loadingMetrics}
+            onClick={() => void load(true)}
+          >
+            <RefreshCw size={14} /> {loadingMetrics ? "Refreshing..." : "Refresh Metrics"}
           </button>
         </div>
       </div>
+
+      {benchProgress && (
+        <div className="card" style={{ display: "flex", flexDirection: "column", gap: 6, borderColor: "#38bdf8" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.82rem" }}>
+            <span>
+              Evaluating question <strong>{benchProgress.completed}</strong> / {benchProgress.total}{" "}
+              (<code>{benchProgress.category}</code>)
+            </span>
+            <span style={{ color: "var(--muted)" }}>
+              {Math.round((benchProgress.completed / Math.max(benchProgress.total, 1)) * 100)}%
+            </span>
+          </div>
+          <div className="bar-track">
+            <div
+              className="bar-fill"
+              style={{
+                width: `${(benchProgress.completed / Math.max(benchProgress.total, 1)) * 100}%`,
+                background: "#38bdf8",
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {loadingMetrics && !data && (
+        <div className="card" style={{ color: "var(--muted)", fontSize: "0.85rem" }}>
+          Loading live telemetry &amp; Track 1–5 ablation matrix...
+        </div>
+      )}
 
       {error && (
         <div className="card" style={{ borderColor: "#f43f5e", color: "#fda4af" }}>

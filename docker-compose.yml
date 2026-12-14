@@ -157,6 +157,8 @@ services:
     container_name: evograph-api
     ports:
       - "8000:8000"
+    volumes:
+      - ./data/experiments:/app/data/experiments:ro
     environment:
       EVOGRAPH_USE_LIVE_STORES: "true"
       EVOGRAPH_NEO4J_URI: "bolt://neo4j:7687"

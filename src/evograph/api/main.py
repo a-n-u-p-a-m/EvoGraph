@@ -24,7 +24,7 @@ from fastapi import (
     WebSocketDisconnect,
 )
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Gauge, generate_latest
 from pydantic import BaseModel, Field
 
@@ -846,9 +846,65 @@ def create_app(
         undone = active_container.command_manager.undo_last()
         return {"status": "rolled_back", "undone_commands": undone}
 
+    # In-memory cache for expensive Track 1–5 ablation sweeps so Telemetry view loads instantly.
+    telemetry_cache: dict[str, Any] = {"ts": 0.0, "payload": None}
+
+    async def _run_single_benchmark60_question(
+        q: Any,
+        *,
+        mode: str,
+    ) -> dict[str, Any]:
+        if mode == "fast":
+            # Fast mode (~2-3s total): runs real live Neo4j + embedder retrieval + deterministic
+            # synthesis + grounding verification without blocking single-GPU Ollama for 5 minutes.
+            from evograph.api.service import _synthesize_natural_language_answer
+            from evograph.retrieval.retrievers import build_retriever
+
+            def _eval_fast() -> dict[str, Any]:
+                retriever = build_retriever("bridge_aware", k_hop=2)
+                with active_container.uow_factory() as uow:
+                    ret = retriever.retrieve(
+                        q.question, uow.repo, active_container.embedder, top_k=4
+                    )
+                out = _synthesize_natural_language_answer(q.question, ret)
+                g = active_container.query_service.grounding_verifier.verify(
+                    out,
+                    ret.nodes,
+                    ret.edges,
+                    retrieved_chunks=ret.chunks,
+                    retrieved_claims=ret.claims,
+                )
+                return {
+                    "answer": out.answer,
+                    "citations_count": len(out.citations),
+                    "grounding_score": g.grounding_score,
+                    "is_grounded": g.is_grounded,
+                    "verification_method": g.verification_method,
+                }
+
+            return await asyncio.to_thread(_eval_fast)
+
+        resp = await active_container.query_service.execute(
+            QueryRequest(
+                query=q.question,
+                strategy="bridge_aware",
+                k_hop=2,
+                bypass_cache=True,
+            )
+        )
+        return {
+            "answer": resp.answer,
+            "citations_count": len(resp.citations),
+            "grounding_score": resp.grounding.grounding_score if resp.grounding else 0.0,
+            "is_grounded": bool(resp.grounding and resp.grounding.is_grounded),
+            "verification_method": (
+                resp.grounding.verification_method if resp.grounding else ""
+            ),
+        }
+
     @app.post("/api/v1/eval/benchmark60")
-    async def run_benchmark60_eval() -> dict[str, Any]:
-        """Run the live 60-question benchmark (50 multi-hop + 10 abstention) on active graph."""
+    async def run_benchmark60_eval(mode: str = "fast") -> dict[str, Any]:
+        """Run the live 60-question benchmark (`mode=fast` ~2-3s or `mode=live_llm` full GPU)."""
         import re as _re
         import time as _time
 
@@ -867,31 +923,24 @@ def create_app(
         for q in EXPANDED_BENCHMARK_QUESTIONS:
             cat_stats = by_category.setdefault(q.category, {"total": 0, "passed": 0})
             cat_stats["total"] += 1
-            resp = await active_container.query_service.execute(
-                QueryRequest(
-                    query=q.question,
-                    strategy="bridge_aware",
-                    k_hop=2,
-                    bypass_cache=True,
-                )
-            )
-            if raw_re.search(resp.answer):
+            res = await _run_single_benchmark60_question(q, mode=mode)
+            if raw_re.search(res["answer"]):
                 raw_leakage += 1
-            if resp.grounding:
-                scores.append(resp.grounding.grounding_score)
+            scores.append(float(res["grounding_score"]))
             if q.unanswerable:
                 unans_total += 1
-                if resp.grounding and resp.grounding.verification_method == "abstention_pass":
+                if res["verification_method"] == "abstention_pass":
                     unans_abstained += 1
                     cat_stats["passed"] += 1
             else:
                 ans_total += 1
-                if resp.citations and resp.grounding and resp.grounding.is_grounded:
+                if res["citations_count"] > 0 and res["is_grounded"]:
                     ans_grounded += 1
                     cat_stats["passed"] += 1
 
         elapsed_ms = round((_time.perf_counter() - t0) * 1000.0, 2)
         return {
+            "mode": mode,
             "total_questions": len(EXPANDED_BENCHMARK_QUESTIONS),
             "answerable_total": ans_total,
             "answerable_grounded": ans_grounded,
@@ -913,40 +962,152 @@ def create_app(
             ],
         }
 
+    @app.get("/api/v1/eval/benchmark60/stream")
+    async def stream_benchmark60_eval(request: Request, mode: str = "fast") -> StreamingResponse:
+        """Stream live per-question SSE progress for 60-Q eval with instant cancellation."""
+        import re as _re
+        import time as _time
+
+        raw_re = _re.compile(
+            r"\b(EXTENDS_METHOD|REFUTES_CLAIM|ADAPTS_THEORY_FROM|BRIDGES_TO|USES_METHOD|EVALUATES_ON)\b"
+        )
+
+        async def _event_gen() -> AsyncIterator[str]:
+            t0 = _time.perf_counter()
+            total = len(EXPANDED_BENCHMARK_QUESTIONS)
+            ans_grounded = 0
+            ans_total = 0
+            unans_abstained = 0
+            unans_total = 0
+            raw_leakage = 0
+            scores: list[float] = []
+            by_category: dict[str, dict[str, int]] = {}
+
+            for idx, q in enumerate(EXPANDED_BENCHMARK_QUESTIONS, start=1):
+                if await request.is_disconnected():
+                    return
+                cat_stats = by_category.setdefault(q.category, {"total": 0, "passed": 0})
+                cat_stats["total"] += 1
+                res = await _run_single_benchmark60_question(q, mode=mode)
+                if raw_re.search(res["answer"]):
+                    raw_leakage += 1
+                scores.append(float(res["grounding_score"]))
+                passed = False
+                if q.unanswerable:
+                    unans_total += 1
+                    if res["verification_method"] == "abstention_pass":
+                        unans_abstained += 1
+                        cat_stats["passed"] += 1
+                        passed = True
+                else:
+                    ans_total += 1
+                    if res["citations_count"] > 0 and res["is_grounded"]:
+                        ans_grounded += 1
+                        cat_stats["passed"] += 1
+                        passed = True
+
+                progress_evt = {
+                    "type": "progress",
+                    "completed": idx,
+                    "total": total,
+                    "category": q.category,
+                    "passed": passed,
+                }
+                yield f"data: {json.dumps(progress_evt)}\n\n"
+
+            elapsed_ms = round((_time.perf_counter() - t0) * 1000.0, 2)
+            summary = {
+                "mode": mode,
+                "total_questions": total,
+                "answerable_total": ans_total,
+                "answerable_grounded": ans_grounded,
+                "answerable_grounding_rate": round(ans_grounded / max(ans_total, 1), 4),
+                "unanswerable_total": unans_total,
+                "unanswerable_abstained": unans_abstained,
+                "abstention_accuracy": round(unans_abstained / max(unans_total, 1), 4),
+                "raw_enum_leakage_count": raw_leakage,
+                "avg_grounding_score": round(sum(scores) / max(len(scores), 1), 4),
+                "total_latency_ms": elapsed_ms,
+                "by_category": [
+                    {
+                        "category": cat,
+                        "passed": stats["passed"],
+                        "total": stats["total"],
+                        "pass_rate": round(stats["passed"] / max(stats["total"], 1), 4),
+                    }
+                    for cat, stats in sorted(by_category.items())
+                ],
+            }
+            yield f"data: {json.dumps({'type': 'complete', 'result': summary})}\n\n"
+
+        return StreamingResponse(_event_gen(), media_type="text/event-stream")
+
     @app.get("/api/v1/telemetry/ablations")
-    async def get_telemetry_and_ablations() -> dict[str, Any]:
-        with active_container.uow_factory() as uow:
-            track1 = run_track1_retrieval_sweep(uow.repo, embedder=active_container.embedder)
-        track2 = build_track2_experiment_matrix()
-        track3 = evaluate_track3_moe_routing_comparison()
-        track4 = [
-            {"config_name": name, **spec.model_dump()}
-            for name, spec in build_track4_sweep_configs().items()
-        ]
-        track5 = run_track5_entity_resolution_sweep()
+    async def get_telemetry_and_ablations(refresh: bool = False) -> dict[str, Any]:
+        import time as _time
 
-        # Surface any persisted local experiment summary JSONs from data/experiments/
-        persisted_artifacts: dict[str, Any] = {}
-        exp_dir = _REPO_ROOT / "data" / "experiments"
-        if exp_dir.exists():
-            for name in (
-                "bootstrap_summary.json",
-                "experiments_summary.json",
-                "locust_benchmark_summary.json",
-            ):
-                p = exp_dir / name
-                if p.exists():
-                    with contextlib.suppress(Exception):
-                        persisted_artifacts[name] = json.loads(p.read_text(encoding="utf-8"))
+        now = _time.monotonic()
+        cached_payload = telemetry_cache.get("payload")
+        if (
+            not refresh
+            and cached_payload is not None
+            and (now - float(telemetry_cache["ts"])) < 300.0
+        ):
+            # Always return fresh live hot_path counters while reusing cached Track 1–5 ablations.
+            return {
+                **cached_payload,
+                "hot_path": active_container.query_service.telemetry_summary(),
+            }
 
+        def _compute_ablations() -> dict[str, Any]:
+            with active_container.uow_factory() as uow:
+                track1 = run_track1_retrieval_sweep(uow.repo, embedder=active_container.embedder)
+            track2 = build_track2_experiment_matrix()
+            track3 = evaluate_track3_moe_routing_comparison()
+            track4 = [
+                {"config_name": name, **spec.model_dump()}
+                for name, spec in build_track4_sweep_configs().items()
+            ]
+            track5 = run_track5_entity_resolution_sweep()
+
+            persisted_artifacts: dict[str, Any] = {}
+            exp_candidates = [
+                _REPO_ROOT / "data" / "experiments",
+                Path.cwd() / "data" / "experiments",
+                Path("/app/data/experiments"),
+            ]
+            exp_dir = next((d for d in exp_candidates if d.exists()), None)
+            if exp_dir is not None:
+                for name in (
+                    "live_benchmarks_exact.json",
+                    "live_triton_fsdp2_exact.json",
+                    "live_benchmark60_postfix.json",
+                    "bootstrap_summary.json",
+                    "experiments_summary.json",
+                    "locust_benchmark_summary.json",
+                ):
+                    p = exp_dir / name
+                    if p.exists():
+                        with contextlib.suppress(Exception):
+                            persisted_artifacts[name] = json.loads(
+                                p.read_text(encoding="utf-8-sig")
+                            )
+
+            return {
+                "track1_retrieval_topology": [r.model_dump() for r in track1],
+                "track2_kernels_fsdp2": [r.model_dump() for r in track2],
+                "track3_moe_routing": [r.model_dump() for r in track3],
+                "track4_vllm_serving": track4,
+                "track5_extraction_rails": [r.model_dump() for r in track5],
+                "persisted_artifacts": persisted_artifacts,
+            }
+
+        computed = await asyncio.to_thread(_compute_ablations)
+        telemetry_cache["ts"] = _time.monotonic()
+        telemetry_cache["payload"] = computed
         return {
             "hot_path": active_container.query_service.telemetry_summary(),
-            "track1_retrieval_topology": [r.model_dump() for r in track1],
-            "track2_kernels_fsdp2": [r.model_dump() for r in track2],
-            "track3_moe_routing": [r.model_dump() for r in track3],
-            "track4_vllm_serving": track4,
-            "track5_extraction_rails": [r.model_dump() for r in track5],
-            "persisted_artifacts": persisted_artifacts,
+            **computed,
         }
 
     return app

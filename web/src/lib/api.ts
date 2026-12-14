@@ -341,10 +341,64 @@ export async function fetchArticulationImpact(nodeId: string): Promise<Articulat
   return resp.json();
 }
 
-export async function runBenchmark60Eval(): Promise<Benchmark60ResultDTO> {
-  const resp = await fetch(`${API_BASE}/api/v1/eval/benchmark60`, { method: "POST" });
+export async function runBenchmark60Eval(
+  mode: "fast" | "live_llm" = "fast",
+): Promise<Benchmark60ResultDTO> {
+  const resp = await fetch(`${API_BASE}/api/v1/eval/benchmark60?mode=${mode}`, { method: "POST" });
   if (!resp.ok) throw new Error(`60-Q benchmark failed (${resp.status})`);
   return resp.json();
+}
+
+export function streamBenchmark60Eval(
+  mode: "fast" | "live_llm",
+  callbacks: {
+    onProgress: (p: { completed: number; total: number; category: string; passed: boolean }) => void;
+    onComplete: (result: Benchmark60ResultDTO) => void;
+    onError: (err: string) => void;
+  },
+): () => void {
+  const controller = new AbortController();
+  let finished = false;
+  (async () => {
+    try {
+      const resp = await fetch(`${API_BASE}/api/v1/eval/benchmark60/stream?mode=${mode}`, {
+        method: "GET",
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      if (!resp.ok || !resp.body) {
+        throw new Error(`60-Q stream failed (${resp.status})`);
+      }
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = "";
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        const parts = buf.split("\n\n");
+        buf = parts.pop() ?? "";
+        for (const chunk of parts) {
+          const line = chunk.trim();
+          if (!line.startsWith("data:")) continue;
+          const evt = JSON.parse(line.slice(5).trim());
+          if (evt.type === "progress") {
+            callbacks.onProgress(evt);
+          } else if (evt.type === "complete" && evt.result) {
+            finished = true;
+            callbacks.onComplete(evt.result);
+          }
+        }
+      }
+      if (!finished && !controller.signal.aborted) {
+        callbacks.onError("60-Q benchmark stream ended before completion.");
+      }
+    } catch (e) {
+      if (controller.signal.aborted) return;
+      callbacks.onError(e instanceof Error ? e.message : String(e));
+    }
+  })();
+  return () => controller.abort();
 }
 
 export async function runQuery(payload: QueryPayload): Promise<QueryResponseDTO> {
@@ -366,6 +420,8 @@ export function streamQueryWS(
   },
 ): () => void {
   const ws = new WebSocket(`${WS_BASE}/api/v1/ws/query`);
+  let completed = false;
+  let closedByCaller = false;
   ws.onopen = () => ws.send(JSON.stringify(payload));
   ws.onmessage = (event) => {
     try {
@@ -373,15 +429,27 @@ export function streamQueryWS(
       if (msg.type === "token" && typeof msg.delta === "string") {
         callbacks.onToken(msg.delta);
       } else if (msg.type === "complete") {
+        completed = true;
         callbacks.onComplete(msg.response);
       }
     } catch (e) {
+      completed = true;
       callbacks.onError(String(e));
     }
   };
-  ws.onerror = () =>
-    callbacks.onError("WebSocket connection error — verify FastAPI is running on :8000.");
+  ws.onerror = () => {
+    if (!completed && !closedByCaller) {
+      completed = true;
+      callbacks.onError("WebSocket connection error — verify FastAPI is running on :8000.");
+    }
+  };
+  ws.onclose = () => {
+    if (!completed && !closedByCaller) {
+      callbacks.onError("Stream closed before completion — please retry your query.");
+    }
+  };
   return () => {
+    closedByCaller = true;
     if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
       ws.close();
     }
@@ -472,8 +540,11 @@ export async function processQueuedIngestionNow(): Promise<ProcessQueueResponseD
   return resp.json();
 }
 
-export async function fetchTelemetryAblations(): Promise<TelemetryAblationsDTO> {
-  const resp = await fetch(`${API_BASE}/api/v1/telemetry/ablations`, { cache: "no-store" });
+export async function fetchTelemetryAblations(
+  refresh = false,
+): Promise<TelemetryAblationsDTO> {
+  const qs = refresh ? "?refresh=true" : "";
+  const resp = await fetch(`${API_BASE}/api/v1/telemetry/ablations${qs}`, { cache: "no-store" });
   if (!resp.ok) throw new Error(`Telemetry fetch failed (${resp.status})`);
   return resp.json();
 }
