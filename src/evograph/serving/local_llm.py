@@ -44,16 +44,20 @@ def auto_detect_cascade_client(serving_cfg: ServingConfig) -> CascadeRouterClien
     # 2. Check local Ollama OpenAI-compatible endpoint (0-cost local RTX 4050 path!)
     ollama_url = os.getenv("EVOGRAPH_OLLAMA_BASE_URL", "http://127.0.0.1:11434/v1")
     ollama_models = _probe_openai_models(ollama_url)
-    if ollama_models:
+    chat_models = [m for m in ollama_models if "embed" not in m.lower()]
+    if chat_models:
         preferred = next(
-            (m for m in ollama_models if "qwen" in m.lower() or "llama" in m.lower()),
-            ollama_models[0],
+            (m for m in chat_models if m.lower().startswith("evograph")),
+            next(
+                (m for m in chat_models if "qwen" in m.lower() or "llama" in m.lower()),
+                chat_models[0],
+            ),
         )
         ollama_endpoint = ModelEndpointConfig(
             name=preferred,
             base_url=ollama_url,
             thinking_mode=False,
-            max_tokens=1024,
+            max_tokens=1536,
             temperature=0.2,
         )
         cfg = serving_cfg.model_copy(

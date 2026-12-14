@@ -209,9 +209,22 @@ class VLLMModelClient:
             thinking_mode=self.endpoint.thinking_mode,
             enable_guided_decoding=self._enable_guided_decoding,
         )
+        messages = [m.model_dump() for m in request.messages]
+        if (
+            not self.endpoint.thinking_mode
+            and not self._enable_guided_decoding
+            and "qwen3" in model_id.lower()
+            and messages
+            and messages[-1].get("role") == "user"
+            and "/no_think" not in str(messages[-1].get("content", ""))
+        ):
+            messages[-1] = {
+                **messages[-1],
+                "content": f"{messages[-1]['content']}\n/no_think",
+            }
         payload: dict[str, Any] = {
             "model": model_id,
-            "messages": [m.model_dump() for m in request.messages],
+            "messages": messages,
             "max_tokens": request.max_tokens or self.endpoint.max_tokens,
             "temperature": (
                 self.endpoint.temperature if request.temperature is None else request.temperature

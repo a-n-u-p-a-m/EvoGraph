@@ -208,6 +208,25 @@ def _rerank_chunks_for_query(
 ) -> list[PaperChunk]:
     if not chunks:
         return []
+    # Fast path when chunks already carry pre-computed embeddings in the active embedder space:
+    # avoids N redundant HTTP /api/embeddings round-trips when CrossEncoder is not loaded.
+    if not reranker.is_neural_active and all(
+        c.embedding is not None and len(c.embedding) == embedder.dimension for c in chunks
+    ):
+        q_vec = embedder.embed(query)
+        q_tokens = set(_TOKEN_RE.findall(query.lower()))
+        fast_scores: list[float] = []
+        for c in chunks:
+            doc_text = f"{c.paper_title} {c.section_heading} {c.text}".lower()
+            doc_tokens = set(_TOKEN_RE.findall(doc_text))
+            overlap = len(q_tokens & doc_tokens) / max(len(q_tokens), 1)
+            cos = max(0.0, cosine_similarity(q_vec, c.embedding or []))
+            fast_scores.append(0.65 * cos + 0.35 * overlap)
+        ranked = sorted(
+            zip(fast_scores, chunks, strict=True), key=lambda pair: pair[0], reverse=True
+        )
+        return [chunk for _, chunk in ranked[:max_chunks]]
+
     scores = reranker.score_pairs(
         query,
         [f"{c.paper_title} {c.section_heading} {c.text}" for c in chunks],

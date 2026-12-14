@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+from datetime import UTC
 from typing import Any
 
 from evograph.config import ObservabilityConfig
@@ -50,23 +51,74 @@ def log_langfuse_trace(
     input_data: dict[str, Any],
     output_data: dict[str, Any],
 ) -> bool:
-    """Emit a Langfuse trace span when EVOGRAPH_LANGFUSE_ENABLED=true; silent no-op offline."""
+    """Emit a Langfuse trace when EVOGRAPH_LANGFUSE_ENABLED=true; silent no-op offline."""
     global _LANGFUSE_CLIENT
     if os.getenv("EVOGRAPH_LANGFUSE_ENABLED", "").lower() not in {"1", "true", "yes"}:
         return False
+
+    host = (
+        os.getenv("EVOGRAPH_LANGFUSE_HOST")
+        or os.getenv("LANGFUSE_HOST")
+        or "http://localhost:3001"
+    ).rstrip("/")
+    public_key = (
+        os.getenv("EVOGRAPH_LANGFUSE_PUBLIC_KEY")
+        or os.getenv("LANGFUSE_PUBLIC_KEY")
+        or "pk-lf-evograph-local-dev"
+    )
+    secret_key = (
+        os.getenv("EVOGRAPH_LANGFUSE_SECRET_KEY")
+        or os.getenv("LANGFUSE_SECRET_KEY")
+        or "sk-lf-evograph-local-dev"
+    )
     try:
         if _LANGFUSE_CLIENT is None:
             from langfuse import Langfuse
 
             _LANGFUSE_CLIENT = Langfuse(
-                host=os.getenv("EVOGRAPH_LANGFUSE_HOST", "http://localhost:3001"),
-                public_key=os.getenv("EVOGRAPH_LANGFUSE_PUBLIC_KEY", "pk-lf-local-dev"),
-                secret_key=os.getenv("EVOGRAPH_LANGFUSE_SECRET_KEY", "sk-lf-local-dev"),
+                host=host,
+                public_key=public_key,
+                secret_key=secret_key,
             )
         trace_fn = getattr(_LANGFUSE_CLIENT, "trace", None)
         if callable(trace_fn):
             trace_fn(name=name, input=input_data, output=output_data)
             return True
     except Exception:
+        pass
+
+    # Compatible with both Langfuse v2 server and Langfuse v3+/v5 SDKs via public ingestion API.
+    try:
+        from datetime import datetime
+        from uuid import uuid4
+
+        import httpx
+
+        trace_id = str(uuid4())
+        now_iso = datetime.now(UTC).isoformat()
+        payload = {
+            "batch": [
+                {
+                    "id": str(uuid4()),
+                    "timestamp": now_iso,
+                    "type": "trace-create",
+                    "body": {
+                        "id": trace_id,
+                        "timestamp": now_iso,
+                        "name": name,
+                        "input": input_data,
+                        "output": output_data,
+                        "metadata": {"service": "evograph-api"},
+                    },
+                }
+            ]
+        }
+        with httpx.Client(timeout=2.0, trust_env=False) as client:
+            resp = client.post(
+                f"{host}/api/public/ingestion",
+                auth=(public_key, secret_key),
+                json=payload,
+            )
+            return resp.status_code in {200, 201, 207}
+    except Exception:
         return False
-    return False

@@ -163,16 +163,20 @@ class OllamaEmbedder(EmbeddingProvider):
         self._fallback = CharNgramHashEmbedder(dim=dim)
 
     @property
+    def model_name(self) -> str:
+        return self._model
+
+    @property
     def dimension(self) -> int:
         return self._dim
 
     def embed(self, text: str) -> list[float]:
         try:
-            resp = httpx.post(
-                f"{self._base_url}/api/embeddings",
-                json={"model": self._model, "prompt": text},
-                timeout=10.0,
-            )
+            with httpx.Client(timeout=10.0, trust_env=False) as client:
+                resp = client.post(
+                    f"{self._base_url}/api/embeddings",
+                    json={"model": self._model, "prompt": text},
+                )
             resp.raise_for_status()
             vec = resp.json().get("embedding")
             if isinstance(vec, list) and vec:

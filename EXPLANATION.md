@@ -318,4 +318,13 @@ Following live testing where offline answers previously exposed raw `source_id R
 - **Frontend Vitest Suite & Full-Stack CI (`web/src/lib/markdown.ts`, `web/src/lib/__tests__/markdown.test.ts`, `.github/workflows/ci.yml`):** Extracted testable Markdown/table/BibTeX helpers verified by Vitest and expanded GitHub Actions CI to run Python Layers 1/2/4/5, Node 20 `typecheck` + `vitest` + `next build`, and `docker compose config --quiet`.
 
 ---
+
+## Live Docker Full-Stack Activation (Zero-Fallback Mode)
+
+- **Native Neo4j `:Claim` Persistence & Auto-Seeding (`src/evograph/graph/repository.py`, `src/evograph/api/main.py`):** Implemented full Cypher `upsert_claim` / `list_claims` on `Neo4jGraphRepository` (`MERGE (cl:Claim ...)-[:HAS_CLAIM]`) and idempotent startup hydration of all curated `GOLDEN_QUANTITATIVE_CLAIMS` alongside PDF-extracted claims.
+- **Real PyMuPDF inside Docker (`docker/api.Dockerfile`):** Installs `pymupdf` in its own cached builder layer so drag-and-drop PDF ingestion uses full layout-aware PyMuPDF extraction inside `evograph-api`.
+- **Live Host Ollama LLM + 1024-Dim Neural Embeddings (`src/evograph/api/main.py`, `src/evograph/ingestion/embeddings.py`, `scripts/reembed_live_neo4j.py`, `docker-compose.yml`):** Connects `evograph-api` to host Ollama via `http://host.docker.internal:11434` (`qwen3:4b` for generative synthesis and `mxbai-embed-large` for 1024-dim neural embeddings matching Neo4j's native HNSW vector indexes), and provides `scripts/reembed_live_neo4j.py` to align all stored `:Entity` and `:Chunk` vectors to the active neural embedder.
+- **Headless Langfuse + OpenTelemetry Tracing (`src/evograph/telemetry.py`, `docker-compose.yml`):** Auto-provisions local Langfuse organization/project/API keys on first boot (`admin@evograph.local` / `evograph_dev_password`) and enables OTLP + Langfuse trace export from `evograph-api` out of the box.
+
+---
 *(Cloud deployment via `infra/terraform/` remains intentionally excluded per user request.)*

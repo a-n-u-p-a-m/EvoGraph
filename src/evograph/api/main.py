@@ -67,6 +67,7 @@ from evograph.ingestion.embeddings import (
     CharNgramHashEmbedder,
     DenseTransformerEmbedder,
     EmbeddingProvider,
+    OllamaEmbedder,
 )
 from evograph.ingestion.parser import StructuredTextParser
 from evograph.ingestion.pdf_cleaner import (
@@ -80,7 +81,11 @@ from evograph.ingestion.queue import (
     InMemoryStreamQueue,
     RedisStreamQueue,
 )
-from evograph.ingestion.seed_corpus import EXPANDED_BENCHMARK_QUESTIONS, seed_golden_corpus
+from evograph.ingestion.seed_corpus import (
+    EXPANDED_BENCHMARK_QUESTIONS,
+    GOLDEN_QUANTITATIVE_CLAIMS,
+    seed_golden_corpus,
+)
 from evograph.ingestion.stages import HITLDecision, IngestionState
 from evograph.ingestion.track5_eval import run_track5_entity_resolution_sweep
 from evograph.retrieval.communities import (
@@ -146,8 +151,27 @@ def _load_indexed_pdf_chunks(
 
 
 def _select_embedder(dim: int, *, prefer_neural: bool = False) -> EmbeddingProvider:
-    """Use cached neural BGE embedder when requested & cached locally, else hash embedder."""
+    """Prefer live Ollama neural embedder -> cached BGE neural embedder -> hash fallback."""
     if prefer_neural:
+        ollama_url = os.getenv("EVOGRAPH_OLLAMA_EMBED_URL", "http://127.0.0.1:11434").rstrip("/")
+        try:
+            import httpx
+
+            with httpx.Client(timeout=0.4, trust_env=False) as client:
+                resp = client.get(f"{ollama_url}/api/tags")
+                if resp.status_code == 200:
+                    models = [
+                        str(m.get("name", ""))
+                        for m in resp.json().get("models", [])
+                        if isinstance(m, dict)
+                    ]
+                    for pref in ("mxbai-embed-large", "bge-large", "nomic-embed-text"):
+                        matched = next((m for m in models if pref in m.lower()), None)
+                        if matched:
+                            return OllamaEmbedder(model=matched, base_url=ollama_url, dim=dim)
+        except Exception:
+            pass
+
         neural = DenseTransformerEmbedder(fallback_dim=dim, local_files_only=True)
         if neural.is_neural_active:
             return neural
@@ -289,7 +313,9 @@ class AppContainer:
             claim_count = len(uow.repo.list_claims())
         pending_hitl = len(self.checkpoint_store.list_by_status("awaiting_hitl"))
         embedder_name = type(self.embedder).__name__
-        if isinstance(self.embedder, DenseTransformerEmbedder) and self.embedder.is_neural_active:
+        if isinstance(self.embedder, OllamaEmbedder):
+            embedder_name = f"OllamaEmbedder ({self.embedder.model_name})"
+        elif isinstance(self.embedder, DenseTransformerEmbedder) and self.embedder.is_neural_active:
             embedder_name = "DenseTransformerEmbedder (BGE)"
         return {
             "store_mode": self.store_mode,
@@ -325,11 +351,12 @@ class AppContainer:
         embedder = _select_embedder(cfg.neo4j.embedding_dim, prefer_neural=True)
         cmd_mgr = CommandManager(uow_factory)
 
-        # Ensure idempotent Neo4j constraints/vector indexes & seed Golden 30 if empty.
+        # Ensure idempotent Neo4j constraints/vector indexes & seed Golden 30 + claims if missing.
         with driver.session(database=cfg.neo4j.database) as session:
             Neo4jSchemaManager(cfg.neo4j).apply(session)
         with uow_factory() as uow:
             existing_count = len(uow.repo.list_nodes())
+            existing_claim_ids = {c.claim_id for c in uow.repo.list_claims()}
         if existing_count == 0:
             seed_golden_corpus(
                 uow_factory=uow_factory,
@@ -337,6 +364,17 @@ class AppContainer:
                 embedder=embedder,
             )
             _load_indexed_pdf_chunks(uow_factory)
+        else:
+            missing_golden_claims = [
+                claim
+                for claim in GOLDEN_QUANTITATIVE_CLAIMS
+                if claim.claim_id not in existing_claim_ids
+            ]
+            if missing_golden_claims:
+                with uow_factory() as uow:
+                    for claim in missing_golden_claims:
+                        uow.repo.upsert_claim(claim)
+                    uow.commit()
         redis_client = aioredis.from_url(cfg.redis.url)
         queue = RedisStreamQueue(
             redis_client,
@@ -471,11 +509,16 @@ def create_app(
     elif os.getenv("EVOGRAPH_USE_LIVE_STORES", "").lower() in {"1", "true", "yes"}:
         active_container = AppContainer.build_live(config=config)
     else:
-        auto_llm = os.getenv("EVOGRAPH_AUTO_DETECT_LLM", "true").lower() in {"1", "true", "yes"}
+        in_pytest = bool(os.getenv("PYTEST_CURRENT_TEST"))
+        auto_llm = not in_pytest and os.getenv("EVOGRAPH_AUTO_DETECT_LLM", "true").lower() in {
+            "1",
+            "true",
+            "yes",
+        }
         active_container = AppContainer.build_local_seeded(
             config=config,
             auto_detect_llm=auto_llm,
-            prefer_neural_embedder=True,
+            prefer_neural_embedder=not in_pytest,
         )
     cfg = active_container.config
     configure_logging(cfg.app.log_level)

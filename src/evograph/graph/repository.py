@@ -520,6 +520,63 @@ class Neo4jGraphRepository(GraphRepository):
             )
         return chunks
 
+    def upsert_claim(self, claim: QuantitativeClaim) -> QuantitativeClaim:
+        self._tx.run(
+            """
+            MERGE (cl:Claim {claim_id: $claim_id})
+            SET cl.entity_id = $entity_id,
+                cl.paper_id = $paper_id,
+                cl.statement = $statement,
+                cl.dataset = $dataset,
+                cl.metric = $metric,
+                cl.value = $value
+            WITH cl
+            OPTIONAL MATCH (e:Entity {id: $entity_id})
+            FOREACH (_ IN CASE WHEN e IS NOT NULL THEN [1] ELSE [] END |
+                MERGE (e)-[:HAS_CLAIM]->(cl)
+            )
+            """,
+            {
+                "claim_id": claim.claim_id,
+                "entity_id": claim.entity_id,
+                "paper_id": claim.paper_id,
+                "statement": claim.statement,
+                "dataset": claim.dataset,
+                "metric": claim.metric,
+                "value": claim.value,
+            },
+        )
+        return claim
+
+    def list_claims(self, entity_ids: list[str] | None = None) -> list[QuantitativeClaim]:
+        if entity_ids is None:
+            result = self._tx.run("MATCH (cl:Claim) RETURN properties(cl) AS props LIMIT 500")
+        else:
+            result = self._tx.run(
+                """
+                MATCH (cl:Claim)
+                WHERE cl.entity_id IN $entity_ids
+                RETURN properties(cl) AS props
+                LIMIT 100
+                """,
+                {"entity_ids": entity_ids},
+            )
+        claims: list[QuantitativeClaim] = []
+        for rec in result:
+            p = rec["props"]
+            claims.append(
+                QuantitativeClaim(
+                    claim_id=p["claim_id"],
+                    entity_id=p["entity_id"],
+                    paper_id=p["paper_id"],
+                    statement=p["statement"],
+                    dataset=p.get("dataset", ""),
+                    metric=p.get("metric", ""),
+                    value=p.get("value", ""),
+                )
+            )
+        return claims
+
     def search_nodes_vector(
         self,
         query_embedding: list[float],
