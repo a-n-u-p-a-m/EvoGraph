@@ -20,7 +20,7 @@
    Copy-Item .env.example .env
    docker compose up -d --build
    ```
-3. **Run All Verification Suites (Layers 1, 2, 4, & 5 — 62 Tests):**
+3. **Run All Verification Suites (Layers 1, 2, 4, & 5 — 66 Tests):**
    ```powershell
    ruff check src tests scripts
    mypy src

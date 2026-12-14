@@ -343,6 +343,17 @@ class HotPathQueryService:
         route: QueryComplexityRoute,
         retrieval: RetrievalResult,
     ) -> tuple[GroundedAnswerOutput, str]:
+        # Enforce evidence-sufficiency abstention BEFORE calling any live LLM.
+        if not retrieval.nodes or retrieval.max_relevance_score < 0.18:
+            return (
+                _synthesize_natural_language_answer(query, retrieval),
+                (
+                    self._cascade.small_client.endpoint.name
+                    if self._cascade is not None
+                    else "natural-language-graph-synthesizer"
+                ),
+            )
+
         if self._cascade is None:
             return (
                 _synthesize_natural_language_answer(query, retrieval),
@@ -366,10 +377,12 @@ class HotPathQueryService:
             )
             if isinstance(resp.parsed_output, GroundedAnswerOutput):
                 return resp.parsed_output, resp.model_used
-            # Live Ollama / non-xgrammar text mode: accept fluent grounded Markdown prose
-            # and attach structured citations from the retrieved subgraph.
+            # Live Ollama / non-xgrammar text mode: accept fluent grounded Markdown prose,
+            # strip any residual ALL_CAPS relation enum labels, and attach subgraph citations.
             raw_text = (resp.content or "").strip()
             if raw_text:
+                for rel_enum, natural_verb in _RELATION_NATURAL_VERBS.items():
+                    raw_text = re.sub(rf"\b{rel_enum.value}\b", natural_verb, raw_text)
                 cites = [
                     CitationRef(
                         entity_id=n.id,

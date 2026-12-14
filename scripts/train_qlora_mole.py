@@ -16,7 +16,10 @@ import json
 from pathlib import Path
 from typing import Any
 
-from evograph.api.main import AppContainer
+from evograph.graph.commands import CommandManager
+from evograph.graph.repository import InMemoryGraphStore
+from evograph.graph.uow import InMemoryUnitOfWork
+from evograph.ingestion.seed_corpus import seed_golden_corpus
 from evograph.training.mole_qlora_trainer import (
     QLoRAMoLETrainingConfig,
     build_qlora_peft_recipe,
@@ -108,12 +111,37 @@ def _run_live_peft_qlora(
         train_dataset=tokenized,
         data_collator=DataCollatorForLanguageModeling(tokenizer=tokenizer, mlm=False),
     )
+    import time
+
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+        torch.cuda.reset_peak_memory_stats()
+    t0 = time.perf_counter()
     train_out = trainer.train()
+    if torch.cuda.is_available():
+        torch.cuda.synchronize()
+    elapsed_s = time.perf_counter() - t0
+    peak_vram_mb = (
+        float(torch.cuda.max_memory_allocated()) / (1024 * 1024)
+        if torch.cuda.is_available()
+        else 0.0
+    )
     model.save_pretrained(str(output_dir))
     tokenizer.save_pretrained(str(output_dir))
+    trainable_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
+    total_params = sum(p.numel() for p in model.parameters())
+    adapter_bytes = sum(f.stat().st_size for f in output_dir.rglob("*") if f.is_file())
     return {
+        "base_model": cfg.base_model,
+        "device": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu",
         "train_loss": round(float(train_out.training_loss), 5),
         "global_step": int(train_out.global_step),
+        "train_time_s": round(elapsed_s, 2),
+        "peak_vram_mb": round(peak_vram_mb, 2),
+        "trainable_params": trainable_params,
+        "total_params": total_params,
+        "trainable_pct": round(100.0 * trainable_params / max(total_params, 1), 4),
+        "adapter_size_mb": round(adapter_bytes / (1024 * 1024), 2),
         "adapter_saved_to": str(output_dir),
     }
 
@@ -138,8 +166,13 @@ def main() -> None:
     args = parser.parse_args()
 
     cfg = QLoRAMoLETrainingConfig(base_model=args.base_model)
-    container = AppContainer.build_local_seeded()
-    with container.uow_factory() as uow:
+    store = InMemoryGraphStore()
+
+    def uow_factory() -> InMemoryUnitOfWork:
+        return InMemoryUnitOfWork(store)
+
+    seed_golden_corpus(uow_factory=uow_factory, command_manager=CommandManager(uow_factory))
+    with uow_factory() as uow:
         trajectories = generate_synthetic_trajectories(uow.repo, max_trajectories=60)
     args.dataset_out.parent.mkdir(parents=True, exist_ok=True)
     export_trajectories_jsonl(trajectories, args.dataset_out)

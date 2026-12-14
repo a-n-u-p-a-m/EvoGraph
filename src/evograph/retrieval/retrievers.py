@@ -76,6 +76,18 @@ def build_bridge_aware_cypher(
     )
 
 
+_SERIALIZE_RELATION_PHRASES: dict[RelationType, str] = {
+    RelationType.EXTENDS_METHOD: "builds directly upon",
+    RelationType.REFUTES_CLAIM: "challenges and refutes",
+    RelationType.ADAPTS_THEORY_FROM: "adapts formal theory from",
+    RelationType.BRIDGES_TO: "forms an interdisciplinary bridge to",
+    RelationType.USES_METHOD: "employs",
+    RelationType.EVALUATES_ON: "evaluates on",
+    RelationType.INTRODUCES: "introduces",
+    RelationType.CITES: "references",
+}
+
+
 def serialize_subgraph(
     nodes: list[GraphNode],
     edges: list[EvolutionaryEdge],
@@ -83,6 +95,7 @@ def serialize_subgraph(
     community_summaries: list[str] | None = None,
 ) -> str:
     """Serialize retrieved nodes, directional edges, and PDF chunk excerpts into LLM context."""
+    node_names = {n.id: n.name for n in nodes}
     lines = ["=== Retrieved Research Entities ==="]
     for node in sorted(nodes, key=lambda n: n.id):
         tags = []
@@ -92,7 +105,7 @@ def serialize_subgraph(
             tags.append(str(node.year))
         tag_str = f" [{', '.join(tags)}]" if tags else ""
         lines.append(
-            f"- {node.id} ({node.name} | {node.entity_type.value} | {node.domain.value})"
+            f"- {node.name} ({node.entity_type.value} | {node.domain.value})"
             f"{tag_str}: {node.description}"
         )
 
@@ -101,13 +114,16 @@ def serialize_subgraph(
         for edge in sorted(edges, key=lambda e: e.id):
             flags = []
             if edge.is_bridge:
-                flags.append("TARJAN_BRIDGE")
+                flags.append("structural bridge")
             if edge.is_cross_domain:
-                flags.append("CROSS_DOMAIN")
-            flag_str = f" [{' '.join(flags)}]" if flags else ""
+                flags.append("cross-domain")
+            flag_str = f" ({', '.join(flags)})" if flags else ""
+            src_label = node_names.get(edge.source_id, edge.source_id.replace("_", " ").title())
+            tgt_label = node_names.get(edge.target_id, edge.target_id.replace("_", " ").title())
+            rel_phrase = _SERIALIZE_RELATION_PHRASES.get(edge.relation_type, "relates to")
             lines.append(
-                f"- {edge.source_id} --{edge.relation_type.value}--> {edge.target_id}"
-                f"{flag_str} (id={edge.id}): {edge.evidence}"
+                f"- {src_label} {rel_phrase} {tgt_label}"
+                f"{flag_str}: {edge.evidence}"
             )
 
     if chunks:
@@ -555,21 +571,36 @@ class BridgeAwareGraphRAGRetriever(KHopSubgraphRetriever):
             [[n.id for n in vec_ranked], [n.id for n in lex_ranked]], k=30
         )
 
-        # Compute denoised semantic+lexical peak score for unanswerable abstention detection
-        best_raw_rel = max(
+        # Compute denoised semantic+lexical peak score for unanswerable abstention detection.
+        # Dense neural embedders (e.g. mxbai-embed-large) have a higher baseline cosine floor
+        # (~0.45-0.60) on unrelated queries, so require strong lexical overlap OR high dense cos.
+        best_lex = max((_lexical_overlap(query_tokens, n) for n in all_nodes), default=0.0)
+        best_cos = max(
             (
-                0.35
-                * max(
-                    0.0,
-                    cosine_similarity(
-                        query_vec, n.embedding or embedder.embed(f"{n.name} {n.description}")
-                    )
-                    - 0.15,
+                cosine_similarity(
+                    query_vec, n.embedding or embedder.embed(f"{n.name} {n.description}")
                 )
-                + 0.65 * _lexical_overlap(query_tokens, n)
-            )
-            for n in all_nodes
+                for n in all_nodes
+            ),
+            default=0.0,
         )
+        if best_lex < 0.08 and best_cos < 0.72:
+            best_raw_rel = round(best_lex * 0.65, 4)
+        else:
+            best_raw_rel = max(
+                (
+                    0.35
+                    * max(
+                        0.0,
+                        cosine_similarity(
+                            query_vec, n.embedding or embedder.embed(f"{n.name} {n.description}")
+                        )
+                        - 0.15,
+                    )
+                    + 0.65 * _lexical_overlap(query_tokens, n)
+                )
+                for n in all_nodes
+            )
 
         seed_ids = sorted(
             node_by_id.keys(),
