@@ -173,10 +173,25 @@ def load_config(
     env: dict[str, str] | None = None,
 ) -> EvoGraphConfig:
     """Load and validate EvoGraph configuration from YAML plus environment overrides."""
-    path = Path(config_path) if config_path else DEFAULT_CONFIG_PATH
-    with path.open("r", encoding="utf-8") as handle:
-        raw: dict[str, Any] = yaml.safe_load(handle) or {}
-
     effective_env = dict(os.environ) if env is None else env
+    if config_path is not None:
+        path = Path(config_path)
+    else:
+        candidates = [
+            Path(effective_env["EVOGRAPH_CONFIG_PATH"])
+            if effective_env.get("EVOGRAPH_CONFIG_PATH")
+            else None,
+            DEFAULT_CONFIG_PATH,
+            Path.cwd() / "config" / "default.yaml",
+            Path("/app/config/default.yaml"),
+        ]
+        path = next((p for p in candidates if p is not None and p.exists()), DEFAULT_CONFIG_PATH)
+
+    if path.exists():
+        with path.open("r", encoding="utf-8") as handle:
+            raw: dict[str, Any] = yaml.safe_load(handle) or {}
+    else:
+        raw = {}
+
     merged = _apply_env_overrides(raw, effective_env)
     return EvoGraphConfig.model_validate(merged)
