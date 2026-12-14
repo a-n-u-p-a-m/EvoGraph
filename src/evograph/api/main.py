@@ -54,6 +54,7 @@ from evograph.graph.ontology import (
     RelationType,
 )
 from evograph.graph.repository import InMemoryGraphStore
+from evograph.graph.schema import Neo4jSchemaManager
 from evograph.graph.tarjan import TarjanStructuralEngine
 from evograph.graph.uow import AbstractUnitOfWork, InMemoryUnitOfWork, Neo4jUnitOfWork
 from evograph.ingestion.agent import IngestionAgent
@@ -323,6 +324,19 @@ class AppContainer:
 
         embedder = _select_embedder(cfg.neo4j.embedding_dim, prefer_neural=True)
         cmd_mgr = CommandManager(uow_factory)
+
+        # Ensure idempotent Neo4j constraints/vector indexes & seed Golden 30 if empty.
+        with driver.session(database=cfg.neo4j.database) as session:
+            Neo4jSchemaManager(cfg.neo4j).apply(session)
+        with uow_factory() as uow:
+            existing_count = len(uow.repo.list_nodes())
+        if existing_count == 0:
+            seed_golden_corpus(
+                uow_factory=uow_factory,
+                command_manager=cmd_mgr,
+                embedder=embedder,
+            )
+            _load_indexed_pdf_chunks(uow_factory)
         redis_client = aioredis.from_url(cfg.redis.url)
         queue = RedisStreamQueue(
             redis_client,
