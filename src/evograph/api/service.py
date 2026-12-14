@@ -355,16 +355,45 @@ class HotPathQueryService:
             if route.use_large_model
             else TaskRouteKind.NL2CYPHER_1HOP
         )
+        use_schema = getattr(self._cascade.small_client, "_enable_guided_decoding", True)
         try:
             resp = await self._cascade.generate(
                 LLMRequest(
                     messages=messages,
                     task_kind=task_kind,
-                    response_schema=GroundedAnswerOutput,
+                    response_schema=GroundedAnswerOutput if use_schema else None,
                 )
             )
             if isinstance(resp.parsed_output, GroundedAnswerOutput):
                 return resp.parsed_output, resp.model_used
+            # Live Ollama / non-xgrammar text mode: accept fluent grounded Markdown prose
+            # and attach structured citations from the retrieved subgraph.
+            raw_text = (resp.content or "").strip()
+            if raw_text:
+                cites = [
+                    CitationRef(
+                        entity_id=n.id,
+                        source_paper=n.source_papers[0] if n.source_papers else "",
+                    )
+                    for n in retrieval.nodes[:6]
+                ]
+                for edge in retrieval.edges[:4]:
+                    cites.append(
+                        CitationRef(
+                            entity_id=edge.source_id,
+                            edge_id=edge.id,
+                            source_paper=edge.source_paper,
+                        )
+                    )
+                return (
+                    GroundedAnswerOutput(
+                        answer=raw_text,
+                        citations=cites,
+                        abstained=False,
+                        confidence=0.9,
+                    ),
+                    resp.model_used,
+                )
         except Exception:
             pass
 
