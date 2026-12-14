@@ -11,11 +11,19 @@ Provides:
 
 from __future__ import annotations
 
+import functools
 import importlib.util
 import math
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
+
+try:
+    import triton
+    import triton.language as tl
+except ImportError:  # pragma: no cover - CPU/CI without Triton
+    triton = None
+    tl = None
 
 
 class KernelBenchmarkResult(BaseModel):
@@ -89,19 +97,20 @@ def swiglu_tiled_python(
     return out
 
 
+@functools.lru_cache(maxsize=1)
 def _build_triton_swiglu_kernel() -> Any:
     """Lazily compile the Triton tiled fused SwiGLU forward kernel when triton is installed."""
-    import triton
-    import triton.language as tl
+    if triton is None or tl is None:
+        raise ImportError("triton is not installed")
 
     @triton.jit
-    def fused_swiglu_fwd_kernel(
-        gate_ptr: Any,
-        up_ptr: Any,
-        out_ptr: Any,
-        n_elements: int,
+    def fused_swiglu_fwd_kernel(  # type: ignore[no-untyped-def]
+        gate_ptr,
+        up_ptr,
+        out_ptr,
+        n_elements,
         block_size: tl.constexpr,
-    ) -> None:
+    ):
         pid = tl.program_id(axis=0)
         offsets = pid * block_size + tl.arange(0, block_size)
         mask = offsets < n_elements
@@ -117,21 +126,22 @@ def _build_triton_swiglu_kernel() -> Any:
     return fused_swiglu_fwd_kernel
 
 
+@functools.lru_cache(maxsize=1)
 def _build_triton_swiglu_bwd_kernel() -> Any:
     """Lazily compile the Triton fused SwiGLU backward kernel computing (d_gate, d_up) in SRAM."""
-    import triton
-    import triton.language as tl
+    if triton is None or tl is None:
+        raise ImportError("triton is not installed")
 
     @triton.jit
-    def fused_swiglu_bwd_kernel(
-        grad_out_ptr: Any,
-        gate_ptr: Any,
-        up_ptr: Any,
-        d_gate_ptr: Any,
-        d_up_ptr: Any,
-        n_elements: int,
+    def fused_swiglu_bwd_kernel(  # type: ignore[no-untyped-def]
+        grad_out_ptr,
+        gate_ptr,
+        up_ptr,
+        d_gate_ptr,
+        d_up_ptr,
+        n_elements,
         block_size: tl.constexpr,
-    ) -> None:
+    ):
         pid = tl.program_id(axis=0)
         offsets = pid * block_size + tl.arange(0, block_size)
         mask = offsets < n_elements
@@ -153,19 +163,20 @@ def _build_triton_swiglu_bwd_kernel() -> Any:
     return fused_swiglu_bwd_kernel
 
 
+@functools.lru_cache(maxsize=1)
 def _build_triton_topk_moe_gating_kernel() -> Any:
     """Lazily compile a Triton row-wise softmax + Top-k normalization kernel for MoLE routing."""
-    import triton
-    import triton.language as tl
+    if triton is None or tl is None:
+        raise ImportError("triton is not installed")
 
     @triton.jit
-    def fused_topk_moe_gating_kernel(
-        logits_ptr: Any,
-        probs_ptr: Any,
-        stride_row: int,
+    def fused_topk_moe_gating_kernel(  # type: ignore[no-untyped-def]
+        logits_ptr,
+        probs_ptr,
+        stride_row,
         num_experts: tl.constexpr,
         block_e: tl.constexpr,
-    ) -> None:
+    ):
         row_id = tl.program_id(axis=0)
         cols = tl.arange(0, block_e)
         mask = cols < num_experts

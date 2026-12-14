@@ -37,14 +37,24 @@
 
 ---
 
-### Track 2 — Real RTX 4050 CUDA BF16 SwiGLU Kernels & FSDP2/DCP Parity
+### Track 2 — Real Compiled Triton 3.3.1 GPU Kernels (RTX 4050 SM 8.9) & Real Multi-Process PyTorch FSDP2 + DCP (`scripts/run_real_triton_and_fsdp2.py`)
 
-| Backend / Verification | Device / Precision | Throughput | Peak CUDA HBM | Parity / Correctness |
-|---|---|---:|---:|---|
-| `pytorch_eager_bf16` | RTX 4050 (`bfloat16`) | `3,154,343 – 8,448,218 tok/s` | `480.00 – 488.12 MB` | `assert_close` PASS (`max_diff = 0.05868`) |
-| **`tiled_sram_swiglu_bf16`** | **RTX 4050 (`bfloat16`)** | **`13,009,121.6 tok/s`** | **`488.12 MB`** | **`assert_close` PASS (`max_diff = 0.05868`)** |
-| FSDP2 1-vs-4 Worker Loss/Weight Parity | FP32 Reduce-Scatter | — | — | Max weight diff = **`5.55e-17`** |
-| Mid-Epoch Worker-Kill DCP Recovery (Step 4, World 4 → 2) | Atomic DCP Checkpoint | — | — | Max weight diff = **`5.55e-17`** |
+#### 2A. Compiled `@triton.jit` Kernels vs PyTorch Eager (`NVIDIA GeForce RTX 4050 Laptop GPU`, Ada SM 8.9, `8192 × 2048` BF16)
+| Kernel Benchmark | PyTorch Eager | **Compiled `@triton.jit` (Triton 3.3.1)** | Speedup | Extra Activation HBM | Numerical Parity |
+|---|---:|---:|---:|---:|---|
+| **SwiGLU Forward** (`16.77M` elems) | `8,314,103 tok/s` (`0.985 ms`, `96 MB`) | **`14,172,979.7 tok/s` (`0.578 ms`, `64 MB`)** | **`1.70×`** | **`-33.3%`** (`32 MB` saved) | `assert_close` PASS (`max_diff = 0.0625`) |
+| **SwiGLU Fwd + Bwd Autograd** | `3,028,676 tok/s` (`2.705 ms`, `160 MB`) | **`5,184,252.3 tok/s` (`1.580 ms`, `128 MB`)** | **`1.71×`** | **`-20.0%`** (`32 MB` saved) | `dg`/`du` `assert_close` PASS (`0.0625`) |
+| **Top-$k$ MoE Gating** (`16384 × 8` FP32) | `0.1993 ms` | `0.2230 ms` | `0.89×` *(small `E=8` launch overhead)* | — | Exact FP32 (`1.49e-07` / `1.19e-07`) |
+
+#### 2B. Real Multi-Process PyTorch FSDP2 (`fully_shard` DTensor) & Real PyTorch DCP (`torch.distributed.checkpoint`)
+Spawned via `torch.multiprocessing.spawn` (`torch.distributed` `gloo` backend, `DeviceMesh`, real layer-by-layer `fully_shard` over `107,040`-param MLP):
+
+| Distributed Verification | Ranks / Shards | Local `DTensor` Params / Rank | Max Weight Diff vs 1-Rank | Final Loss Diff |
+|---|---|---:|---:|---:|
+| **FSDP2 1-Rank vs 4-Rank Exact Parity** | `world_size = 1` vs `4` OS processes | `107,040` → **`26,760` (`4.00×` sharded)** | **`7.451e-09`** *(FP32 precision)* | **`0.000e+00`** (`1.064983`) |
+| **Mid-Epoch Crash + Real DCP `4 → 2` Resharding** | Killed at step 4 (`.metadata` + `__0_0..__3_0.distcp`) → resumed on `world_size = 2` | `26,760` → **`53,520` (`2.00×` resharded)** | **`7.451e-09`** *(FP32 precision)* | **`0.000e+00`** (`1.064983`) |
+
+*(Note: Because the local workstation has 1 physical GPU, multi-rank FSDP2/DCP runs real multi-process OS ranks over `gloo`; multi-GPU `NCCL` inter-GPU communication bandwidth scaling requires 2+ physical GPUs in the cloud.)*
 
 ---
 
