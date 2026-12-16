@@ -7,9 +7,9 @@ Fixes all five Item 5 audit issues on a single 6 GB RTX 4050 GPU:
    different architecture/tokenizer/weights from the DeBERTa-v3-Small model used inside GRPO's reward).
 2. Strict continuous 1-5 `qwen2.5:7b` LLM-as-a-Judge rubric (mean 1-5 score + strict >=4 pass rate,
    eliminating binary 100% saturation and fixing the stale 3b log label).
-3. Paper-level cluster bootstrap across the 6 held-out papers (`acdc`, `sparse_feature_circuits`,
-   `dir_gnn`, `gsat`, `das`, `notears`) alongside item-level paired bootstrap, formatting small
-   p-values conservatively as `p < 0.01` / `p < 0.05`.
+3. Paper-level cluster bootstrap across the 4 held-out papers present in the 48-question
+   test slice (`acdc`, `sparse_feature_circuits`, `dir_gnn`, `das`) plus per-paper breakdown
+   alongside item-level paired bootstrap, reporting conservative per-paper counts.
 4. Properly tuned DPO: builds ON-POLICY preference pairs sampled from the SFT policy (`temp=0.8`)
    scored by the verifiable reward (fixing out-of-distribution synthetic-rejection collapse),
    sweeps `beta in {0.1, 0.3, 0.5}` at `lr=1e-5` with a paper-disjoint validation split and
@@ -745,7 +745,7 @@ def main() -> None:
             r["significant_0_05"] = phv < 0.05
             cluster_stats.append(r)
 
-    print("\n  --- Paper-Level Cluster Bootstrap Summary (6 Held-Out Paper Clusters) ---", flush=True)
+    print(f"\n  --- Paper-Level Cluster Bootstrap Summary ({len(set(test_clusters))} Held-Out Paper Clusters) ---", flush=True)
     for r in cluster_stats:
         if r["metric"] in ("roberta_large_nli", "qwen7b_judge_1to5", "repetition_rate", "clean_eos_rate"):
             print(

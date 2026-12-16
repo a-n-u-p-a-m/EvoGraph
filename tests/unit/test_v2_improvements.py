@@ -523,3 +523,59 @@ async def test_v3_pdf_cleaner_quantitative_claim_tables_and_ollama_modelfile() -
     modelfile = export_ollama_modelfile(base_model="qwen3:4b", adapter_path="./lora.gguf")
     assert "FROM qwen3:4b" in modelfile
     assert "ADAPTER ./lora.gguf" in modelfile
+
+
+@pytest.mark.unit
+def test_query_regime_router_classifies_regimes_and_deduplicates_subsumed_titles() -> None:
+    from evograph.retrieval.retrievers import (
+        QueryRegime,
+        classify_query_regime,
+        compute_seed_confidence,
+    )
+
+    titles = {
+        "p_gnn": "Invariant Graph Neural Networks for Causal Discovery",
+        "c_gnn": "Graph Neural Networks",
+        "p_sae": "Sparse Autoencoders for Monosemantic Feature Circuits",
+    }
+
+    # 1. Single-endpoint query: concept "Graph Neural Networks" is subsumed inside p_gnn title
+    q1 = {
+        "which", "earlier", "papers", "does", "invariant", "graph",
+        "neural", "networks", "for", "causal", "discovery", "cite",
+    }
+    c1 = [
+        ("p_gnn", compute_seed_confidence(q1, titles["p_gnn"], 0.88)),
+        ("c_gnn", compute_seed_confidence(q1, titles["c_gnn"], 0.72)),
+        ("p_sae", compute_seed_confidence(q1, titles["p_sae"], 0.45)),
+    ]
+    reg1, seeds1 = classify_query_regime(c1, confidence_threshold=0.80, candidate_titles=titles)
+    assert reg1 == QueryRegime.SINGLE_ENDPOINT
+    assert seeds1 == ["p_gnn"]
+
+    # 2. Multi-endpoint query: two distinct papers named
+    q2 = {
+        "how", "does", "invariant", "graph", "neural", "networks", "for",
+        "causal", "discovery", "connect", "to", "sparse", "autoencoders",
+        "monosemantic", "feature", "circuits",
+    }
+    c2 = [
+        ("p_gnn", compute_seed_confidence(q2, titles["p_gnn"], 0.85)),
+        ("p_sae", compute_seed_confidence(q2, titles["p_sae"], 0.84)),
+    ]
+    reg2, seeds2 = classify_query_regime(c2, confidence_threshold=0.80, candidate_titles=titles)
+    assert reg2 == QueryRegime.MULTI_ENDPOINT
+    assert len(seeds2) == 2
+
+    # 3. Title-free exploratory query: zero confident seeds
+    q3 = {
+        "how", "do", "gradient", "attribution", "methods",
+        "handle", "polysemantic", "activations",
+    }
+    c3 = [
+        ("p_gnn", compute_seed_confidence(q3, titles["p_gnn"], 0.55)),
+        ("p_sae", compute_seed_confidence(q3, titles["p_sae"], 0.62)),
+    ]
+    reg3, seeds3 = classify_query_regime(c3, confidence_threshold=0.80, candidate_titles=titles)
+    assert reg3 == QueryRegime.EXPLORATORY
+    assert seeds3 == []

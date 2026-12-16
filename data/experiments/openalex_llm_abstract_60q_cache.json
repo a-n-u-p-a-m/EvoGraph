@@ -1,0 +1,602 @@
+[
+  {
+    "question": "What are the comparative advantages of GWNN's graph wavelet transform over traditional spectral graph CNN methods in terms of computational efficiency and structural learning?",
+    "expected_ids": [
+      "W3152893301",
+      "W2907620438"
+    ],
+    "link_kind": "citation_edge",
+    "cross_domain": false,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What mathematical technique explains the efficiency of SAEs in extracting sparse feature dictionaries compared to GNNs in propagating information across graphs?",
+    "expected_ids": [
+      "W3034190530",
+      "W7161273317"
+    ],
+    "link_kind": "cross_domain_concept",
+    "cross_domain": true,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What limitations of deep learning can be mitigated by adopting a sparse, autoencoder-based approach for feature learning?",
+    "expected_ids": [
+      "W4401547143",
+      "W4417534285"
+    ],
+    "link_kind": "cross_domain_concept",
+    "cross_domain": true,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What are the limitations of GCL when applied to graphs with latent causal structures?",
+    "expected_ids": [
+      "W4393147792",
+      "W3102419180"
+    ],
+    "link_kind": "citation_edge",
+    "cross_domain": true,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What are the key mathematical challenges in fully identifying causal models using only observational data, and how do interventions address these issues?",
+    "expected_ids": [
+      "W3035072652",
+      "W2801890059"
+    ],
+    "link_kind": "citation_edge",
+    "cross_domain": false,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "How can superposition in neural networks be mitigated using sparse autoencoders?",
+    "expected_ids": [
+      "W4400065290",
+      "W4386839891"
+    ],
+    "link_kind": "citation_edge",
+    "cross_domain": false,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What universal mathematical concept underlies the effectiveness of score functions in link prediction and protein language models?",
+    "expected_ids": [
+      "W2788512147",
+      "W4407273337"
+    ],
+    "link_kind": "cross_domain_concept",
+    "cross_domain": true,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What are the key mathematical challenges in extending the invariance principle to accurately handle distribution shifts in both attribute and structural variations of graph data?",
+    "expected_ids": [
+      "W4304984779",
+      "W4379538713"
+    ],
+    "link_kind": "cross_domain_concept",
+    "cross_domain": true,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What mathematical concepts enable GNNs to generalize across different scales and dimensions without explicit feature engineering?",
+    "expected_ids": [
+      "W3106184872",
+      "W2805516822"
+    ],
+    "link_kind": "citation_edge",
+    "cross_domain": false,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What common mathematical or computational techniques can enhance both causal abstraction and interpretability in language models?",
+    "expected_ids": [
+      "W4406961517",
+      "W4316116432"
+    ],
+    "link_kind": "citation_edge",
+    "cross_domain": false,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What limitations arise when applying machine learning to causal inference without considering distribution shifts?",
+    "expected_ids": [
+      "W4367040713",
+      "W4387250121"
+    ],
+    "link_kind": "cross_domain_concept",
+    "cross_domain": true,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What advanced mathematical techniques unify causal machine learning and causal inference methodologies?",
+    "expected_ids": [
+      "W4289528791",
+      "W2801890059"
+    ],
+    "link_kind": "citation_edge",
+    "cross_domain": false,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What mathematical framework allows for the specialization of neural network neurons to achieve high interpretability in infinite-dimensional spaces?",
+    "expected_ids": [
+      "W3010501116",
+      "W7221930924"
+    ],
+    "link_kind": "cross_domain_concept",
+    "cross_domain": true,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What are the implications of SAEs for both feature discovery and model safety in language models?",
+    "expected_ids": [
+      "W4404570794",
+      "W4395484123"
+    ],
+    "link_kind": "citation_edge",
+    "cross_domain": false,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What technique can explain VLA model generalization while mitigating data bias in GNN rationalization?",
+    "expected_ids": [
+      "W7139930553",
+      "W4221146190"
+    ],
+    "link_kind": "cross_domain_concept",
+    "cross_domain": true,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What are the key differences and synergies between Sparse Transformer neuron specialization and Sparse Autoencoder feature extraction in neural network interpretability?",
+    "expected_ids": [
+      "W7221930924",
+      "W4404783416"
+    ],
+    "link_kind": "citation_edge",
+    "cross_domain": false,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What reinforcement learning method can accurately simulate counterfactual scenarios in causal inference models?",
+    "expected_ids": [
+      "W7165748026",
+      "W4417091950"
+    ],
+    "link_kind": "cross_domain_concept",
+    "cross_domain": true,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What hidden layer representations reveal meaningful physics for PINNs without sacrificing generalisation?",
+    "expected_ids": [
+      "W7162555406",
+      "W7212000971"
+    ],
+    "link_kind": "cross_domain_concept",
+    "cross_domain": true,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What mathematical techniques can accurately predict the sparse feature circuits in language models without relying on polysemantic units?",
+    "expected_ids": [
+      "W4404354935",
+      "W4393336283"
+    ],
+    "link_kind": "citation_edge",
+    "cross_domain": false,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What underlying technique can reconcile the polysemanticity issue in neural networks using sparse autoencoders?",
+    "expected_ids": [
+      "W4398230044",
+      "W4386839891"
+    ],
+    "link_kind": "citation_edge",
+    "cross_domain": false,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What are the key challenges and potential solutions for applying SSL to graph data beyond current GNN methods?",
+    "expected_ids": [
+      "W3129850062",
+      "W3102419180"
+    ],
+    "link_kind": "citation_edge",
+    "cross_domain": false,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What are the key differences in sparse autoencoder training methods that affect their interpretability and efficiency in large language models?",
+    "expected_ids": [
+      "W7222064187",
+      "W4398230044"
+    ],
+    "link_kind": "citation_edge",
+    "cross_domain": false,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What methodological differences could explain the spurious correlation issue in GNNs compared to ST's mechanistic interpretability approach?",
+    "expected_ids": [
+      "W7133192045",
+      "W7221930924"
+    ],
+    "link_kind": "cross_domain_concept",
+    "cross_domain": true,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What mathematical technique can explain and mitigate both polysemanticity in neural networks and the condition-dependent correlations in SHM models?",
+    "expected_ids": [
+      "W4386839891",
+      "W7117778033"
+    ],
+    "link_kind": "cross_domain_concept",
+    "cross_domain": true,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What are the comparative advantages and limitations of graph wavelet transforms versus graph Fourier transforms in neural network architectures?",
+    "expected_ids": [
+      "W2907620438",
+      "W7221930924"
+    ],
+    "link_kind": "cross_domain_concept",
+    "cross_domain": true,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What limitations exist in applying backdoor attack techniques to GNNs, and how can they be addressed?",
+    "expected_ids": [
+      "W3174908416",
+      "W7221930924"
+    ],
+    "link_kind": "cross_domain_concept",
+    "cross_domain": true,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What mathematical principles underpin NQS to accurately predict observables without explicit optimization?",
+    "expected_ids": [
+      "W7167240597",
+      "W4310273071"
+    ],
+    "link_kind": "cross_domain_concept",
+    "cross_domain": true,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What limitations exist in sparse autoencoders for achieving both interpretable and steerable learned features?",
+    "expected_ids": [
+      "W4417296956",
+      "W4406961517"
+    ],
+    "link_kind": "citation_edge",
+    "cross_domain": false,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What underlying features do sparse autoencoders identify in PLM activations, and how do these compare across different initializations?",
+    "expected_ids": [
+      "W4413312092",
+      "W4406950770"
+    ],
+    "link_kind": "citation_edge",
+    "cross_domain": false,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What mathematical techniques unify invariant learning with causal inference in machine learning?",
+    "expected_ids": [
+      "W4417301078",
+      "W3135588948"
+    ],
+    "link_kind": "citation_edge",
+    "cross_domain": false,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What limitations exist in GNNs for predicting node clustering coefficients and distinguishing between d-regular graphs?",
+    "expected_ids": [
+      "W3212564326",
+      "W3126138172"
+    ],
+    "link_kind": "citation_edge",
+    "cross_domain": false,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What method could enhance the reliability of sparse autoencoders in LLM activations without relying on a ground truth?",
+    "expected_ids": [
+      "W7138385095",
+      "W4414843571"
+    ],
+    "link_kind": "cross_domain_concept",
+    "cross_domain": true,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What alternative encoding strategies can enhance SAE interpretability without sacrificing reconstruction accuracy in multi-dimensional feature spaces?",
+    "expected_ids": [
+      "W4387799504",
+      "W7163696099"
+    ],
+    "link_kind": "cross_domain_concept",
+    "cross_domain": true,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What graph neural network architecture can effectively integrate biological entities while maintaining interpretability in deep learning models?",
+    "expected_ids": [
+      "W4379538713",
+      "W3110045238"
+    ],
+    "link_kind": "citation_edge",
+    "cross_domain": false,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What underlying technique could reconcile sparse autoencoding with neural polysemanticity for more reliable LLMs?",
+    "expected_ids": [
+      "W7248782048",
+      "W4386839891"
+    ],
+    "link_kind": "citation_edge",
+    "cross_domain": false,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What underlying principle unifies causal reasoning and sparse autoencoders in improving model robustness to OOD data?",
+    "expected_ids": [
+      "W3095807935",
+      "W7212000971"
+    ],
+    "link_kind": "cross_domain_concept",
+    "cross_domain": true,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "How can causal abstraction improve the reliability of machine learning across different domains?",
+    "expected_ids": [
+      "W4292199865",
+      "W4316116432"
+    ],
+    "link_kind": "cross_domain_concept",
+    "cross_domain": true,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "How does superposition in neural networks relate to the challenges in mechanistic interpretability?",
+    "expected_ids": [
+      "W4400375635",
+      "W4386839891"
+    ],
+    "link_kind": "citation_edge",
+    "cross_domain": false,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What methodological advancements are needed to ensure GNNs generalize effectively across distribution shifts without sacrificing causal insights in healthcare?",
+    "expected_ids": [
+      "W4387250121",
+      "W4289528791"
+    ],
+    "link_kind": "cross_domain_concept",
+    "cross_domain": true,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What mathematical concepts underpin SAEs and how do they compare to steering methods in LLM control?",
+    "expected_ids": [
+      "W4414843571",
+      "W4404354935"
+    ],
+    "link_kind": "citation_edge",
+    "cross_domain": false,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What mathematical technique enables GNN rationales to uncover critical patterns without succumbing to data biases?",
+    "expected_ids": [
+      "W7252169368",
+      "W4221146190"
+    ],
+    "link_kind": "cross_domain_concept",
+    "cross_domain": true,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What method can ensure causal interpretability in GNNs without relying on shortcut features?",
+    "expected_ids": [
+      "W7133220083",
+      "W4221146190"
+    ],
+    "link_kind": "cross_domain_concept",
+    "cross_domain": true,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What method could enhance GNN interpretability while mitigating reliance on shortcut features?",
+    "expected_ids": [
+      "W7133186626",
+      "W4221146190"
+    ],
+    "link_kind": "citation_edge",
+    "cross_domain": false,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "How can JumpReLU SAEs balance faithful decomposition with sparsity in sparse autoencoders for interpretable LLM activations?",
+    "expected_ids": [
+      "W4414385058",
+      "W4401200976"
+    ],
+    "link_kind": "citation_edge",
+    "cross_domain": false,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What limitations exist in using SAEs for finding a canonical set of units in neural network activations?",
+    "expected_ids": [
+      "W4416035733",
+      "W4407309861"
+    ],
+    "link_kind": "citation_edge",
+    "cross_domain": false,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What method could bridge the gap between PINN activations and physical field understanding?",
+    "expected_ids": [
+      "W4402619829",
+      "W7212000971"
+    ],
+    "link_kind": "cross_domain_concept",
+    "cross_domain": true,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What limitations arise when directly comparing post-hoc Sparse Autoencoder features extracted from optimized Vision Transformer representations?",
+    "expected_ids": [
+      "W7203676034",
+      "W4406949968"
+    ],
+    "link_kind": "citation_edge",
+    "cross_domain": false,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What reinforcement learning techniques could better integrate causal inference to enhance real-world decision-making?",
+    "expected_ids": [
+      "W4383468900",
+      "W3135588948"
+    ],
+    "link_kind": "citation_edge",
+    "cross_domain": false,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "How can JumpReLU SAEs balance sparsity and faithful decomposition in sparse autoencoders?",
+    "expected_ids": [
+      "W4414790001",
+      "W4401200976"
+    ],
+    "link_kind": "citation_edge",
+    "cross_domain": false,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What mathematical framework can unify representation learning criteria with causal inference methods for observational data?",
+    "expected_ids": [
+      "W3196778703",
+      "W3002720540"
+    ],
+    "link_kind": "citation_edge",
+    "cross_domain": false,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What limitations exist in GCL when the underlying graph structure changes, and how do they affect node representation learning?",
+    "expected_ids": [
+      "W2943959761",
+      "W4393147792"
+    ],
+    "link_kind": "cross_domain_concept",
+    "cross_domain": true,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What mathematical concepts underpin the effectiveness of SAE metrics in enhancing interpretability and steering of LVLMs?",
+    "expected_ids": [
+      "W3034190530",
+      "W4417296956"
+    ],
+    "link_kind": "cross_domain_concept",
+    "cross_domain": true,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What are the limitations of spectral GNNs in handling non-canonical node positional information?",
+    "expected_ids": [
+      "W4320837005",
+      "W3205705101"
+    ],
+    "link_kind": "citation_edge",
+    "cross_domain": false,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "How does the representation learning approach in Abstract A compare to IRM in Abstract B for generalizing across different distributions?",
+    "expected_ids": [
+      "W7133213359",
+      "W2953494151"
+    ],
+    "link_kind": "citation_edge",
+    "cross_domain": true,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "How does superposition in neural networks contribute to polysemanticity and hinder interpretability?",
+    "expected_ids": [
+      "W4395065622",
+      "W4386839891"
+    ],
+    "link_kind": "citation_edge",
+    "cross_domain": false,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What limitations exist in spectral GNNs when their expressive power is compared to their ability to count graph substructures?",
+    "expected_ids": [
+      "W4281490075",
+      "W3005043394"
+    ],
+    "link_kind": "citation_edge",
+    "cross_domain": false,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What are the key differences and similarities in the graph filters used for feature generation between GNNs and the selection graph neural network?",
+    "expected_ids": [
+      "W3047171429",
+      "W2798598284"
+    ],
+    "link_kind": "citation_edge",
+    "cross_domain": false,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What are the limitations of current graph neural networks in explaining their decision-making processes?",
+    "expected_ids": [
+      "W3111440465",
+      "W2947873642"
+    ],
+    "link_kind": "citation_edge",
+    "cross_domain": false,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What advanced graph neural network could better mitigate spurious associations in EHR-based cardiovascular risk models?",
+    "expected_ids": [
+      "W3152893301",
+      "W7223686017"
+    ],
+    "link_kind": "cross_domain_concept",
+    "cross_domain": true,
+    "suite": "llm_abstract_synthesis"
+  },
+  {
+    "question": "What novel causal modeling techniques could surpass MIB's current benchmarks?",
+    "expected_ids": [
+      "W4389775671",
+      "W4417091950"
+    ],
+    "link_kind": "cross_domain_concept",
+    "cross_domain": true,
+    "suite": "llm_abstract_synthesis"
+  }
+]

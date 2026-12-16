@@ -26,8 +26,11 @@ FULL_EXTRA_STEPS: list[tuple[str, list[str]]] = [
     ("Tier 2B: Dev/Test Freeze, Component Ablations, Text-40, LLM Judge, 50-Failure Audit", [sys.executable, "scripts/run_tier2_ablations_and_text_eval.py"]),
     ("Tier 2A: Public Multi-Hop Benchmarks (HotpotQA, 2WikiMultiHopQA, MuSiQue)", [sys.executable, "scripts/run_tier2_public_benchmarks.py"]),
     ("Audit 3: Non-Circular 300-Paper Ablations, Non-Pendant Bridge Test & Public 50-Failure Audit", [sys.executable, "scripts/run_audit3_noncircular_graph_and_pendant.py"]),
+    ("Audit 4: Dev-Frozen Query-Type Regime Router & Public Entity Co-Mention Repair", [sys.executable, "scripts/run_audit4_router_and_entity_edges.py"]),
     ("Audit 3: Independent RoBERTa-Large-MNLI, Paper-Cluster Bootstrap & On-Policy Tuned DPO vs GRPO", [sys.executable, "scripts/run_audit3_rlvr_independent_and_dpo.py"]),
+    ("Audit 4: RLVR Per-Paper Breakdown & 3B vs 0.5B Fisher Exact Test", [sys.executable, "scripts/run_audit4_rlvr_per_paper.py"]),
     ("Audit 3: Controlled 3-Way 3B Serving Ablation & 0.5B vs 3B-AWQ Live Quality", [sys.executable, "scripts/run_audit3_serving_ablation_3b.py"]),
+    ("Audit 4: Config C CPU-Core Pinning Serving Diagnostic", [sys.executable, "scripts/run_audit4_config_c_pinned.py"]),
     ("MoLE 5-Seed Parameter-Matched Ablation (Negative Result)", [sys.executable, "scripts/run_mole_and_torch_compile_ablation.py"]),
 ]
 

@@ -1,0 +1,95 @@
+{
+  "heldout_papers": [
+    "acdc",
+    "das",
+    "dir_gnn",
+    "sparse_feature_circuits"
+  ],
+  "per_paper_breakdown": {
+    "base_0.5b": {
+      "acdc": {
+        "n": 22,
+        "roberta_large_nli": 0.2474,
+        "repetition_rate": 0.0368,
+        "clean_eos_rate": 0.0
+      },
+      "das": {
+        "n": 6,
+        "roberta_large_nli": 0.2044,
+        "repetition_rate": 0.0445,
+        "clean_eos_rate": 0.0
+      },
+      "dir_gnn": {
+        "n": 10,
+        "roberta_large_nli": 0.2242,
+        "repetition_rate": 0.0141,
+        "clean_eos_rate": 0.0
+      },
+      "sparse_feature_circuits": {
+        "n": 10,
+        "roberta_large_nli": 0.2562,
+        "repetition_rate": 0.0379,
+        "clean_eos_rate": 0.0
+      }
+    },
+    "qlora_sft": {
+      "acdc": {
+        "n": 22,
+        "roberta_large_nli": 0.7793,
+        "repetition_rate": 0.0045,
+        "clean_eos_rate": 1.0
+      },
+      "das": {
+        "n": 6,
+        "roberta_large_nli": 0.873,
+        "repetition_rate": 0.0,
+        "clean_eos_rate": 1.0
+      },
+      "dir_gnn": {
+        "n": 10,
+        "roberta_large_nli": 0.8389,
+        "repetition_rate": 0.0083,
+        "clean_eos_rate": 1.0
+      },
+      "sparse_feature_circuits": {
+        "n": 10,
+        "roberta_large_nli": 0.7792,
+        "repetition_rate": 0.0099,
+        "clean_eos_rate": 1.0
+      }
+    },
+    "qlora_plus_dpo_tuned": {
+      "acdc": {
+        "n": 22,
+        "roberta_large_nli": 0.7654,
+        "repetition_rate": 0.0178,
+        "clean_eos_rate": 0.9545
+      },
+      "das": {
+        "n": 6,
+        "roberta_large_nli": 0.8499,
+        "repetition_rate": 0.0,
+        "clean_eos_rate": 1.0
+      },
+      "dir_gnn": {
+        "n": 10,
+        "roberta_large_nli": 0.8389,
+        "repetition_rate": 0.0083,
+        "clean_eos_rate": 1.0
+      },
+      "sparse_feature_circuits": {
+        "n": 10,
+        "roberta_large_nli": 0.7728,
+        "repetition_rate": 0.0098,
+        "clean_eos_rate": 1.0
+      }
+    }
+  },
+  "sft_improved_nli_papers_count": "4/4",
+  "serving_3b_vs_05b_strict_ge4_fisher_exact": {
+    "3b_awq_ge4": "12/40 (30.0%)",
+    "0.5b_fp16_ge4": "4/40 (10.0%)",
+    "fisher_p_two_sided": 0.0482,
+    "interpretation": "suggestive (p = 0.048 on n = 40)"
+  }
+}

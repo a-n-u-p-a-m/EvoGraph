@@ -6,6 +6,7 @@ import re
 import time
 from abc import ABC, abstractmethod
 from collections import deque
+from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
@@ -29,6 +30,71 @@ from evograph.retrieval.communities import (
 )
 
 _TOKEN_RE = re.compile(r"[a-z0-9]{2,}")
+_STOPWORDS: frozenset[str] = frozenset(
+    {
+        "the", "and", "for", "with", "from", "into", "over", "under", "that", "this",
+        "what", "which", "does", "how", "why", "are", "was", "were", "can", "via",
+        "using", "based", "toward", "towards", "about", "between", "through", "their",
+    }
+)
+
+
+class QueryRegime(StrEnum):
+    """Confident-seed query regime controlling retrieval traversal strategy."""
+
+    MULTI_ENDPOINT = "multi_endpoint"  # >= 2 confident seeds -> PPR + shortest-path stitching
+    SINGLE_ENDPOINT = "single_endpoint"  # == 1 confident seed -> 1-hop neighbor expansion
+    EXPLORATORY = "exploratory"  # 0 confident seeds -> non-pendant PPR + BM25+Dense (no stitching)
+
+
+def compute_seed_confidence(
+    query_tokens: set[str],
+    title: str,
+    dense_cosine: float,
+    *,
+    lex_weight: float = 0.50,
+) -> float:
+    """Compute calibrated seed confidence from dense cosine and title token overlap."""
+    base_title = re.sub(r"\s*\([^)]*\)$", "", title.lower()).strip()
+    title_toks = [t for t in _TOKEN_RE.findall(base_title) if t not in _STOPWORDS]
+    if not title_toks:
+        title_cov = 0.0
+    else:
+        matched = sum(1 for t in title_toks if t in query_tokens)
+        title_cov = matched / len(title_toks)
+    cos_clamped = max(0.0, min(1.0, float(dense_cosine)))
+    return round(lex_weight * title_cov + (1.0 - lex_weight) * cos_clamped, 4)
+
+
+def classify_query_regime(
+    candidate_confidences: list[tuple[str, float]],
+    *,
+    confidence_threshold: float = 0.65,
+    candidate_titles: dict[str, str] | None = None,
+) -> tuple[QueryRegime, list[str]]:
+    """Classify query regime by counting distinct (non-subsumed) confident seed entities."""
+    ranked = [
+        (nid, conf)
+        for nid, conf in sorted(candidate_confidences, key=lambda kv: kv[1], reverse=True)
+        if conf >= confidence_threshold
+    ]
+    confident: list[str] = []
+    accepted_token_sets: list[set[str]] = []
+    for nid, _ in ranked:
+        if candidate_titles is not None and nid in candidate_titles:
+            base = re.sub(r"\s*\([^)]*\)$", "", candidate_titles[nid].lower()).strip()
+            toks = {t for t in _TOKEN_RE.findall(base) if t not in _STOPWORDS}
+            # Ignore a lower-ranked entity whose title tokens are a strict subset of an already
+            # accepted confident seed (e.g. a concept name subsumed inside a full paper title).
+            if toks and any(toks <= prev for prev in accepted_token_sets):
+                continue
+            accepted_token_sets.append(toks)
+        confident.append(nid)
+    if len(confident) >= 2:
+        return QueryRegime.MULTI_ENDPOINT, confident
+    if len(confident) == 1:
+        return QueryRegime.SINGLE_ENDPOINT, confident
+    return QueryRegime.EXPLORATORY, []
 
 
 class RetrievalResult(BaseModel):
