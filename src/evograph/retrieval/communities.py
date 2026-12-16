@@ -88,6 +88,69 @@ def compute_personalized_pagerank(
     return scores
 
 
+def compute_local_ppr_acl(
+    seed_ids: list[str],
+    adj: dict[str, list[tuple[str, float]]],
+    *,
+    alpha: float = 0.20,
+    epsilon: float = 1e-4,
+    max_pushes: int = 50_000,
+) -> dict[str, float]:
+    """Andersen-Chung-Lang (ACL) push-based approximate local Personalized PageRank.
+
+    Unlike global power iteration (O(I * |E|)), ACL only touches vertices whose residual
+    exceeds `epsilon * weighted_degree(u)`, achieving O(1 / (alpha * epsilon)) runtime
+    independent of total graph size |V| and |E|.
+    """
+    valid_seeds = [s for s in seed_ids if s in adj]
+    if not valid_seeds:
+        return {}
+
+    p: dict[str, float] = {}
+    r: dict[str, float] = {}
+    deg_cache: dict[str, float] = {}
+
+    def _wdeg(u: str) -> float:
+        d = deg_cache.get(u)
+        if d is None:
+            nbrs = adj.get(u)
+            d = sum(w for _, w in nbrs) if nbrs else 1.0
+            deg_cache[u] = max(d, 1e-12)
+        return deg_cache[u]
+
+    seed_mass = 1.0 / len(valid_seeds)
+    queue: deque[str] = deque()
+    in_queue: set[str] = set()
+    for s in valid_seeds:
+        r[s] = r.get(s, 0.0) + seed_mass
+        if r[s] >= epsilon * _wdeg(s) and s not in in_queue:
+            queue.append(s)
+            in_queue.add(s)
+
+    pushes = 0
+    while queue and pushes < max_pushes:
+        u = queue.popleft()
+        in_queue.discard(u)
+        ru = r.get(u, 0.0)
+        du = _wdeg(u)
+        if ru < epsilon * du:
+            continue
+        p[u] = p.get(u, 0.0) + alpha * ru
+        r[u] = 0.0
+        nbrs = adj.get(u)
+        if nbrs:
+            rem = (1.0 - alpha) * ru
+            for v, w in nbrs:
+                rv = r.get(v, 0.0) + rem * (w / du)
+                r[v] = rv
+                if rv >= epsilon * _wdeg(v) and v not in in_queue:
+                    queue.append(v)
+                    in_queue.add(v)
+        pushes += 1
+
+    return p
+
+
 def detect_research_communities(
     nodes: list[GraphNode],
     edges: list[EvolutionaryEdge],

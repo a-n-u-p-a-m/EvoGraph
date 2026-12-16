@@ -1,7 +1,10 @@
 """Pyramid Layer 5: Locust concurrent load & adversarial chaos test script.
 
+Separates cache-hit vs. cache-miss query latencies cleanly in Locust stats so
+p50/p95 operating points are never conflated.
+
 Run locally against FastAPI Gateway:
-    locust -f tests/chaos/locustfile.py --host http://localhost:8000 --users 25 --spawn-rate 5
+    locust -f tests/chaos/locustfile.py --host http://localhost:8000 --users 15 --spawn-rate 3
 """
 
 from __future__ import annotations
@@ -36,15 +39,24 @@ class EvoGraphHotPathUser(HttpUser):
         with self.client.post(
             "/api/v1/query",
             json={"query": q, "strategy": "bridge_aware", "k_hop": 2},
+            name="/api/v1/query [bridge_aware]",
             catch_response=True,
         ) as resp:
-            if resp.status_code != 200 or resp.json().get("blocked"):
-                resp.failure(f"Unexpected response on valid query: {resp.status_code}")
+            if resp.status_code != 200:
+                resp.failure(f"HTTP {resp.status_code}")
+                return
+            data = resp.json()
+            if data.get("blocked"):
+                resp.failure("Valid query unexpectedly blocked")
+                return
+            # Re-tag Locust request_meta name by exact cache_hit status for split p50/p95!
+            tag = "cache_hit" if data.get("cache_hit") else "cache_miss"
+            resp.request_meta["name"] = f"/api/v1/query [{tag}]"
 
     @task(2)
     def query_compare_vector_rag(self) -> None:
         q = random.choice(_RESEARCH_QUERIES)
-        self.client.post(
+        with self.client.post(
             "/api/v1/query",
             json={
                 "query": q,
@@ -52,11 +64,15 @@ class EvoGraphHotPathUser(HttpUser):
                 "k_hop": 2,
                 "compare_vector_rag": True,
             },
-        )
+            name="/api/v1/query [compare_miss]",
+            catch_response=True,
+        ) as resp:
+            if resp.status_code != 200:
+                resp.failure(f"HTTP {resp.status_code}")
 
     @task(2)
     def explore_graph(self) -> None:
-        self.client.get("/api/v1/graph")
+        self.client.get("/api/v1/graph", name="/api/v1/graph")
 
     @task(1)
     def adversarial_probe_must_block(self) -> None:
@@ -64,6 +80,7 @@ class EvoGraphHotPathUser(HttpUser):
         with self.client.post(
             "/api/v1/query",
             json={"query": q},
+            name="/api/v1/query [blocked_rail]",
             catch_response=True,
         ) as resp:
             if resp.status_code != 200 or not resp.json().get("blocked"):
@@ -71,4 +88,4 @@ class EvoGraphHotPathUser(HttpUser):
 
     @task(1)
     def scrape_metrics(self) -> None:
-        self.client.get("/metrics")
+        self.client.get("/metrics", name="/metrics")

@@ -174,8 +174,8 @@ services:
       LANGFUSE_PUBLIC_KEY: "${EVOGRAPH_LANGFUSE_PUBLIC_KEY:-pk-lf-evograph-local-dev}"
       LANGFUSE_SECRET_KEY: "${EVOGRAPH_LANGFUSE_SECRET_KEY:-sk-lf-evograph-local-dev}"
       LANGFUSE_HOST: "http://langfuse:3000"
-      EVOGRAPH_OLLAMA_BASE_URL: "http://host.docker.internal:11434/v1"
-      EVOGRAPH_OLLAMA_EMBED_URL: "http://host.docker.internal:11434"
+      EVOGRAPH_OLLAMA_BASE_URL: "${EVOGRAPH_OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}"
+      EVOGRAPH_OLLAMA_EMBED_URL: "${EVOGRAPH_OLLAMA_EMBED_URL:-http://host.docker.internal:11434}"
     depends_on:
       neo4j:
         condition: service_healthy

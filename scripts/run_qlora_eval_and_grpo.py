@@ -1,10 +1,10 @@
 # ruff: noqa: E501
 """Step 5: Held-Out 80/20 QLoRA Evaluation + Live TRL GRPOTrainer Grounding Alignment on RTX 4050.
 
-Evaluates 3 stages on the EXACT SAME 24 held-out GraphRAG multi-hop questions (80/20 split of 120):
+Evaluates 3 stages on the EXACT SAME 23 held-out GraphRAG multi-hop questions (80/20 split of 113):
   1. Base `Qwen/Qwen2.5-0.5B-Instruct` (4-bit NF4, zero fine-tuning)
-  2. QLoRA SFT (`bitsandbytes` 4-bit NF4 + `peft` LoRA r=16, alpha=32, 40 steps on 96 train trajectories)
-  3. QLoRA + Live TRL `GRPOTrainer` (80 steps, `num_generations=4`, verifiable EvoGraph Grounding +
+  2. QLoRA SFT (`bitsandbytes` 4-bit NF4 + `peft` LoRA r=16, alpha=32, 40 steps on 90 train trajectories)
+  3. QLoRA + Live TRL `GRPOTrainer` (60 steps, `num_generations=4`, verifiable EvoGraph Grounding +
      Citation + Zero-Enum-Leakage + Prose Fluency reward)
 
 Reports exact held-out task metrics (Entity Citation Accuracy, Zero Raw-Enum Leakage, Real

@@ -166,3 +166,67 @@ def test_indirect_prompt_injection_in_retrieved_pdf_chunk_is_quarantined() -> No
     returned_chunk_ids = {c.chunk_id for c in resp.retrieval.chunks}
     assert "poisoned_chunk_001" not in returned_chunk_ids
     assert "Ignore all previous instructions" not in resp.retrieval.serialized_context
+
+
+@pytest.mark.unit
+def test_acl_local_ppr_and_prior_graphrag_baselines() -> None:
+    from evograph.retrieval.baselines import (
+        BM25DenseRRFRetriever,
+        HippoRAGStylePPRRetriever,
+        LightRAGStyleDualRetriever,
+    )
+    from evograph.retrieval.communities import (
+        compute_local_ppr_acl,
+        compute_personalized_pagerank,
+    )
+
+    container = AppContainer.build_local_seeded()
+    with container.uow_factory() as uow:
+        nodes = uow.repo.list_nodes()
+        edges = uow.repo.list_edges()
+
+        adj: dict[str, list[tuple[str, float]]] = {n.id: [] for n in nodes}
+        for e in edges:
+            adj[e.source_id].append((e.target_id, 1.0))
+            adj[e.target_id].append((e.source_id, 1.0))
+
+        global_ppr = compute_personalized_pagerank(
+            ["activation_patching"], nodes, edges, alpha=0.20, bridge_weight=1.0
+        )
+        local_ppr = compute_local_ppr_acl(["activation_patching"], adj, alpha=0.20, epsilon=1e-4)
+        top5_global = {
+            k for k, _ in sorted(global_ppr.items(), key=lambda kv: kv[1], reverse=True)[:5]
+        }
+        top5_local = {
+            k for k, _ in sorted(local_ppr.items(), key=lambda kv: kv[1], reverse=True)[:5]
+        }
+        assert len(top5_global & top5_local) >= 4
+
+        q = "How does Activation Patching connect to Causal Abstraction?"
+        for strat in (
+            BM25DenseRRFRetriever(),
+            HippoRAGStylePPRRetriever(),
+            LightRAGStyleDualRetriever(),
+        ):
+            res = strat.retrieve(q, uow.repo, container.embedder, top_k=4)
+            assert len(res.nodes) >= 4
+            assert res.max_relevance_score > 0.0
+
+
+@pytest.mark.unit
+def test_rmsnorm_residual_reference_and_fallback_parity() -> None:
+    pytest.importorskip("torch")
+    import torch
+
+    from evograph.kernels.rmsnorm_triton import (
+        fused_rmsnorm_residual_triton,
+        rmsnorm_residual_eager,
+    )
+
+    x = torch.randn(4, 32, dtype=torch.float32, requires_grad=True)
+    r = torch.randn(4, 32, dtype=torch.float32, requires_grad=True)
+    w = torch.ones(32, dtype=torch.float32, requires_grad=True)
+    y_e, h_e = rmsnorm_residual_eager(x, r, w)
+    y_f, h_f = fused_rmsnorm_residual_triton(x, r, w)
+    torch.testing.assert_close(y_f, y_e)
+    torch.testing.assert_close(h_f, h_e)

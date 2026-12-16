@@ -36,9 +36,13 @@ def auto_detect_cascade_client(serving_cfg: ServingConfig) -> CascadeRouterClien
     if small_models:
         large_models = _probe_openai_models(serving_cfg.large_model.base_url)
         cfg = serving_cfg.model_copy(deep=True)
+        if cfg.small_model.name not in small_models:
+            cfg.small_model.name = small_models[0]
         if not large_models:
             # Single-server fallback: route both roles to the live vLLM server.
             cfg.large_model = cfg.small_model.model_copy(update={"thinking_mode": False})
+        elif cfg.large_model.name not in large_models:
+            cfg.large_model.name = large_models[0]
         return CascadeRouterClient.from_config(cfg, transport=HttpxVLLMTransport())
 
     # 2. Check local Ollama OpenAI-compatible endpoint (0-cost local RTX 4050 path!)

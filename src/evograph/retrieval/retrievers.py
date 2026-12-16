@@ -507,6 +507,37 @@ class KHopSubgraphRetriever(GraphRetrieverStrategy):
         )
 
 
+def compute_relevance_abstention_score(
+    query_vec: list[float],
+    query_tokens: set[str],
+    all_nodes: list[GraphNode],
+    embedder: EmbeddingProvider,
+) -> float:
+    """Canonical denoised relevance score used identically by production & calibration.
+
+    Combines dense cosine similarity with lexical/alias overlap while guarding against
+    high baseline dense-cosine floors (~0.45-0.60) on out-of-corpus queries.
+    """
+    if not all_nodes:
+        return 0.0
+    scored: list[tuple[float, float]] = []
+    for n in all_nodes:
+        cos = cosine_similarity(
+            query_vec, n.embedding or embedder.embed(f"{n.name} {n.description}")
+        )
+        lex = _lexical_overlap(query_tokens, n)
+        scored.append((cos, lex))
+    best_lex = max((lex for _, lex in scored), default=0.0)
+    best_cos = max((cos for cos, _ in scored), default=0.0)
+    if best_lex < 0.08 and best_cos < 0.72:
+        return round(max(0.0, best_lex * 0.65), 4)
+    best_raw = max(
+        (0.35 * max(0.0, cos - 0.15) + 0.65 * lex for cos, lex in scored),
+        default=0.0,
+    )
+    return round(max(0.0, best_raw), 4)
+
+
 class BridgeAwareGraphRAGRetriever(KHopSubgraphRetriever):
     """Dual-Level Bridge-Aware GraphRAG: RRF + Bridge-Weighted PPR + Chunk Reranking."""
 
@@ -516,10 +547,22 @@ class BridgeAwareGraphRAGRetriever(KHopSubgraphRetriever):
         k_hop: int = 2,
         bridge_boost_weight: float = 1.5,
         max_nodes: int = 22,
+        ppr_alpha: float = 0.20,
+        rrf_k: int = 30,
+        articulation_boost: float = 1.15,
+        use_ppr: bool = True,
+        use_path_stitching: bool = True,
+        use_reranker: bool = True,
         reranker: CrossEncoderReranker | None = None,
     ) -> None:
         super().__init__(k_hop=k_hop, max_nodes=max_nodes)
         self._bridge_boost_weight = bridge_boost_weight
+        self._ppr_alpha = ppr_alpha
+        self._rrf_k = rrf_k
+        self._articulation_boost = articulation_boost
+        self._use_ppr = use_ppr
+        self._use_path_stitching = use_path_stitching
+        self._use_reranker = use_reranker
         self._reranker = reranker or CrossEncoderReranker()
 
     @property
@@ -568,63 +611,46 @@ class BridgeAwareGraphRAGRetriever(KHopSubgraphRetriever):
             reverse=True,
         )
         rrf_scores = reciprocal_rank_fusion(
-            [[n.id for n in vec_ranked], [n.id for n in lex_ranked]], k=30
+            [[n.id for n in vec_ranked], [n.id for n in lex_ranked]], k=self._rrf_k
         )
 
-        # Compute denoised semantic+lexical peak score for unanswerable abstention detection.
-        # Dense neural embedders (e.g. mxbai-embed-large) have a higher baseline cosine floor
-        # (~0.45-0.60) on unrelated queries, so require strong lexical overlap OR high dense cos.
-        best_lex = max((_lexical_overlap(query_tokens, n) for n in all_nodes), default=0.0)
-        best_cos = max(
-            (
-                cosine_similarity(
-                    query_vec, n.embedding or embedder.embed(f"{n.name} {n.description}")
-                )
-                for n in all_nodes
-            ),
-            default=0.0,
+        best_raw_rel = compute_relevance_abstention_score(
+            query_vec, query_tokens, all_nodes, embedder
         )
-        if best_lex < 0.08 and best_cos < 0.72:
-            best_raw_rel = round(best_lex * 0.65, 4)
-        else:
-            best_raw_rel = max(
-                (
-                    0.35
-                    * max(
-                        0.0,
-                        cosine_similarity(
-                            query_vec, n.embedding or embedder.embed(f"{n.name} {n.description}")
-                        )
-                        - 0.15,
-                    )
-                    + 0.65 * _lexical_overlap(query_tokens, n)
-                )
-                for n in all_nodes
-            )
 
         seed_ids = sorted(
             node_by_id.keys(),
             key=lambda nid: (
-                rrf_scores.get(nid, 0.0) * (1.15 if node_by_id[nid].is_articulation else 1.0)
+                rrf_scores.get(nid, 0.0)
+                * (self._articulation_boost if node_by_id[nid].is_articulation else 1.0)
             ),
             reverse=True,
         )[:top_k]
 
         # 2. Bridge-weighted Personalized PageRank anchored on seeds
-        ppr_scores = compute_personalized_pagerank(
-            seed_ids, all_nodes, all_edges, bridge_weight=self._bridge_boost_weight
+        ppr_scores = (
+            compute_personalized_pagerank(
+                seed_ids,
+                all_nodes,
+                all_edges,
+                alpha=self._ppr_alpha,
+                bridge_weight=self._bridge_boost_weight,
+            )
+            if self._use_ppr
+            else {}
         )
 
         visited: set[str] = set(seed_ids)
         collected_edges: dict[str, EvolutionaryEdge] = {}
 
         # 3. Stitch shortest connecting paths between top seeds (cross-domain bridge chains)
-        for i in range(len(seed_ids)):
-            for j in range(i + 1, len(seed_ids)):
-                for edge in _shortest_path_edges(seed_ids[i], seed_ids[j], adj, max_depth=4):
-                    collected_edges[edge.id] = edge
-                    visited.add(edge.source_id)
-                    visited.add(edge.target_id)
+        if self._use_path_stitching:
+            for i in range(len(seed_ids)):
+                for j in range(i + 1, len(seed_ids)):
+                    for edge in _shortest_path_edges(seed_ids[i], seed_ids[j], adj, max_depth=4):
+                        collected_edges[edge.id] = edge
+                        visited.add(edge.source_id)
+                        visited.add(edge.target_id)
 
         # 4. Bridge + PPR prioritized k-hop expansion
         queue: deque[tuple[str, int]] = deque((sid, 0) for sid in seed_ids)
@@ -671,8 +697,10 @@ class BridgeAwareGraphRAGRetriever(KHopSubgraphRetriever):
         # 5. Dual-Level Evidence: pull & cross-encoder rerank supporting PDF chunks + claims
         retrieved_ids = [n.id for n in retrieved_nodes]
         raw_chunks = repo.list_chunks(entity_ids=retrieved_ids)
-        ranked_chunks = _rerank_chunks_for_query(
-            query, raw_chunks, embedder, self._reranker, max_chunks=5
+        ranked_chunks = (
+            _rerank_chunks_for_query(query, raw_chunks, embedder, self._reranker, max_chunks=5)
+            if self._use_reranker
+            else raw_chunks[:5]
         )
         matched_claims = [c for c in repo.list_claims() if c.entity_id in set(retrieved_ids)][:6]
 

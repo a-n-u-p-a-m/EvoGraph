@@ -161,6 +161,13 @@ class OllamaEmbedder(EmbeddingProvider):
         self._base_url = base_url.rstrip("/")
         self._dim = dim
         self._fallback = CharNgramHashEmbedder(dim=dim)
+        self._client = httpx.Client(
+            timeout=10.0,
+            trust_env=False,
+            limits=httpx.Limits(max_connections=32, max_keepalive_connections=16),
+        )
+        self._cache: dict[str, list[float]] = {}
+        self._cache_max = 4096
 
     @property
     def model_name(self) -> str:
@@ -171,17 +178,23 @@ class OllamaEmbedder(EmbeddingProvider):
         return self._dim
 
     def embed(self, text: str) -> list[float]:
+        cached = self._cache.get(text)
+        if cached is not None:
+            return cached
         try:
-            with httpx.Client(timeout=10.0, trust_env=False) as client:
-                resp = client.post(
-                    f"{self._base_url}/api/embeddings",
-                    json={"model": self._model, "prompt": text},
-                )
+            resp = self._client.post(
+                f"{self._base_url}/api/embeddings",
+                json={"model": self._model, "prompt": text},
+            )
             resp.raise_for_status()
             vec = resp.json().get("embedding")
             if isinstance(vec, list) and vec:
-                self._dim = len(vec)
-                return [float(x) for x in vec]
+                out = [float(x) for x in vec]
+                self._dim = len(out)
+                if len(self._cache) >= self._cache_max:
+                    self._cache.pop(next(iter(self._cache)))
+                self._cache[text] = out
+                return out
         except Exception:
             pass
         return self._fallback.embed(text)

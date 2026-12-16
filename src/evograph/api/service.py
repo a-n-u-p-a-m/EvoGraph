@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import re
 import time
 from collections.abc import AsyncIterator, Callable
@@ -298,6 +299,7 @@ class HotPathQueryService:
         cypher_validator: CypherASTValidator | None = None,
         grounding_verifier: OutputGroundingVerifier | None = None,
         cascade_client: CascadeRouterClient | None = None,
+        abstention_threshold: float = 0.18,
     ) -> None:
         self._uow_factory = uow_factory
         self.embedder = embedder or CharNgramHashEmbedder()
@@ -307,6 +309,7 @@ class HotPathQueryService:
         self.cypher_validator = cypher_validator or CypherASTValidator()
         self.grounding_verifier = grounding_verifier or OutputGroundingVerifier()
         self._cascade = cascade_client
+        self.abstention_threshold = abstention_threshold
 
         self.total_queries = 0
         self.blocked_queries = 0
@@ -345,9 +348,11 @@ class HotPathQueryService:
         retrieval: RetrievalResult,
     ) -> tuple[GroundedAnswerOutput, str]:
         # Enforce evidence-sufficiency abstention BEFORE calling any live LLM.
-        if not retrieval.nodes or retrieval.max_relevance_score < 0.18:
+        if not retrieval.nodes or retrieval.max_relevance_score < self.abstention_threshold:
             return (
-                _synthesize_natural_language_answer(query, retrieval),
+                _synthesize_natural_language_answer(
+                    query, retrieval, min_relevance_for_answer=self.abstention_threshold
+                ),
                 (
                     self._cascade.small_client.endpoint.name
                     if self._cascade is not None
@@ -357,7 +362,9 @@ class HotPathQueryService:
 
         if self._cascade is None:
             return (
-                _synthesize_natural_language_answer(query, retrieval),
+                _synthesize_natural_language_answer(
+                    query, retrieval, min_relevance_for_answer=self.abstention_threshold
+                ),
                 "natural-language-graph-synthesizer",
             )
 
@@ -436,7 +443,7 @@ class HotPathQueryService:
 
         clean_query = rail.sanitized_query
         effective_query, rewritten = rewrite_followup_query(clean_query, request.history)
-        query_vec = self.embedder.embed(effective_query)
+        query_vec = await asyncio.to_thread(self.embedder.embed, effective_query)
 
         # 2. Filter-scoped & directional-safe Semantic Cache lookup
         rel_scope = ",".join(sorted(r.value for r in (request.relation_types or [])))
@@ -463,30 +470,35 @@ class HotPathQueryService:
         # 3. Complexity Routing
         route = await self.complexity_router.route(effective_query)
 
-        # 4. Dual-Level GraphRAG Retrieval (Subgraph + Reranked PDF Chunks)
+        # 4. Dual-Level GraphRAG Retrieval (offloaded to threadpool to avoid blocking event loop)
         retriever = build_retriever(request.strategy, k_hop=request.k_hop)
-        with self._uow_factory() as uow:
-            retrieval = retriever.retrieve(
-                effective_query,
-                uow.repo,
-                self.embedder,
-                top_k=request.top_k,
-                year_min=request.year_min,
-                year_max=request.year_max,
-                relation_types=request.relation_types,
-            )
-            vector_retrieval = (
-                VectorOnlyRetriever().retrieve(
+
+        def _run_retrieval() -> tuple[RetrievalResult, RetrievalResult | None]:
+            with self._uow_factory() as uow:
+                ret = retriever.retrieve(
                     effective_query,
                     uow.repo,
                     self.embedder,
                     top_k=request.top_k,
                     year_min=request.year_min,
                     year_max=request.year_max,
+                    relation_types=request.relation_types,
                 )
-                if request.compare_vector_rag
-                else None
-            )
+                vec_ret = (
+                    VectorOnlyRetriever().retrieve(
+                        effective_query,
+                        uow.repo,
+                        self.embedder,
+                        top_k=request.top_k,
+                        year_min=request.year_min,
+                        year_max=request.year_max,
+                    )
+                    if request.compare_vector_rag
+                    else None
+                )
+                return ret, vec_ret
+
+        retrieval, vector_retrieval = await asyncio.to_thread(_run_retrieval)
 
         # 4b. Indirect Prompt-Injection Defense on Retrieved PDF Chunks
         if retrieval.chunks:

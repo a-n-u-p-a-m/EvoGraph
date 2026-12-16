@@ -153,6 +153,46 @@ Rebuilt `evograph-api` with non-blocking `asyncio.to_thread()` on `GET /api/v1/g
 
 ## 8. Automated Verification Pyramid Summary
 - **`ruff check src tests scripts`:** 0 errors
-- **`mypy src`:** 0 issues across 52 source files
-- **`pytest tests/unit tests/kernels tests/eval tests/chaos`:** **69/69 PASSED** (including 40-example Hypothesis parity for `IncrementalTarjanIndex`, reversed-direction & filter-scope semantic cache safety, indirect PDF-chunk prompt-injection quarantine, and real verifier-backed Layer 4 CI gates)
+- **`mypy src`:** 0 issues across 54 source files
+- **`pytest tests/unit tests/kernels tests/eval tests/chaos`:** **71/71 PASSED** (including 40-example Hypothesis parity for `IncrementalTarjanIndex`, reversed-direction & filter-scope semantic cache safety, indirect PDF-chunk prompt-injection quarantine, ACL local PPR & prior GraphRAG baselines, Fused RMSNorm+Residual parity, and real verifier-backed Layer 4 CI gates)
 - **`web/` (`npm run typecheck && npm test`):** TypeScript clean + **3/3 Vitest PASSED**
+
+---
+
+## 9. Second Audit Upgrade Addendum (Tiers 1–6 — Full Scientific & Systems Verification)
+
+> **Full Workshop-Style Analysis:** See [`docs/TECHNICAL_REPORT.md`](docs/TECHNICAL_REPORT.md). All raw artifacts persisted in `data/experiments/{tier1_tarjan_and_acl_ppr_exact,tier1_paired_stats_and_abstention_exact,tier1_and_tier5_kernels_exact,tier2_public_benchmarks_exact,tier2_ablations_text_and_errors_exact,tier3_auto_graph_exact,tier4_rlvr_grpo_vs_dpo_exact,tier5_serving_bottleneck_fixed_locust_exact}.json`.
+
+### 9A. Tier 1 — Realistic Tarjan Component-Size Scaling, ACL Local PPR, Paired Holm Stats, & Calibrated AURC Abstention
+- **Connected Barabási–Albert Giant Component (`|V_comp| = N`):** `10k` (`40.3 ms` full vs. `53.3 ms` inc = `0.76×`), `50k` (`337.9` vs. `445.0 ms` = `0.76×`), `100k` (`737.0` vs. `914.6 ms` = `0.81×`, `100%` parity) — candidly establishing the giant-component boundary.
+- **50k Multi-Community + Merge Edits (Latency vs. Affected Component Size, `100%` parity):** `|V_comp|=50` intra `0.195 ms` (**`1,039.8×`**, merge `→ 100` in `0.261 ms`), `250` (`0.545 ms`, `372.8×`), `1,000` (`3.36 ms`, `60.5×`), `5,000` (`17.3 ms`, `11.7×`), `15,000` (`54.8 ms`, `3.7×`, merge `→ 30k` in `134.8 ms`).
+- **ACL Push-Based Local PPR on Connected Barabási–Albert (`10k–100k`):** `10k` (`3.47` vs. `150.7 ms`, `43.5×`), `25k` (`4.32` vs. `577.7 ms`, `133.7×`), `50k` (`6.60` vs. `1,457.0 ms`, `220.6×`), **`100k` (`7.36` vs. `4,051.1 ms`, `550.5×` speedup, `0.51%` of graph touched, Top-20 overlap `0.80–0.95`)**.
+- **Paired Bootstrap (5,000 resamples) + Holm Correction (`150` Qs, `BGE-small`):** `B=8` `bridge_aware` beats strongest baseline (`hybrid`) on all 4 metrics (`+5.16 pp` recall `p_holm=0.0028*`, `+5.33 pp` 3–5 hop `p_holm=0.0100*`, `+2.67 pp` prec `p_holm=0.0024*`, `+8.06 pp` relCov `p_holm=0.0036*`); `B=12` beats strongest on all 4 (`p_holm ≤ 0.0112*`); `B=4` ties `hybrid` on node recall (`p_holm=1.0`) while leading relCov (`+9.41 pp`, `p_holm=0.0024*`).
+- **Disjoint Cal/Test Abstention (Exact `service.py` Scorer + AURC):** Cal (`n=50`) picks $\tau^*=0.32$ (`cal_F1=1.000`); unseen Test (`n=50`) hits **`100.0%` coverage**, **`88.0%` abstention**, `F1=0.9362`, **`Test AURC = 0.1534` (oracle `0.1534`)**.
+
+### 9B. Tier 1B + 5B — Rigorous `triton.testing.do_bench` Kernel Roofline (`2370 MHz` SM, `192 GB/s` RTX 4050 Peak)
+- **SwiGLU (`8192×2048` BF16, 5 interleaved repeats):** FWD Eager `0.9958 ± 0.0011 ms` (`52.7%` peak) → Inductor `0.6058 ms` (`1.64×`, `86.5%`) vs. Custom Triton **`0.5982 ms` (`1.67×`, `168.3 GB/s` = `87.6%` peak)**; FWD+BWD Inductor `1.5759 ms` (`88.7%`) vs. Triton `1.5837 ms` (`88.3%`). Under L2 cache flushing + `TORCH_LOGS="output_code"` inspection, both converge at ~88% HBM roofline.
+- **Fused RMSNorm + Residual Add (`8192×2048` BF16):** FWD Eager `4.0569 ms` (`17.2%` peak) → Inductor `0.7985 ms` (`5.08×`, `87.5%`) vs. Custom Triton **`0.7948 ms` (`5.10×`, `168.9 GB/s` = `87.9%` peak)**; FWD+BWD Eager `13.869 ms` → Custom Triton **`2.716 ms` (`5.11×`)** vs. Inductor `2.210 ms` (`6.28×`, avoiding `dw_partial` HBM buffer).
+
+### 9C. Tier 2 — Public Multi-Hop Benchmarks (`HotpotQA`, `2WikiMultiHopQA`, `MuSiQue`), Component Ablations, Text-40, & 50-Failure Audit
+- **Public Multi-Hop (`n=200` each, `6,360` pooled Wikipedia articles, zero gold leakage):**
+  - **HotpotQA ($B=5$):** `vector` `0.845` / `bm25+dense` `0.865` / `lightrag` `0.840` / `hipporag_ppr` **`0.930`** / `evograph` **`0.923`** (`+5.75 pp` vs. BM25+Dense `p_holm=0.0098*`, `+12.0 pp` AllHit `p_holm=0.0016*`, ties `hipporag_ppr` `p_holm=0.635`).
+  - **2WikiMultiHopQA ($B=5$):** `vector` `0.703` / `bm25+dense` `0.700` / `lightrag` **`0.899`** / `hipporag_ppr` `0.869` / `evograph` **`0.871`** (End-to-End `qwen2.5:3b` QA F1 **`0.428`** vs. `vector` `0.348` / `bm25+dense` `0.327`).
+  - **MuSiQue ($B=10$):** `vector` `0.603` (`23%` hit) / `bm25+dense` `0.627` (`26%`) / `lightrag` `0.645` (`34%`) / `hipporag_ppr` **`0.653`** (`33%`) / `evograph` `0.635` (`32%`).
+- **Component Ablations (50 Dev freeze $\alpha=0.15, w_b=2.0, k=30$; 100 Disjoint Test $B=8$):** Removing PPR drops Recall `-4.32 pp` (`p_holm=0.0048*`, 3–5 hop `-7.21 pp`), proving PPR is the primary driver; removing bridge weight/stitching/articulation on the 31-node graph is n.s. (`p_holm=1.0`).
+- **40 Text-Derived Qs & 50-Failure Taxonomy:** Graph methods lift entity recall@8 (`0.775–0.821` vs. `0.694` vector), while `qwen2.5:7b` judge scores concise `vector` `0.90` vs. `0.75` graph. 50-failure buckets: `64%` (`32/50`) `budget_truncation`, `24%` (`12/50`) `missed_hop`, `8%` (`4/50`) `llm_synthesis_error`, `4%` (`2/50`) `wrong_seed`. Exported 100-row `data/experiments/human_eval_labeling_sheet.csv` + `scripts/compute_cohens_kappa.py`.
+
+### 9D. Tier 3 — 7B 3× Self-Consistent Extraction & 300-Paper Purely Auto-Built OpenAlex Graph
+- **`qwen2.5:7b` 3× Self-Consistency (Method+RelatedWork, 25 PDFs):** Lifted 5-paper Entity Precision `0.300 → 0.385` (`0.371` on 15-paper gold), while strict $\ge 2/3$ voting lowered recall (`0.200` / `0.173`, Entity F1 `0.263` / `0.236`, Typed Rel F1 `0.000–0.036`).
+- **300-Paper Purely Auto-Built OpenAlex Graph (`|V|=445`, `|E|=2,258`: `1,160` real citations + `1,098` concept links, `120` cross-domain Qs, $B=8$):** `evograph_bridge_aware` hits **Recall@8 `0.8187` / All-Path Hit `65.0%`**, significantly beating `hipporag_ppr` (`0.6806` / `26.7%`, **`+13.82 pp`**, `p_holm=0.0006*`), `bm25_dense_rrf` (`0.6208` / `3.3%`, **`+19.79 pp`**, `p_holm=0.0006*`), `lightrag_dual` (`0.5299` / `10.8%`, **`+28.89 pp`**, `p_holm=0.0006*`), and `vector_only` (`0.4688` / `2.5%`).
+
+### 9E. Tier 4 — 500+ Paper-Disjoint RLVR: Base vs. QLoRA SFT vs. TRL DPO vs. TRL GRPO (`n=48` Unseen Papers)
+- `base_0.5b`: Indep NLI `0.2447`, CiteValid `0.2365`, RepRate `0.0287`, Clean EOS `0.0%`, `qwen2.5:7b` Judge `85.4%`.
+- `qlora_sft` (`80` steps, `2,458 MB` VRAM): Indep NLI **`0.7809`** (`+53.6 pp`, `p_holm=0.0048*`), CiteValid `0.9906`, RepRate `0.0136`, Clean EOS `97.9%`, Judge **`100.0%`**.
+- `qlora_plus_dpo` (`60` steps TRL DPO, `1,289 MB` VRAM): Off-policy collapse (`loss → 0.0116`) dropped Indep NLI to `0.2359` (`p_holm=0.0048*`), RepRate `0.0965`, Clean EOS `29.2%`, Judge `91.7%`.
+- **`qlora_plus_grpo`** (`60` steps TRL GRPO, `G=4`, `max_len=160`, `1,655 MB` VRAM, `clipped_ratio=0.00`): Significantly beat DPO on 5/6 independent metrics (`p_holm=0.0048*`), cut repetition `-61%` vs. SFT (`0.0053`), hit **`100.0%` Clean EOS & `100.0%` Judge**, and directionally raised Indep NLI to **`0.8269`** (`+4.60 pp` vs. SFT, `p_raw=0.088`).
+
+### 9F. Tier 5A — Serving Bottleneck Closure (Decoupled CPU BGE Sidecar + Docker vLLM + Keep-Alive LRU Pool)
+- **Matched `15u × 60s` Cold (`894` reqs, `0` fails, `15.09 req/s`) & Warm (`854` reqs, `1` fail = `0.12%`, `14.35 req/s`):**
+  - Aggregated p95 collapsed **`34.5–41.8×`** (`38,000–46,000 ms` Ollama → **`1,100 ms`** fixed, smashing `< 3 s` SLA!).
+  - Split Warm operating points: `/api/v1/query [cache_hit]` p50 **`350 ms`** / p95 **`1,200 ms`** (`401` reqs, `0` fails); `/api/v1/query [compare_miss]` p50 **`530 ms`** / p95 **`1,500 ms`**; Cold `/api/v1/query [cache_miss]` p50 **`1,300 ms`** / p95 **`1,768 ms`** (`0` fails); `/api/v1/graph` p50 **`190–200 ms`** / p95 **`400–460 ms`** (`0` fails); `/api/v1/query [blocked_rail]` p50 **`23–30 ms`** (`0` fails).
