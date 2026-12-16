@@ -1,0 +1,128 @@
+[
+  {
+    "claim_id": "claim-mi_05_ioi_circuit_2022-c8df827b",
+    "entity_id": "ioi_circuit",
+    "paper_id": "mi_05_ioi_circuit_2022",
+    "statement": "1 Knock Out When Mary and John xnew Path Patching David and John Mary and Bob xorig IO S1 Layer 0 1 10 11 When Mary and John went S2 END GPT2-small Prediction John 2.3% Mary 68.",
+    "dataset": "Benchmark",
+    "metric": "Empirical Result",
+    "value": "2.3%"
+  },
+  {
+    "claim_id": "claim-mi_05_ioi_circuit_2022-5621bf35",
+    "entity_id": "ioi_circuit",
+    "paper_id": "mi_05_ioi_circuit_2022",
+    "statement": "We discover a circuit of 26 attention heads\u20131.1% of the total number of (head, token position) pairs\u2013that completes the bulk of this task.",
+    "dataset": "Benchmark",
+    "metric": "Empirical Result",
+    "value": "1.1%"
+  },
+  {
+    "claim_id": "claim-cai_03_irm_2019-e131d921",
+    "entity_id": "irm",
+    "paper_id": "cai_03_irm_2019",
+    "statement": "For instance, the pictures of cows taken in the first environment may be located in green pastures 80% of the time.",
+    "dataset": "Benchmark",
+    "metric": "Empirical Result",
+    "value": "80%"
+  },
+  {
+    "claim_id": "claim-cai_03_irm_2019-3509ba87",
+    "entity_id": "irm",
+    "paper_id": "cai_03_irm_2019",
+    "statement": "In the second environment, this proportion could be slightly di\ufb00erent, say 90% of the time (since pictures were taken in a di\ufb00erent country).",
+    "dataset": "Benchmark",
+    "metric": "Empirical Result",
+    "value": "90%"
+  },
+  {
+    "claim_id": "claim-cai_05_causal_abstraction_2021-06d580a0",
+    "entity_id": "causal_abstraction",
+    "paper_id": "cai_05_causal_abstraction_2021",
+    "statement": "Our BERT-based model has the structure of a standard NLI classifier, and yet it is able to perform well on MQNLI (88%), a result Geiger et al.",
+    "dataset": "Benchmark",
+    "metric": "Empirical Result",
+    "value": "88%"
+  },
+  {
+    "claim_id": "claim-cai_05_causal_abstraction_2021-8eeb4072",
+    "entity_id": "causal_abstraction",
+    "paper_id": "cai_05_causal_abstraction_2021",
+    "statement": "By contrast, our LSTM-based model is much less successful (46%).",
+    "dataset": "Benchmark",
+    "metric": "Empirical Result",
+    "value": "46%"
+  },
+  {
+    "claim_id": "claim-cai_07_das_2023-edcbfb51",
+    "entity_id": "das",
+    "paper_id": "cai_07_das_2023",
+    "statement": "Using DAS, we find a distributed alignment with 100% IIA.",
+    "dataset": "Benchmark",
+    "metric": "Empirical Result",
+    "value": "100%"
+  },
+  {
+    "claim_id": "claim-cai_07_das_2023-732f5120",
+    "entity_id": "das",
+    "paper_id": "cai_07_das_2023",
+    "statement": "With DAS, we find a perfect alignment (100% IIA) to a causal model with a binary variable for the entailment relation between the words wp and wh (e.",
+    "dataset": "Benchmark",
+    "metric": "Empirical Result",
+    "value": "100%"
+  },
+  {
+    "claim_id": "claim-gml_02_graphsage_2017-b50789fa",
+    "entity_id": "graphsage",
+    "paper_id": "gml_02_graphsage_2017",
+    "statement": "We also show that the new aggregator architectures we propose provide significant gains (7.4% on average) compared to an aggregator inspired by graph convolutional networks [17].",
+    "dataset": "Benchmark",
+    "metric": "Empirical Result",
+    "value": "7.4%"
+  },
+  {
+    "claim_id": "claim-gml_05_gnn_explainer_2019-1199edba",
+    "entity_id": "gnn_explainer",
+    "paper_id": "gml_05_gnn_explainer_2019",
+    "statement": "Experiments on synthetic and real-world graphs show that our approach can identify important graph structures as well as node features, and outperforms alternative baseline approaches by up to 43.0% in explanation accuracy.",
+    "dataset": "Benchmark",
+    "metric": "Accuracy",
+    "value": "43.0%"
+  },
+  {
+    "claim_id": "claim-gml_05_gnn_explainer_2019-ba01839b",
+    "entity_id": "gnn_explainer",
+    "paper_id": "gml_05_gnn_explainer_2019",
+    "statement": "ich play a role in determining node labels, we show that GNNEXPLAINER accurately identifies the subgraphs/motifs as well as node features that determine node labels outperforming alternative baseline approaches by up to 43.0% in explanation accuracy.",
+    "dataset": "Benchmark",
+    "metric": "Accuracy",
+    "value": "43.0%"
+  },
+  {
+    "claim_id": "claim-gml_06_pg_explainer_2020-e1afc4bd",
+    "entity_id": "pg_explainer",
+    "paper_id": "gml_06_pg_explainer_2020",
+    "statement": "Experiments on both synthetic and real-life datasets show highly competitive performance with up to 24.7% relative improvement in AUC on explaining graph classification over the leading baseline.",
+    "dataset": "Benchmark",
+    "metric": "Auc",
+    "value": "24.7%"
+  },
+  {
+    "claim_id": "claim-gml_06_pg_explainer_2020-c35bcd81",
+    "entity_id": "pg_explainer",
+    "paper_id": "gml_06_pg_explainer_2020",
+    "statement": "Experimental results on both synthetic and real-life datasets demonstrate that PGExplainer can achieve consistent and accurate explanations, bringing up to 24.7% improvement in AUC over the SOTA method on explaining graph classification with significant speed-up.",
+    "dataset": "Benchmark",
+    "metric": "Auc",
+    "value": "24.7%"
+  },
+  {
+    "claim_id": "claim-gml_09_dir_2022-f4bc3df0",
+    "entity_id": "dir_gnn",
+    "paper_id": "gml_09_dir_2022",
+    "statement": "90% Tree Ladder Wheel 5% 5% Bases of House Motif Frequency \u2026 Figure 1: Base Distribution of House Motif.",
+    "dataset": "Benchmark",
+    "metric": "Empirical Result",
+    "value": "90%"
+  }
+]

@@ -1,0 +1,249 @@
+{
+  "gpu_roofline_peak_bw_gbs": 192.0,
+  "shape": [
+    8192,
+    2048
+  ],
+  "dtype": "bfloat16",
+  "benchmark_method": "triton.testing.do_bench (warmup=25, rep=100, median, 5 interleaved repeats)",
+  "clocks_before": {
+    "gpu_name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+    "sm_clock_mhz": 210.0,
+    "sm_max_clock_mhz": 3105.0,
+    "mem_clock_mhz": 405.0,
+    "temp_c": 49.0,
+    "power_w": 2.04
+  },
+  "clocks_after": {
+    "gpu_name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+    "sm_clock_mhz": 2370.0,
+    "sm_max_clock_mhz": 3105.0,
+    "mem_clock_mhz": 8001.0,
+    "temp_c": 53.0,
+    "power_w": 18.88
+  },
+  "swiglu": {
+    "parity_pass": true,
+    "forward": [
+      {
+        "backend": "pytorch_eager_bf16",
+        "mean_ms": 0.9929,
+        "std_ms": 0.0014,
+        "repeat_ms": [
+          0.9953,
+          0.9923,
+          0.9923,
+          0.9922,
+          0.9923
+        ],
+        "speedup_vs_eager": 1.0,
+        "tokens_per_sec": 8250772.0,
+        "achieved_bw_gbs": 101.39,
+        "pct_rtx4050_peak_bw": 52.8
+      },
+      {
+        "backend": "torch_compile_inductor",
+        "mean_ms": 0.6076,
+        "std_ms": 0.0009,
+        "repeat_ms": [
+          0.6083,
+          0.6082,
+          0.6062,
+          0.6083,
+          0.6072
+        ],
+        "speedup_vs_eager": 1.634,
+        "tokens_per_sec": 13481915.3,
+        "achieved_bw_gbs": 165.67,
+        "pct_rtx4050_peak_bw": 86.3
+      },
+      {
+        "backend": "custom_triton_bf16",
+        "mean_ms": 0.596,
+        "std_ms": 0.0007,
+        "repeat_ms": [
+          0.596,
+          0.596,
+          0.597,
+          0.596,
+          0.5949
+        ],
+        "speedup_vs_eager": 1.666,
+        "tokens_per_sec": 13745704.3,
+        "achieved_bw_gbs": 168.91,
+        "pct_rtx4050_peak_bw": 88.0
+      }
+    ],
+    "forward_backward": [
+      {
+        "backend": "pytorch_eager_bf16",
+        "mean_ms": 2.7356,
+        "std_ms": 0.0012,
+        "repeat_ms": [
+          2.7366,
+          2.7346,
+          2.7341,
+          2.7361,
+          2.7366
+        ],
+        "speedup_vs_eager": 1.0,
+        "tokens_per_sec": 2994579.3,
+        "achieved_bw_gbs": 98.13,
+        "pct_rtx4050_peak_bw": 51.1
+      },
+      {
+        "backend": "torch_compile_inductor",
+        "mean_ms": 1.5761,
+        "std_ms": 0.0013,
+        "repeat_ms": [
+          1.577,
+          1.5739,
+          1.577,
+          1.5759,
+          1.577
+        ],
+        "speedup_vs_eager": 1.736,
+        "tokens_per_sec": 5197505.3,
+        "achieved_bw_gbs": 170.31,
+        "pct_rtx4050_peak_bw": 88.7
+      },
+      {
+        "backend": "custom_triton_bf16",
+        "mean_ms": 1.577,
+        "std_ms": 0.001,
+        "repeat_ms": [
+          1.578,
+          1.5759,
+          1.5759,
+          1.577,
+          1.578
+        ],
+        "speedup_vs_eager": 1.735,
+        "tokens_per_sec": 5194805.3,
+        "achieved_bw_gbs": 170.22,
+        "pct_rtx4050_peak_bw": 88.7
+      }
+    ],
+    "inductor_codegen_inspection": {
+      "captured": true,
+      "kernel_signature_lines": [
+        "V1216 18:39:06.994000 17848 site-packages\\torch\\_inductor\\codecache.py:1093] [0/0] [__output_code] triton_poi_fused_mul_silu_0 = async_compile.triton('triton_poi_fused_mul_silu_0', '''",
+        "V1216 18:39:06.994000 17848 site-packages\\torch\\_inductor\\codecache.py:1093] [0/0] [__output_code]     triton_meta={'signature': {'in_ptr0': '*bf16', 'in_ptr1': '*bf16', 'out_ptr0': '*bf16', 'xnumel': 'i32', 'XBLOCK': 'constexpr'}, 'device': DeviceProperties(type='cuda', index=0, multi_processor_count=20, cc=89, major=8, regs_per_multiprocessor=65536, max_threads_per_multi_processor=1536, warp_size=32), 'constants': {}, 'configs': [{(0,): [['tt.divisibility', 16]], (1,): [['tt.divisibility', 16]], (2,): [['tt.divisibility', 16]], (3,): [['tt.divisibility', 16]]}]},",
+        "V1216 18:39:06.994000 17848 site-packages\\torch\\_inductor\\codecache.py:1093] [0/0] [__output_code]     inductor_meta={'grid_type': 'Grid1D', 'autotune_hints': set(), 'kernel_name': 'triton_poi_fused_mul_silu_0', 'mutated_arg_names': [], 'optimize_mem': True, 'no_x_dim': False, 'num_load': 2, 'num_reduction': 0, 'backend_hash': '19838AED018D8011B66C11B0225D309931656BCD5997815B2E573DBF03530A55', 'are_deterministic_algorithms_enabled': False, 'assert_indirect_indexing': True, 'autotune_local_cache': True, 'autotune_pointwise': True, 'autotune_remote_cache': None, 'force_disable_caches': False, 'dynamic_scale_rblock': True, 'max_autotune': False, 'max_autotune_pointwise': False, 'min_split_scan_rblock': 256, 'spill_threshold': 16, 'store_cubin': False},",
+        "V1216 18:39:06.994000 17848 site-packages\\torch\\_inductor\\codecache.py:1093] [0/0] [__output_code] def triton_poi_fused_mul_silu_0(in_ptr0, in_ptr1, out_ptr0, xnumel, XBLOCK : tl.constexpr):",
+        "V1216 18:39:06.994000 17848 site-packages\\torch\\_inductor\\codecache.py:1093] [0/0] [__output_code]     xoffset = tl.program_id(0) * XBLOCK",
+        "V1216 18:39:06.994000 17848 site-packages\\torch\\_inductor\\codecache.py:1093] [0/0] [__output_code]     xindex = xoffset + tl.arange(0, XBLOCK)[:]",
+        "V1216 18:39:06.994000 17848 site-packages\\torch\\_inductor\\codecache.py:1093] [0/0] [__output_code]     xmask = tl.full([XBLOCK], True, tl.int1)",
+        "V1216 18:39:06.994000 17848 site-packages\\torch\\_inductor\\codecache.py:1093] [0/0] [__output_code]     tmp0 = tl.load(in_ptr0 + (x0), None).to(tl.float32)",
+        "V1216 18:39:06.994000 17848 site-packages\\torch\\_inductor\\codecache.py:1093] [0/0] [__output_code]     tmp5 = tl.load(in_ptr1 + (x0), None).to(tl.float32)",
+        "V1216 18:39:06.994000 17848 site-packages\\torch\\_inductor\\codecache.py:1093] [0/0] [__output_code]     tmp2 = tl.sigmoid(tmp1)",
+        "V1216 18:39:06.994000 17848 site-packages\\torch\\_inductor\\codecache.py:1093] [0/0] [__output_code]     tl.store(out_ptr0 + (x0), tmp6, None)",
+        "V1216 18:39:06.994000 17848 site-packages\\torch\\_inductor\\codecache.py:1093] [0/0] [__output_code]         triton_poi_fused_mul_silu_0.run(arg0_1, arg1_1, buf0, 16777216, stream=stream0)"
+      ],
+      "analysis": "Inductor generates a pointwise `triton_poi_fused_mul_silu` kernel with 1D XBLOCK tiling; under `triton.testing.do_bench` with L2 cache flushing and interleaved clocks, both Inductor and custom `@triton.jit` are purely memory-bandwidth-bound near RTX 4050 GDDR6 peak (192 GB/s)."
+    }
+  },
+  "fused_rmsnorm_residual": {
+    "parity_pass": true,
+    "forward": [
+      {
+        "backend": "pytorch_eager_bf16",
+        "mean_ms": 4.056,
+        "std_ms": 0.0013,
+        "repeat_ms": [
+          4.055,
+          4.0581,
+          4.0561,
+          4.0556,
+          4.055
+        ],
+        "speedup_vs_eager": 1.0,
+        "tokens_per_sec": 2019743.0,
+        "achieved_bw_gbs": 33.09,
+        "pct_rtx4050_peak_bw": 17.2
+      },
+      {
+        "backend": "torch_compile_inductor",
+        "mean_ms": 0.7888,
+        "std_ms": 0.001,
+        "repeat_ms": [
+          0.7876,
+          0.7885,
+          0.7895,
+          0.7885,
+          0.79
+        ],
+        "speedup_vs_eager": 5.142,
+        "tokens_per_sec": 10385311.4,
+        "achieved_bw_gbs": 170.15,
+        "pct_rtx4050_peak_bw": 88.6
+      },
+      {
+        "backend": "custom_triton_bf16",
+        "mean_ms": 0.7846,
+        "std_ms": 0.0009,
+        "repeat_ms": [
+          0.7854,
+          0.7854,
+          0.7834,
+          0.7844,
+          0.7844
+        ],
+        "speedup_vs_eager": 5.17,
+        "tokens_per_sec": 10441137.9,
+        "achieved_bw_gbs": 171.07,
+        "pct_rtx4050_peak_bw": 89.1
+      }
+    ],
+    "forward_backward": [
+      {
+        "backend": "pytorch_eager_bf16",
+        "mean_ms": 13.8759,
+        "std_ms": 0.0057,
+        "repeat_ms": [
+          13.8829,
+          13.8696,
+          13.8711,
+          13.8798,
+          13.8762
+        ],
+        "speedup_vs_eager": 1.0,
+        "tokens_per_sec": 590374.9,
+        "achieved_bw_gbs": 21.76,
+        "pct_rtx4050_peak_bw": 11.3
+      },
+      {
+        "backend": "torch_compile_inductor",
+        "mean_ms": 2.2198,
+        "std_ms": 0.0009,
+        "repeat_ms": [
+          2.219,
+          2.2211,
+          2.219,
+          2.22,
+          2.22
+        ],
+        "speedup_vs_eager": 6.251,
+        "tokens_per_sec": 3690377.4,
+        "achieved_bw_gbs": 136.04,
+        "pct_rtx4050_peak_bw": 70.9
+      },
+      {
+        "backend": "custom_triton_bf16",
+        "mean_ms": 1.9208,
+        "std_ms": 0.0013,
+        "repeat_ms": [
+          1.92,
+          1.919,
+          1.922,
+          1.921,
+          1.922
+        ],
+        "speedup_vs_eager": 7.224,
+        "tokens_per_sec": 4264847.1,
+        "achieved_bw_gbs": 157.22,
+        "pct_rtx4050_peak_bw": 81.9
+      }
+    ]
+  }
+}

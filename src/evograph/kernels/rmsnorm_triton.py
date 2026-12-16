@@ -62,30 +62,45 @@ if TRITON_AVAILABLE:
         w_ptr,
         rstd_ptr,
         dx_ptr,
-        dw_partial_ptr,
+        dw_group_ptr,
         stride_row,
+        n_rows,
         n_cols,
+        N_GROUPS: tl.constexpr,  # noqa: N803
         BLOCK_SIZE: tl.constexpr,  # noqa: N803
     ):
-        row_idx = tl.program_id(0)
+        """Persistent grid-strided two-stage backward kernel.
+
+        Each of `N_GROUPS` programs strides across rows (`gid, gid + N_GROUPS, ...`),
+        computing `dx` per row while accumulating `dw` entirely in FP32 SRAM registers.
+        Writes only `[N_GROUPS, n_cols]` partial sums to HBM (128x less HBM traffic than
+        materializing per-row `[n_rows, n_cols]` partials).
+        """
+        gid = tl.program_id(0)
         offs = tl.arange(0, BLOCK_SIZE)
         mask = offs < n_cols
-        row_off = row_idx * stride_row + offs
 
-        dy = tl.load(dy_ptr + row_off, mask=mask, other=0.0).to(tl.float32)
-        dh_up = tl.load(dh_out_ptr + row_off, mask=mask, other=0.0).to(tl.float32)
-        h = tl.load(h_ptr + row_off, mask=mask, other=0.0).to(tl.float32)
         w = tl.load(w_ptr + offs, mask=mask, other=0.0).to(tl.float32)
-        rstd = tl.load(rstd_ptr + row_idx).to(tl.float32)
+        dw_acc = tl.zeros((BLOCK_SIZE,), dtype=tl.float32)
 
-        h_hat = h * rstd
-        wdy = dy * w
-        c1 = tl.sum(wdy * h_hat, axis=0) / n_cols
-        dh = (wdy - h_hat * c1) * rstd + dh_up
-        tl.store(dx_ptr + row_off, dh, mask=mask)
+        row_idx = gid
+        while row_idx < n_rows:
+            row_off = row_idx * stride_row + offs
+            dy = tl.load(dy_ptr + row_off, mask=mask, other=0.0).to(tl.float32)
+            dh_up = tl.load(dh_out_ptr + row_off, mask=mask, other=0.0).to(tl.float32)
+            h = tl.load(h_ptr + row_off, mask=mask, other=0.0).to(tl.float32)
+            rstd = tl.load(rstd_ptr + row_idx).to(tl.float32)
 
-        dw_row = dy * h_hat
-        tl.store(dw_partial_ptr + row_off, dw_row, mask=mask)
+            h_hat = h * rstd
+            wdy = dy * w
+            c1 = tl.sum(wdy * h_hat, axis=0) / n_cols
+            dh = (wdy - h_hat * c1) * rstd + dh_up
+            tl.store(dx_ptr + row_off, dh, mask=mask)
+
+            dw_acc += dy * h_hat
+            row_idx += N_GROUPS
+
+        tl.store(dw_group_ptr + gid * n_cols + offs, dw_acc, mask=mask)
 
 
 def rmsnorm_residual_eager(
@@ -171,25 +186,28 @@ def fused_rmsnorm_residual_triton(
                 else torch.zeros_like(dy_2d)
             )
             dx_2d = torch.empty_like(h_2d)
-            dw_partial = torch.empty((n_rows, n_cols), device=h_2d.device, dtype=torch.float32)
+            n_groups = min(64, n_rows)
+            dw_groups = torch.empty((n_groups, n_cols), device=h_2d.device, dtype=torch.float32)
 
-            _fused_rmsnorm_residual_bwd_kernel[(n_rows,)](
+            _fused_rmsnorm_residual_bwd_kernel[(n_groups,)](
                 dy_2d,
                 dh_2d,
                 h_2d,
                 w_1d,
                 rstd,
                 dx_2d,
-                dw_partial,
+                dw_groups,
                 h_2d.stride(0),
+                n_rows,
                 n_cols,
+                N_GROUPS=n_groups,
                 BLOCK_SIZE=ctx.block_size,
                 num_warps=ctx.num_warps,
             )
             dx = dx_2d.view(ctx.orig_shape)
-            dw = dw_partial.sum(dim=0).to(ctx.w_dtype)
-            # Since h = x + residual, dL/dx == dL/dresidual == dh
-            return dx, dx.clone(), dw, None
+            dw = dw_groups.sum(dim=0).to(ctx.w_dtype)
+            # Since h = x + residual, dL/dx == dL/dresidual == dh (no extra clone needed)
+            return dx, dx, dw, None
 
     out_y, out_h = _FusedRMSNormResidualFn.apply(x, residual, weight, eps)
     return out_y, out_h

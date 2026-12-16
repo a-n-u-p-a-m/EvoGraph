@@ -1,0 +1,180 @@
+{
+  "mole_5seed_param_matched": {
+    "num_trajectories": 113,
+    "seeds": [
+      7,
+      19,
+      42,
+      101,
+      2026
+    ],
+    "variants": [
+      {
+        "variant": "dense_lora_r16",
+        "trainable_params": 12288,
+        "seeds": [
+          7,
+          19,
+          42,
+          101,
+          2026
+        ],
+        "val_mse": {
+          "mean": 0.000655,
+          "std": 7.2e-05,
+          "ci95_low": 0.000567,
+          "ci95_high": 0.000744
+        },
+        "val_cosine_sim": {
+          "mean": 0.869219,
+          "std": 0.014899,
+          "ci95_low": 0.850723,
+          "ci95_high": 0.887715
+        },
+        "train_time_ms": {
+          "mean": 112.74192,
+          "std": 61.437069,
+          "ci95_low": 36.469953,
+          "ci95_high": 189.013887
+        }
+      },
+      {
+        "variant": "dense_lora_r66_param_matched",
+        "trainable_params": 50688,
+        "seeds": [
+          7,
+          19,
+          42,
+          101,
+          2026
+        ],
+        "val_mse": {
+          "mean": 0.000565,
+          "std": 6.1e-05,
+          "ci95_low": 0.000489,
+          "ci95_high": 0.000641
+        },
+        "val_cosine_sim": {
+          "mean": 0.887191,
+          "std": 0.012685,
+          "ci95_low": 0.871443,
+          "ci95_high": 0.902938
+        },
+        "train_time_ms": {
+          "mean": 84.51336,
+          "std": 15.67468,
+          "ci95_low": 65.053794,
+          "ci95_high": 103.972926
+        }
+      },
+      {
+        "variant": "mole_4expert_frozen_uniform",
+        "trainable_params": 49152,
+        "seeds": [
+          7,
+          19,
+          42,
+          101,
+          2026
+        ],
+        "val_mse": {
+          "mean": 0.000568,
+          "std": 6.6e-05,
+          "ci95_low": 0.000487,
+          "ci95_high": 0.000649
+        },
+        "val_cosine_sim": {
+          "mean": 0.886673,
+          "std": 0.013462,
+          "ci95_low": 0.869961,
+          "ci95_high": 0.903386
+        },
+        "train_time_ms": {
+          "mean": 169.00576,
+          "std": 32.089451,
+          "ci95_low": 129.167831,
+          "ci95_high": 208.843689
+        }
+      },
+      {
+        "variant": "mole_4expert_learned_top2",
+        "trainable_params": 50688,
+        "seeds": [
+          7,
+          19,
+          42,
+          101,
+          2026
+        ],
+        "val_mse": {
+          "mean": 0.000682,
+          "std": 6.5e-05,
+          "ci95_low": 0.000601,
+          "ci95_high": 0.000762
+        },
+        "val_cosine_sim": {
+          "mean": 0.863477,
+          "std": 0.013925,
+          "ci95_low": 0.846189,
+          "ci95_high": 0.880764
+        },
+        "train_time_ms": {
+          "mean": 1061.15466,
+          "std": 113.504661,
+          "ci95_low": 920.242602,
+          "ci95_high": 1202.066718
+        }
+      }
+    ]
+  },
+  "swiglu_compile_vs_triton": {
+    "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+    "shape": [
+      8192,
+      2048
+    ],
+    "dtype": "bfloat16",
+    "torch_compile_active": true,
+    "torch_compile_error": null,
+    "forward": [
+      {
+        "backend": "pytorch_eager_bf16",
+        "tokens_per_sec": 6166213.8,
+        "ms_per_iter": 1.3285,
+        "peak_extra_hbm_mb": 96.0
+      },
+      {
+        "backend": "torch_compile_inductor",
+        "tokens_per_sec": 10325199.0,
+        "ms_per_iter": 0.7934,
+        "peak_extra_hbm_mb": 64.0
+      },
+      {
+        "backend": "custom_triton_bf16",
+        "tokens_per_sec": 14135775.6,
+        "ms_per_iter": 0.5795,
+        "peak_extra_hbm_mb": 64.0
+      }
+    ],
+    "forward_backward": [
+      {
+        "backend": "pytorch_eager_bf16",
+        "tokens_per_sec": 2225094.1,
+        "ms_per_iter": 3.6816,
+        "peak_extra_hbm_mb": 128.0
+      },
+      {
+        "backend": "torch_compile_inductor",
+        "tokens_per_sec": 5219057.7,
+        "ms_per_iter": 1.5696,
+        "peak_extra_hbm_mb": 96.0
+      },
+      {
+        "backend": "custom_triton_bf16",
+        "tokens_per_sec": 5211408.1,
+        "ms_per_iter": 1.5719,
+        "peak_extra_hbm_mb": 96.0
+      }
+    ]
+  }
+}

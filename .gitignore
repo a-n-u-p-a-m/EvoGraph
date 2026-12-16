@@ -41,7 +41,13 @@ Thumbs.db
 .env.*.local
 
 # Local Data, Models, Checkpoints & Artifacts
-data/
+# Keep data/experiments/ tracked so every cited benchmark JSON is auditable in Git;
+# keep downloaded raw PDFs (data/papers/) and intermediate Locust CSV dumps ignored.
+data/*
+!data/experiments/
+data/experiments/locust/
+data/experiments/real_fsdp2_dcp/
+data/experiments/dcp_recovery_run/
 mlruns/
 mlartifacts/
 checkpoints/

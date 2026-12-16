@@ -594,7 +594,7 @@ def main() -> None:
         "qlora_plus_dpo": eval_dpo,
         "qlora_plus_grpo": eval_grpo,
     }
-    print("\n--- Independent LLM-as-a-Judge Correctness (Ollama evograph-qwen2.5:3b) ---", flush=True)
+    print("\n--- Independent LLM-as-a-Judge Correctness (Ollama qwen2.5:7b) ---", flush=True)
     with httpx.Client(trust_env=False) as http_client:
         try:
             ok = http_client.get("http://127.0.0.1:11434/api/tags", timeout=3.0).status_code == 200

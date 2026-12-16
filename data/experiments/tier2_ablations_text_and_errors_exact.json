@@ -1,0 +1,626 @@
+{
+  "dev_test_split": {
+    "dev_n": 50,
+    "test_n": 100
+  },
+  "dev_hyperparameter_sweep": [
+    {
+      "ppr_alpha": 0.15,
+      "bridge_boost_weight": 1.0,
+      "rrf_k": 15,
+      "dev_recall": 0.8843,
+      "dev_3to5hop": 0.8146,
+      "dev_rel_cov": 0.8817,
+      "dev_objective": 2.1398
+    },
+    {
+      "ppr_alpha": 0.15,
+      "bridge_boost_weight": 1.0,
+      "rrf_k": 30,
+      "dev_recall": 0.9017,
+      "dev_3to5hop": 0.8229,
+      "dev_rel_cov": 0.9183,
+      "dev_objective": 2.1837
+    },
+    {
+      "ppr_alpha": 0.15,
+      "bridge_boost_weight": 1.0,
+      "rrf_k": 60,
+      "dev_recall": 0.8713,
+      "dev_3to5hop": 0.7736,
+      "dev_rel_cov": 0.9417,
+      "dev_objective": 2.1158
+    },
+    {
+      "ppr_alpha": 0.15,
+      "bridge_boost_weight": 1.5,
+      "rrf_k": 15,
+      "dev_recall": 0.8853,
+      "dev_3to5hop": 0.8167,
+      "dev_rel_cov": 0.8933,
+      "dev_objective": 2.1487
+    },
+    {
+      "ppr_alpha": 0.15,
+      "bridge_boost_weight": 1.5,
+      "rrf_k": 30,
+      "dev_recall": 0.9067,
+      "dev_3to5hop": 0.8333,
+      "dev_rel_cov": 0.925,
+      "dev_objective": 2.2025
+    },
+    {
+      "ppr_alpha": 0.15,
+      "bridge_boost_weight": 1.5,
+      "rrf_k": 60,
+      "dev_recall": 0.8787,
+      "dev_3to5hop": 0.7889,
+      "dev_rel_cov": 0.9467,
+      "dev_objective": 2.1409
+    },
+    {
+      "ppr_alpha": 0.15,
+      "bridge_boost_weight": 2.0,
+      "rrf_k": 15,
+      "dev_recall": 0.8853,
+      "dev_3to5hop": 0.8167,
+      "dev_rel_cov": 0.8933,
+      "dev_objective": 2.1487
+    },
+    {
+      "ppr_alpha": 0.15,
+      "bridge_boost_weight": 2.0,
+      "rrf_k": 30,
+      "dev_recall": 0.9117,
+      "dev_3to5hop": 0.8438,
+      "dev_rel_cov": 0.9083,
+      "dev_objective": 2.2096
+    },
+    {
+      "ppr_alpha": 0.15,
+      "bridge_boost_weight": 2.0,
+      "rrf_k": 60,
+      "dev_recall": 0.8773,
+      "dev_3to5hop": 0.7722,
+      "dev_rel_cov": 0.935,
+      "dev_objective": 2.1171
+    },
+    {
+      "ppr_alpha": 0.2,
+      "bridge_boost_weight": 1.0,
+      "rrf_k": 15,
+      "dev_recall": 0.877,
+      "dev_3to5hop": 0.7993,
+      "dev_rel_cov": 0.87,
+      "dev_objective": 2.1113
+    },
+    {
+      "ppr_alpha": 0.2,
+      "bridge_boost_weight": 1.0,
+      "rrf_k": 30,
+      "dev_recall": 0.9,
+      "dev_3to5hop": 0.8333,
+      "dev_rel_cov": 0.89,
+      "dev_objective": 2.1783
+    },
+    {
+      "ppr_alpha": 0.2,
+      "bridge_boost_weight": 1.0,
+      "rrf_k": 60,
+      "dev_recall": 0.886,
+      "dev_3to5hop": 0.8042,
+      "dev_rel_cov": 0.9183,
+      "dev_objective": 2.1493
+    },
+    {
+      "ppr_alpha": 0.2,
+      "bridge_boost_weight": 1.5,
+      "rrf_k": 15,
+      "dev_recall": 0.877,
+      "dev_3to5hop": 0.7993,
+      "dev_rel_cov": 0.88,
+      "dev_objective": 2.1163
+    },
+    {
+      "ppr_alpha": 0.2,
+      "bridge_boost_weight": 1.5,
+      "rrf_k": 30,
+      "dev_recall": 0.9027,
+      "dev_3to5hop": 0.825,
+      "dev_rel_cov": 0.9033,
+      "dev_objective": 2.1793
+    },
+    {
+      "ppr_alpha": 0.2,
+      "bridge_boost_weight": 1.5,
+      "rrf_k": 60,
+      "dev_recall": 0.8787,
+      "dev_3to5hop": 0.7889,
+      "dev_rel_cov": 0.9117,
+      "dev_objective": 2.1234
+    },
+    {
+      "ppr_alpha": 0.2,
+      "bridge_boost_weight": 2.0,
+      "rrf_k": 15,
+      "dev_recall": 0.882,
+      "dev_3to5hop": 0.8097,
+      "dev_rel_cov": 0.8933,
+      "dev_objective": 2.1384
+    },
+    {
+      "ppr_alpha": 0.2,
+      "bridge_boost_weight": 2.0,
+      "rrf_k": 30,
+      "dev_recall": 0.9077,
+      "dev_3to5hop": 0.8354,
+      "dev_rel_cov": 0.9033,
+      "dev_objective": 2.1947
+    },
+    {
+      "ppr_alpha": 0.2,
+      "bridge_boost_weight": 2.0,
+      "rrf_k": 60,
+      "dev_recall": 0.8853,
+      "dev_3to5hop": 0.7889,
+      "dev_rel_cov": 0.9117,
+      "dev_objective": 2.1301
+    },
+    {
+      "ppr_alpha": 0.3,
+      "bridge_boost_weight": 1.0,
+      "rrf_k": 15,
+      "dev_recall": 0.8687,
+      "dev_3to5hop": 0.7819,
+      "dev_rel_cov": 0.8633,
+      "dev_objective": 2.0823
+    },
+    {
+      "ppr_alpha": 0.3,
+      "bridge_boost_weight": 1.0,
+      "rrf_k": 30,
+      "dev_recall": 0.8827,
+      "dev_3to5hop": 0.8111,
+      "dev_rel_cov": 0.87,
+      "dev_objective": 2.1288
+    },
+    {
+      "ppr_alpha": 0.3,
+      "bridge_boost_weight": 1.0,
+      "rrf_k": 60,
+      "dev_recall": 0.882,
+      "dev_3to5hop": 0.7819,
+      "dev_rel_cov": 0.8933,
+      "dev_objective": 2.1106
+    },
+    {
+      "ppr_alpha": 0.3,
+      "bridge_boost_weight": 1.5,
+      "rrf_k": 15,
+      "dev_recall": 0.8687,
+      "dev_3to5hop": 0.7819,
+      "dev_rel_cov": 0.8633,
+      "dev_objective": 2.0823
+    },
+    {
+      "ppr_alpha": 0.3,
+      "bridge_boost_weight": 1.5,
+      "rrf_k": 30,
+      "dev_recall": 0.8827,
+      "dev_3to5hop": 0.8111,
+      "dev_rel_cov": 0.87,
+      "dev_objective": 2.1288
+    },
+    {
+      "ppr_alpha": 0.3,
+      "bridge_boost_weight": 1.5,
+      "rrf_k": 60,
+      "dev_recall": 0.882,
+      "dev_3to5hop": 0.7819,
+      "dev_rel_cov": 0.8933,
+      "dev_objective": 2.1106
+    },
+    {
+      "ppr_alpha": 0.3,
+      "bridge_boost_weight": 2.0,
+      "rrf_k": 15,
+      "dev_recall": 0.8687,
+      "dev_3to5hop": 0.7819,
+      "dev_rel_cov": 0.8583,
+      "dev_objective": 2.0798
+    },
+    {
+      "ppr_alpha": 0.3,
+      "bridge_boost_weight": 2.0,
+      "rrf_k": 30,
+      "dev_recall": 0.8827,
+      "dev_3to5hop": 0.8111,
+      "dev_rel_cov": 0.87,
+      "dev_objective": 2.1288
+    },
+    {
+      "ppr_alpha": 0.3,
+      "bridge_boost_weight": 2.0,
+      "rrf_k": 60,
+      "dev_recall": 0.887,
+      "dev_3to5hop": 0.7924,
+      "dev_rel_cov": 0.8933,
+      "dev_objective": 2.126
+    }
+  ],
+  "frozen_dev_config": {
+    "ppr_alpha": 0.15,
+    "bridge_boost_weight": 2.0,
+    "rrf_k": 30
+  },
+  "test_ablations_and_prior_baselines_B8": [
+    {
+      "variant": "full_bridge_aware_frozen",
+      "test_recall_at_8": 0.8553,
+      "test_3to5hop_at_8": 0.7217,
+      "test_precision_at_8": 0.3688,
+      "test_rel_cov_at_8": 0.8755,
+      "delta_recall_vs_full": 0.0,
+      "delta_ci95": [
+        0.0,
+        0.0
+      ],
+      "p_raw": 1.0,
+      "p_holm": 1.0
+    },
+    {
+      "variant": "ablation_no_bridge_weight",
+      "test_recall_at_8": 0.859,
+      "test_3to5hop_at_8": 0.737,
+      "test_precision_at_8": 0.3713,
+      "test_rel_cov_at_8": 0.8872,
+      "delta_recall_vs_full": 0.0037,
+      "delta_ci95": [
+        -0.0098,
+        0.017
+      ],
+      "p_raw": 0.588282,
+      "p_holm": 1.0
+    },
+    {
+      "variant": "ablation_no_ppr",
+      "test_recall_at_8": 0.8122,
+      "test_3to5hop_at_8": 0.6496,
+      "test_precision_at_8": 0.3425,
+      "test_rel_cov_at_8": 0.793,
+      "delta_recall_vs_full": -0.0432,
+      "delta_ci95": [
+        -0.0688,
+        -0.019
+      ],
+      "p_raw": 0.0008,
+      "p_holm": 0.0048
+    },
+    {
+      "variant": "ablation_no_path_stitching",
+      "test_recall_at_8": 0.8553,
+      "test_3to5hop_at_8": 0.7217,
+      "test_precision_at_8": 0.3688,
+      "test_rel_cov_at_8": 0.8755,
+      "delta_recall_vs_full": 0.0,
+      "delta_ci95": [
+        0.0,
+        0.0
+      ],
+      "p_raw": 1.0,
+      "p_holm": 1.0
+    },
+    {
+      "variant": "ablation_no_articulation_boost",
+      "test_recall_at_8": 0.8508,
+      "test_3to5hop_at_8": 0.7047,
+      "test_precision_at_8": 0.3638,
+      "test_rel_cov_at_8": 0.8972,
+      "delta_recall_vs_full": -0.0045,
+      "delta_ci95": [
+        -0.026,
+        0.0168
+      ],
+      "p_raw": 0.697261,
+      "p_holm": 1.0
+    },
+    {
+      "variant": "baseline_hipporag_ppr",
+      "test_recall_at_8": 0.8863,
+      "test_3to5hop_at_8": 0.7601,
+      "test_precision_at_8": 0.3837,
+      "test_rel_cov_at_8": 0.9313,
+      "delta_recall_vs_full": 0.031,
+      "delta_ci95": [
+        0.0058,
+        0.0572
+      ],
+      "p_raw": 0.020396,
+      "p_holm": 0.10198
+    },
+    {
+      "variant": "baseline_lightrag_dual",
+      "test_recall_at_8": 0.796,
+      "test_3to5hop_at_8": 0.6217,
+      "test_precision_at_8": 0.3337,
+      "test_rel_cov_at_8": 0.8093,
+      "delta_recall_vs_full": -0.0593,
+      "delta_ci95": [
+        -0.0907,
+        -0.028
+      ],
+      "p_raw": 0.0002,
+      "p_holm": 0.0022
+    },
+    {
+      "variant": "baseline_bm25_dense_rrf",
+      "test_recall_at_8": 0.8087,
+      "test_3to5hop_at_8": 0.6493,
+      "test_precision_at_8": 0.34,
+      "test_rel_cov_at_8": 0.0,
+      "delta_recall_vs_full": -0.0467,
+      "delta_ci95": [
+        -0.0752,
+        -0.0172
+      ],
+      "p_raw": 0.0006,
+      "p_holm": 0.0048
+    },
+    {
+      "variant": "baseline_hybrid",
+      "test_recall_at_8": 0.8107,
+      "test_3to5hop_at_8": 0.6681,
+      "test_precision_at_8": 0.3438,
+      "test_rel_cov_at_8": 0.7947,
+      "delta_recall_vs_full": -0.0447,
+      "delta_ci95": [
+        -0.071,
+        -0.019
+      ],
+      "p_raw": 0.0006,
+      "p_holm": 0.0048
+    },
+    {
+      "variant": "baseline_k_hop_2",
+      "test_recall_at_8": 0.4673,
+      "test_3to5hop_at_8": 0.4725,
+      "test_precision_at_8": 0.2137,
+      "test_rel_cov_at_8": 0.6638,
+      "delta_recall_vs_full": -0.388,
+      "delta_ci95": [
+        -0.4572,
+        -0.3183
+      ],
+      "p_raw": 0.0002,
+      "p_holm": 0.0022
+    },
+    {
+      "variant": "baseline_vector_only",
+      "test_recall_at_8": 0.779,
+      "test_3to5hop_at_8": 0.592,
+      "test_precision_at_8": 0.3225,
+      "test_rel_cov_at_8": 0.0,
+      "delta_recall_vs_full": -0.0763,
+      "delta_ci95": [
+        -0.1077,
+        -0.045
+      ],
+      "p_raw": 0.0002,
+      "p_holm": 0.0022
+    }
+  ],
+  "text_derived_40_questions": {
+    "vector_only": {
+      "entity_recall_at_8": 0.6937,
+      "deberta_nli_faithfulness": 0.1441,
+      "llm_judge_correctness": 0.9,
+      "judge_count": 40
+    },
+    "bm25_dense_rrf": {
+      "entity_recall_at_8": 0.7167,
+      "deberta_nli_faithfulness": 0.2318,
+      "llm_judge_correctness": 0.75,
+      "judge_count": 40
+    },
+    "hipporag_ppr": {
+      "entity_recall_at_8": 0.8187,
+      "deberta_nli_faithfulness": 0.0858,
+      "llm_judge_correctness": 0.7,
+      "judge_count": 40
+    },
+    "lightrag_dual": {
+      "entity_recall_at_8": 0.8208,
+      "deberta_nli_faithfulness": 0.0828,
+      "llm_judge_correctness": 0.75,
+      "judge_count": 40
+    },
+    "bridge_aware_no_reranker": {
+      "entity_recall_at_8": 0.775,
+      "deberta_nli_faithfulness": 0.1333,
+      "llm_judge_correctness": 0.75,
+      "judge_count": 40
+    },
+    "bridge_aware": {
+      "entity_recall_at_8": 0.775,
+      "deberta_nli_faithfulness": 0.145,
+      "llm_judge_correctness": 0.75,
+      "judge_count": 40
+    }
+  },
+  "error_analysis_50_failures": {
+    "total_failures_audited": 50,
+    "total_failures_observed": 80,
+    "bucket_counts": {
+      "budget_truncation": 32,
+      "llm_synthesis_error": 4,
+      "missed_hop": 12,
+      "wrong_seed": 2
+    },
+    "examples": [
+      {
+        "source": "text_derived_40",
+        "qid": "txt_01",
+        "question": "In the IOI circuit paper, how many attention heads in GPT-2 small comprise the discovered Indirect Object Identification circuit?",
+        "bucket": "budget_truncation",
+        "recall_at_8": 0.5,
+        "judge": 0,
+        "missing_entities": [
+          "path_patching"
+        ]
+      },
+      {
+        "source": "text_derived_40",
+        "qid": "txt_05",
+        "question": "Under Toy Models of Superposition, when do ReLU networks pack more features than hidden dimensions?",
+        "bucket": "budget_truncation",
+        "recall_at_8": 0.5,
+        "judge": 0,
+        "missing_entities": [
+          "sparse_autoencoders"
+        ]
+      },
+      {
+        "source": "text_derived_40",
+        "qid": "txt_07",
+        "question": "How do Sparse Feature Circuits avoid neuron polysemanticity during circuit discovery?",
+        "bucket": "budget_truncation",
+        "recall_at_8": 0.667,
+        "judge": 1,
+        "missing_entities": [
+          "attribution_patching"
+        ]
+      },
+      {
+        "source": "text_derived_40",
+        "qid": "txt_11",
+        "question": "What first-order Chebyshev polynomial approximation turns spectral graph convolutions into Kipf & Welling's GCN layer?",
+        "bucket": "llm_synthesis_error",
+        "recall_at_8": 1.0,
+        "judge": 0,
+        "missing_entities": []
+      },
+      {
+        "source": "text_derived_40",
+        "qid": "txt_15",
+        "question": "What optimization objective does GNNExplainer maximize to find a compact explanatory subgraph?",
+        "bucket": "missed_hop",
+        "recall_at_8": 0.5,
+        "judge": 1,
+        "missing_entities": [
+          "gnnexplainer"
+        ]
+      },
+      {
+        "source": "text_derived_40",
+        "qid": "txt_16",
+        "question": "Why does Causal Attention Learning (CAL) argue that GNNExplainer masks latch onto spurious shortcut subgraphs?",
+        "bucket": "missed_hop",
+        "recall_at_8": 0.333,
+        "judge": 1,
+        "missing_entities": [
+          "do_calculus",
+          "gnnexplainer"
+        ]
+      },
+      {
+        "source": "text_derived_40",
+        "qid": "txt_17",
+        "question": "How does DIR-GNN construct interventional distributions on Spurious-Motif graphs to learn invariant rationales?",
+        "bucket": "llm_synthesis_error",
+        "recall_at_8": 1.0,
+        "judge": 0,
+        "missing_entities": []
+      },
+      {
+        "source": "text_derived_40",
+        "qid": "txt_18",
+        "question": "How does GSAT enforce interpretability intrinsically without post-hoc surrogate explainers?",
+        "bucket": "wrong_seed",
+        "recall_at_8": 0.0,
+        "judge": 0,
+        "missing_entities": [
+          "gnnexplainer",
+          "gsat"
+        ]
+      },
+      {
+        "source": "text_derived_40",
+        "qid": "txt_19",
+        "question": "How do Temporal Graph Networks (TGN) maintain per-node memory across continuous-time interaction streams?",
+        "bucket": "missed_hop",
+        "recall_at_8": 0.5,
+        "judge": 1,
+        "missing_entities": [
+          "tgn"
+        ]
+      },
+      {
+        "source": "text_derived_40",
+        "qid": "txt_20",
+        "question": "What makes Temporal Motifs distinct from static triangle or wedge counts in dynamic networks?",
+        "bucket": "missed_hop",
+        "recall_at_8": 0.5,
+        "judge": 1,
+        "missing_entities": [
+          "tgn"
+        ]
+      },
+      {
+        "source": "text_derived_40",
+        "qid": "txt_24",
+        "question": "How does Representation Balancing (TARNet/CFRNet) reduce counterfactual estimation error under treatment selection bias?",
+        "bucket": "missed_hop",
+        "recall_at_8": 0.5,
+        "judge": 1,
+        "missing_entities": [
+          "cfrnet"
+        ]
+      },
+      {
+        "source": "text_derived_40",
+        "qid": "txt_25",
+        "question": "What makes NOTEARS reformulate combinatorial DAG structure learning into a continuous smooth optimization problem?",
+        "bucket": "wrong_seed",
+        "recall_at_8": 0.5,
+        "judge": 0,
+        "missing_entities": [
+          "notears"
+        ]
+      },
+      {
+        "source": "text_derived_40",
+        "qid": "txt_26",
+        "question": "How does Causal Representation Learning (Scholkopf et al.) connect independent causal mechanisms to out-of-distribution generalization?",
+        "bucket": "missed_hop",
+        "recall_at_8": 0.667,
+        "judge": 1,
+        "missing_entities": [
+          "crl"
+        ]
+      },
+      {
+        "source": "text_derived_40",
+        "qid": "txt_27",
+        "question": "How does Causal Abstraction define a formal alignment between a low-level neural network and a high-level causal model?",
+        "bucket": "budget_truncation",
+        "recall_at_8": 0.667,
+        "judge": 1,
+        "missing_entities": [
+          "do_calculus"
+        ]
+      },
+      {
+        "source": "text_derived_40",
+        "qid": "txt_29",
+        "question": "Why can post-hoc GNN explainers like GNNExplainer fail when tested on out-of-distribution Spurious-Motif graphs?",
+        "bucket": "missed_hop",
+        "recall_at_8": 0.667,
+        "judge": 1,
+        "missing_entities": [
+          "gnnexplainer"
+        ]
+      }
+    ]
+  },
+  "human_labeling_sheet_csv": "data\\experiments\\human_eval_labeling_sheet.csv"
+}

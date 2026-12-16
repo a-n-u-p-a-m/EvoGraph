@@ -1,0 +1,84 @@
+{
+  "triton_rtx4050": {
+    "triton_version": "3.3.1",
+    "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+    "compute_capability": "SM 8.9",
+    "tensor_shape": [
+      8192,
+      2048
+    ],
+    "dtype": "bfloat16",
+    "swiglu_forward": {
+      "eager": {
+        "backend": "pytorch_eager_bf16",
+        "tokens_per_sec": 8314103.0,
+        "ms_per_iter": 0.9853,
+        "peak_extra_hbm_mb": 96.0
+      },
+      "triton": {
+        "backend": "custom_triton_swiglu_fwd_bf16",
+        "tokens_per_sec": 14172979.7,
+        "ms_per_iter": 0.578,
+        "peak_extra_hbm_mb": 64.0
+      },
+      "speedup_x": 1.705,
+      "hbm_savings_pct": 33.33,
+      "max_abs_diff": 0.0625
+    },
+    "swiglu_fwd_bwd_autograd": {
+      "eager": {
+        "backend": "pytorch_eager_fwd_bwd_bf16",
+        "tokens_per_sec": 3028676.3,
+        "ms_per_iter": 2.7048,
+        "peak_extra_hbm_mb": 160.0
+      },
+      "triton": {
+        "backend": "custom_triton_fwd_bwd_bf16",
+        "tokens_per_sec": 5184252.3,
+        "ms_per_iter": 1.5802,
+        "peak_extra_hbm_mb": 128.0
+      },
+      "speedup_x": 1.712,
+      "hbm_savings_pct": 20.0,
+      "grad_gate_max_diff": 0.0625,
+      "grad_up_max_diff": 0.0625
+    },
+    "topk_moe_gating": {
+      "shape": [
+        16384,
+        8
+      ],
+      "top_k": 2,
+      "eager_ms": 0.1993,
+      "triton_ms": 0.223,
+      "speedup_x": 0.894,
+      "probs_max_diff": 1.4901161193847656e-07,
+      "weights_max_diff": 1.1920928955078125e-07
+    }
+  },
+  "real_fsdp2_dcp": {
+    "backend": "torch.distributed (gloo) + torch.distributed.fsdp.fully_shard (FSDP2) + torch.distributed.checkpoint (DCP)",
+    "full_model_params": 107040,
+    "world_1_local_params": 107040,
+    "world_4_sharded_params_per_rank": 26760,
+    "world_2_resumed_sharded_params_per_rank": 53520,
+    "param_sharding_ratio_w4": 4.0,
+    "fsdp2_1_vs_4_max_weight_diff": 7.450580596923828e-09,
+    "fsdp2_1_vs_4_final_loss_diff": 0.0,
+    "dcp_4_to_2_resharded_max_weight_diff": 7.450580596923828e-09,
+    "dcp_4_to_2_final_loss_diff": 0.0,
+    "dcp_shard_files": [
+      ".metadata",
+      "__0_0.distcp",
+      "__1_0.distcp",
+      "__2_0.distcp",
+      "__3_0.distcp"
+    ],
+    "world_1_final_loss": 1.0649827,
+    "world_4_final_loss": 1.0649827,
+    "world_2_resumed_final_loss": 1.0649827,
+    "world_1_elapsed_ms": 60.18,
+    "world_4_elapsed_ms": 186.53,
+    "world_2_resumed_elapsed_ms": 60.01
+  }
+}

@@ -1,0 +1,1072 @@
+{
+  "model": "evograph-qwen2.5:3b",
+  "pdfs_processed": 25,
+  "json_valid_papers": 19,
+  "json_validity_rate": 0.76,
+  "unique_entities_extracted": 67,
+  "total_relations_extracted": 92,
+  "mean_latency_ms": 2418.9,
+  "gold_5paper_eval": {
+    "papers_evaluated": 5,
+    "entity_metrics": {
+      "precision": 0.3,
+      "recall": 0.24,
+      "f1": 0.2667,
+      "tp": 6,
+      "pred": 20,
+      "gold": 25
+    },
+    "relation_endpoint_metrics": {
+      "precision": 0.1739,
+      "recall": 0.2667,
+      "f1": 0.2105,
+      "tp": 4,
+      "pred": 23,
+      "gold": 15
+    },
+    "relation_typed_strict_metrics": {
+      "precision": 0.087,
+      "recall": 0.1333,
+      "f1": 0.1053,
+      "tp": 2,
+      "pred": 23,
+      "gold": 15
+    },
+    "per_paper": [
+      {
+        "pdf": "mi_06_acdc_2023.pdf",
+        "entity_hits": 1,
+        "entity_pred": 3,
+        "entity_gold": 5,
+        "rel_strict_hits": 0,
+        "rel_endpoint_hits": 0,
+        "rel_pred": 5,
+        "rel_gold": 3
+      },
+      {
+        "pdf": "mi_10_sae_feature_circuits_2024.pdf",
+        "entity_hits": 2,
+        "entity_pred": 5,
+        "entity_gold": 5,
+        "rel_strict_hits": 0,
+        "rel_endpoint_hits": 1,
+        "rel_pred": 4,
+        "rel_gold": 3
+      },
+      {
+        "pdf": "gml_08_causal_gnn_cal_2022.pdf",
+        "entity_hits": 0,
+        "entity_pred": 3,
+        "entity_gold": 5,
+        "rel_strict_hits": 0,
+        "rel_endpoint_hits": 0,
+        "rel_pred": 4,
+        "rel_gold": 3
+      },
+      {
+        "pdf": "gml_09_dir_2022.pdf",
+        "entity_hits": 1,
+        "entity_pred": 5,
+        "entity_gold": 5,
+        "rel_strict_hits": 1,
+        "rel_endpoint_hits": 2,
+        "rel_pred": 5,
+        "rel_gold": 3
+      },
+      {
+        "pdf": "cai_07_das_2023.pdf",
+        "entity_hits": 2,
+        "entity_pred": 4,
+        "entity_gold": 5,
+        "rel_strict_hits": 1,
+        "rel_endpoint_hits": 1,
+        "rel_pred": 5,
+        "rel_gold": 3
+      }
+    ]
+  },
+  "papers": [
+    {
+      "domain": "mechanistic_interpretability",
+      "pdf": "mi_02_induction_heads_2022.pdf",
+      "page_count": 61,
+      "json_valid": true,
+      "latency_ms": 7402.5,
+      "entities": [
+        "induction heads",
+        "in-context learning"
+      ],
+      "relations": [
+        {
+          "source": "induction heads",
+          "relation": "EXTENDS_METHOD",
+          "target": "in-context learning",
+          "evidence": "",
+          "paper": "mi_02_induction_heads_2022.pdf"
+        },
+        {
+          "source": "induction heads",
+          "relation": "USES_METHOD",
+          "target": "looking back over the sequence",
+          "evidence": "",
+          "paper": "mi_02_induction_heads_2022.pdf"
+        },
+        {
+          "source": "induction heads",
+          "relation": "USES_METHOD",
+          "target": "predicting the same completion",
+          "evidence": "",
+          "paper": "mi_02_induction_heads_2022.pdf"
+        }
+      ]
+    },
+    {
+      "domain": "mechanistic_interpretability",
+      "pdf": "mi_03_superposition_2022.pdf",
+      "page_count": 62,
+      "json_valid": false,
+      "latency_ms": 1405.3,
+      "entities": [],
+      "relations": [
+        {
+          "source": "superposition",
+          "relation": "EXTENDS_METHOD",
+          "target": "polysemanticity",
+          "evidence": "",
+          "paper": "mi_03_superposition_2022.pdf"
+        },
+        {
+          "source": "superposition",
+          "relation": "USES_METHOD",
+          "target": "ReLU",
+          "evidence": "",
+          "paper": "mi_03_superposition_2022.pdf"
+        },
+        {
+          "source": "superposition",
+          "relation": "USES_METHOD",
+          "target": "absolute value function",
+          "evidence": "",
+          "paper": "mi_03_superposition_2022.pdf"
+        }
+      ]
+    },
+    {
+      "domain": "mechanistic_interpretability",
+      "pdf": "mi_04_activation_patching_2022.pdf",
+      "page_count": 35,
+      "json_valid": true,
+      "latency_ms": 2220.3,
+      "entities": [
+        "GPT",
+        "Factual Associations"
+      ],
+      "relations": [
+        {
+          "source": "GPT",
+          "relation": "USES_METHOD",
+          "target": "Factual Associations",
+          "evidence": "",
+          "paper": "mi_04_activation_patching_2022.pdf"
+        },
+        {
+          "source": "GPT",
+          "relation": "USES_METHOD",
+          "target": "Factual Associations",
+          "evidence": "",
+          "paper": "mi_04_activation_patching_2022.pdf"
+        },
+        {
+          "source": "ROME",
+          "relation": "USES_METHOD",
+          "target": "Factual Associations",
+          "evidence": "",
+          "paper": "mi_04_activation_patching_2022.pdf"
+        },
+        {
+          "source": "ROME",
+          "relation": "USES_METHOD",
+          "target": "Factual Associations",
+          "evidence": "",
+          "paper": "mi_04_activation_patching_2022.pdf"
+        },
+        {
+          "source": "ROME",
+          "relation": "USES_METHOD",
+          "target": "Factual Associations",
+          "evidence": "",
+          "paper": "mi_04_activation_patching_2022.pdf"
+        }
+      ]
+    },
+    {
+      "domain": "mechanistic_interpretability",
+      "pdf": "mi_05_ioi_circuit_2022.pdf",
+      "page_count": 25,
+      "json_valid": true,
+      "latency_ms": 1849.6,
+      "entities": [
+        "GPT-2 small",
+        "indirect object identification (IOI)"
+      ],
+      "relations": [
+        {
+          "source": "GPT-2 small",
+          "relation": "USES_METHOD",
+          "target": "indirect object identification (IOI)",
+          "evidence": "",
+          "paper": "mi_05_ioi_circuit_2022.pdf"
+        },
+        {
+          "source": "GPT-2 small",
+          "relation": "EXTENDS_METHOD",
+          "target": "circuit analysis",
+          "evidence": "",
+          "paper": "mi_05_ioi_circuit_2022.pdf"
+        },
+        {
+          "source": "circuit analysis",
+          "relation": "USES_METHOD",
+          "target": "GPT-2 small",
+          "evidence": "",
+          "paper": "mi_05_ioi_circuit_2022.pdf"
+        }
+      ]
+    },
+    {
+      "domain": "mechanistic_interpretability",
+      "pdf": "mi_06_acdc_2023.pdf",
+      "page_count": 35,
+      "json_valid": true,
+      "latency_ms": 2165.2,
+      "entities": [
+        "GPT-2 Small",
+        "component types",
+        "ACDC algorithm"
+      ],
+      "relations": [
+        {
+          "source": "ACDC algorithm",
+          "relation": "EXTENDS_METHOD",
+          "target": "circuit discovery",
+          "evidence": "",
+          "paper": "mi_06_acdc_2023.pdf"
+        },
+        {
+          "source": "ACDC algorithm",
+          "relation": "EXTENDS_METHOD",
+          "target": "circuit analysis",
+          "evidence": "",
+          "paper": "mi_06_acdc_2023.pdf"
+        },
+        {
+          "source": "ACDC algorithm",
+          "relation": "EVALUATES_ON",
+          "target": "GPT-2 Small",
+          "evidence": "",
+          "paper": "mi_06_acdc_2023.pdf"
+        },
+        {
+          "source": "ACDC algorithm",
+          "relation": "REFUTES_CLAIM",
+          "target": "manual inspection",
+          "evidence": "",
+          "paper": "mi_06_acdc_2023.pdf"
+        },
+        {
+          "source": "ACDC algorithm",
+          "relation": "USES_METHOD",
+          "target": "circuit extraction",
+          "evidence": "",
+          "paper": "mi_06_acdc_2023.pdf"
+        }
+      ]
+    },
+    {
+      "domain": "mechanistic_interpretability",
+      "pdf": "mi_08_attribution_patching_2023.pdf",
+      "page_count": 12,
+      "json_valid": true,
+      "latency_ms": 2440.2,
+      "entities": [
+        "activation patching",
+        "attention heads and multi-layer perceptrons (MLPs)",
+        "computational subgraph",
+        "AUC"
+      ],
+      "relations": [
+        {
+          "source": "activation patching",
+          "relation": "EXTENDS_METHOD",
+          "target": "ACDC (Automated Circuit Discovery)",
+          "evidence": "",
+          "paper": "mi_08_attribution_patching_2023.pdf"
+        },
+        {
+          "source": "activation patching",
+          "relation": "USES_METHOD",
+          "target": "pruning algorithm",
+          "evidence": "",
+          "paper": "mi_08_attribution_patching_2023.pdf"
+        },
+        {
+          "source": "activation patching",
+          "relation": "EXTENDS_METHOD",
+          "target": "attributing model behaviors to its components",
+          "evidence": "",
+          "paper": "mi_08_attribution_patching_2023.pdf"
+        },
+        {
+          "source": "activation patching",
+          "relation": "ADAPTS_THEORY_FROM",
+          "target": "mechanistic interpretability",
+          "evidence": "",
+          "paper": "mi_08_attribution_patching_2023.pdf"
+        },
+        {
+          "source": "activation patching",
+          "relation": "EVALUATES_ON",
+          "target": "AUC from circuit recovery",
+          "evidence": "",
+          "paper": "mi_08_attribution_patching_2023.pdf"
+        }
+      ]
+    },
+    {
+      "domain": "mechanistic_interpretability",
+      "pdf": "mi_09_self_repair_2024.pdf",
+      "page_count": 21,
+      "json_valid": true,
+      "latency_ms": 1389.3,
+      "entities": [
+        "Hydra effect",
+        "attention layer",
+        "late MLP layers"
+      ],
+      "relations": [
+        {
+          "source": "attention layer",
+          "relation": "EXTENDS_METHOD",
+          "target": "Hydra effect",
+          "evidence": "",
+          "paper": "mi_09_self_repair_2024.pdf"
+        },
+        {
+          "source": "late MLP layers",
+          "relation": "ADAPTS_THEORY_FROM",
+          "target": "Hydra effect",
+          "evidence": "",
+          "paper": "mi_09_self_repair_2024.pdf"
+        }
+      ]
+    },
+    {
+      "domain": "mechanistic_interpretability",
+      "pdf": "mi_10_sae_feature_circuits_2024.pdf",
+      "page_count": 36,
+      "json_valid": true,
+      "latency_ms": 1870.1,
+      "entities": [
+        "sparse feature circuits",
+        "human-interpretable features",
+        "neurons",
+        "attention heads",
+        "MLP modules"
+      ],
+      "relations": [
+        {
+          "source": "sparse feature circuits",
+          "relation": "EXTENDS_METHOD",
+          "target": "human-interpretable features",
+          "evidence": "",
+          "paper": "mi_10_sae_feature_circuits_2024.pdf"
+        },
+        {
+          "source": "sparse feature circuits",
+          "relation": "USES_METHOD",
+          "target": "neurons",
+          "evidence": "",
+          "paper": "mi_10_sae_feature_circuits_2024.pdf"
+        },
+        {
+          "source": "sparse feature circuits",
+          "relation": "USES_METHOD",
+          "target": "attention heads",
+          "evidence": "",
+          "paper": "mi_10_sae_feature_circuits_2024.pdf"
+        },
+        {
+          "source": "sparse feature circuits",
+          "relation": "USES_METHOD",
+          "target": "MLP modules",
+          "evidence": "",
+          "paper": "mi_10_sae_feature_circuits_2024.pdf"
+        }
+      ]
+    },
+    {
+      "domain": "graph_ml",
+      "pdf": "gml_01_gcn_2017.pdf",
+      "page_count": 14,
+      "json_valid": true,
+      "latency_ms": 1763.1,
+      "entities": [
+        "graph convolutional networks",
+        "graph-based semi-supervised learning",
+        "graph Laplacian regularization",
+        "graph structure",
+        "neural network models"
+      ],
+      "relations": [
+        {
+          "source": "graph convolutional networks",
+          "relation": "USES_METHOD",
+          "target": "graph-based semi-supervised learning",
+          "evidence": "",
+          "paper": "gml_01_gcn_2017.pdf"
+        },
+        {
+          "source": "graph convolutional networks",
+          "relation": "EXTENDS_METHOD",
+          "target": "graph Laplacian regularization",
+          "evidence": "",
+          "paper": "gml_01_gcn_2017.pdf"
+        },
+        {
+          "source": "graph convolutional networks",
+          "relation": "USES_METHOD",
+          "target": "neural network models",
+          "evidence": "",
+          "paper": "gml_01_gcn_2017.pdf"
+        }
+      ]
+    },
+    {
+      "domain": "graph_ml",
+      "pdf": "gml_02_graphsage_2017.pdf",
+      "page_count": 19,
+      "json_valid": false,
+      "latency_ms": 4017.7,
+      "entities": [],
+      "relations": [
+        {
+          "source": "node embedding approaches",
+          "relation": "EXTENDS_METHOD",
+          "target": "GraphSAGE",
+          "evidence": "GraphSAGE leverages node feature information to generate node embeddings efficiently for unseen data.",
+          "paper": "gml_02_graphsage_2017.pdf"
+        },
+        {
+          "source": "node embedding approaches",
+          "relation": "USES_METHOD",
+          "target": "GraphSAGE",
+          "evidence": "GraphSAGE learns a function that generates embeddings by sampling and aggregating features from a node\u2019s local neighborhood.",
+          "paper": "gml_02_graphsage_2017.pdf"
+        },
+        {
+          "source": "node embedding approaches",
+          "relation": "EXTENDS_METHOD",
+          "target": "GraphSAGE",
+          "evidence": "GraphSAGE is a general inductive framework that leverages node feature information to generate node embeddings for previously unseen data.",
+          "paper": "gml_02_graphsage_2017.pdf"
+        },
+        {
+          "source": "node embedding approaches",
+          "relation": "ADAPTS_THEORY_FROM",
+          "target": "GraphSAGE",
+          "evidence": "GraphSAGE adapts the idea of using dimensionality reduction techniques to distill high-dimensional information about a node\u2019s graph neighborhood into a dense vector embedding.",
+          "paper": "gml_02_graphsage_2017.pdf"
+        },
+        {
+          "source": "node embedding approaches",
+          "relation": "USES_METHOD",
+          "target": "GraphSAGE",
+          "evidence": "GraphSAGE uses a function to generate embeddings by sampling and aggregating features from a node\u2019s local neighborhood.",
+          "paper": "gml_02_graphsage_2017.pdf"
+        }
+      ]
+    },
+    {
+      "domain": "graph_ml",
+      "pdf": "gml_03_gat_2018.pdf",
+      "page_count": 12,
+      "json_valid": true,
+      "latency_ms": 1645.6,
+      "entities": [
+        "graph attention networks",
+        "graph convolutions",
+        "graph neural networks",
+        "neural network architectures",
+        "graph-structured data"
+      ],
+      "relations": [
+        {
+          "source": "graph convolutions",
+          "relation": "REFUTES_CLAIM",
+          "target": "graph attention networks",
+          "evidence": "",
+          "paper": "gml_03_gat_2018.pdf"
+        },
+        {
+          "source": "graph convolutions",
+          "relation": "USES_METHOD",
+          "target": "graph neural networks",
+          "evidence": "",
+          "paper": "gml_03_gat_2018.pdf"
+        },
+        {
+          "source": "graph neural networks",
+          "relation": "EXTENDS_METHOD",
+          "target": "graph attention networks",
+          "evidence": "",
+          "paper": "gml_03_gat_2018.pdf"
+        }
+      ]
+    },
+    {
+      "domain": "graph_ml",
+      "pdf": "gml_04_gin_2019.pdf",
+      "page_count": 17,
+      "json_valid": true,
+      "latency_ms": 2890.5,
+      "entities": [
+        "Graph Neural Networks (GNNs)",
+        "Graph Convolutional Networks (GCNs)",
+        "GraphSAGE",
+        "Weisfeiler-Lehman graph isomorphism test"
+      ],
+      "relations": [
+        {
+          "source": "Graph Neural Networks (GNNs)",
+          "relation": "EXTENDS_METHOD",
+          "target": "Neural Networks",
+          "evidence": "",
+          "paper": "gml_04_gin_2019.pdf"
+        },
+        {
+          "source": "Graph Convolutional Networks (GCNs)",
+          "relation": "USES_METHOD",
+          "target": "Graph Neural Networks (GNNs)",
+          "evidence": "",
+          "paper": "gml_04_gin_2019.pdf"
+        },
+        {
+          "source": "GraphSAGE",
+          "relation": "USES_METHOD",
+          "target": "Graph Neural Networks (GNNs)",
+          "evidence": "",
+          "paper": "gml_04_gin_2019.pdf"
+        },
+        {
+          "source": "Graph Neural Networks (GNNs)",
+          "relation": "REFUTES_CLAIM",
+          "target": "Simple graph structures cannot be distinguished",
+          "evidence": "",
+          "paper": "gml_04_gin_2019.pdf"
+        },
+        {
+          "source": "Graph Neural Networks (GNNs)",
+          "relation": "ADAPTS_THEORY_FROM",
+          "target": "Weisfeiler-Lehman graph isomorphism test",
+          "evidence": "",
+          "paper": "gml_04_gin_2019.pdf"
+        }
+      ]
+    },
+    {
+      "domain": "graph_ml",
+      "pdf": "gml_05_gnn_explainer_2019.pdf",
+      "page_count": 13,
+      "json_valid": false,
+      "latency_ms": 1688.1,
+      "entities": [],
+      "relations": [
+        {
+          "source": "GNNs",
+          "relation": "EXTENDS_METHOD",
+          "target": "Graph Neural Networks (GNNs)",
+          "evidence": "",
+          "paper": "gml_05_gnn_explainer_2019.pdf"
+        },
+        {
+          "source": "GNNs",
+          "relation": "USES_METHOD",
+          "target": "recursively incorporating information from neighboring nodes",
+          "evidence": "",
+          "paper": "gml_05_gnn_explainer_2019.pdf"
+        },
+        {
+          "source": "GNNEXPLAINER",
+          "relation": "EXTENDS_METHOD",
+          "target": "generating interpretable explanations for GNN predictions",
+          "evidence": "",
+          "paper": "gml_05_gnn_explainer_2019.pdf"
+        }
+      ]
+    },
+    {
+      "domain": "graph_ml",
+      "pdf": "gml_06_pg_explainer_2020.pdf",
+      "page_count": 17,
+      "json_valid": true,
+      "latency_ms": 2276.6,
+      "entities": [
+        "PGExplainer",
+        "parameterized explainer",
+        "GNNs",
+        "explain multiple instances",
+        "generalization ability"
+      ],
+      "relations": [
+        {
+          "source": "PGExplainer",
+          "relation": "EXTENDS_METHOD",
+          "target": "existing work",
+          "evidence": "",
+          "paper": "gml_06_pg_explainer_2020.pdf"
+        },
+        {
+          "source": "PGExplainer",
+          "relation": "ADAPTS_THEORY_FROM",
+          "target": "existing approaches",
+          "evidence": "",
+          "paper": "gml_06_pg_explainer_2020.pdf"
+        },
+        {
+          "source": "PGExplainer",
+          "relation": "USES_METHOD",
+          "target": "deep neural network",
+          "evidence": "",
+          "paper": "gml_06_pg_explainer_2020.pdf"
+        },
+        {
+          "source": "PGExplainer",
+          "relation": "EVALUATES_ON",
+          "target": "synthetic and real-life datasets",
+          "evidence": "",
+          "paper": "gml_06_pg_explainer_2020.pdf"
+        }
+      ]
+    },
+    {
+      "domain": "graph_ml",
+      "pdf": "gml_07_subgraphx_2021.pdf",
+      "page_count": 17,
+      "json_valid": true,
+      "latency_ms": 1728.0,
+      "entities": [
+        "SubgraphX",
+        "subgraphs"
+      ],
+      "relations": [
+        {
+          "source": "SubgraphX",
+          "relation": "EXTENDS_METHOD",
+          "target": "Monte Carlo tree search",
+          "evidence": "",
+          "paper": "gml_07_subgraphx_2021.pdf"
+        },
+        {
+          "source": "SubgraphX",
+          "relation": "USES_METHOD",
+          "target": "Shapley values",
+          "evidence": "",
+          "paper": "gml_07_subgraphx_2021.pdf"
+        }
+      ]
+    },
+    {
+      "domain": "graph_ml",
+      "pdf": "gml_08_causal_gnn_cal_2022.pdf",
+      "page_count": 6,
+      "json_valid": true,
+      "latency_ms": 4638.3,
+      "entities": [
+        "populist",
+        "non-populist",
+        "manifesto"
+      ],
+      "relations": [
+        {
+          "source": "populist",
+          "relation": "EXTENDS_METHOD",
+          "target": "manifesto",
+          "evidence": "For the score derivation, we used the Random Forest classification algorithm (Breiman, 2001). The final party score is the fraction of its manifesto\u2019s sentences that the classifier considers as belong",
+          "paper": "gml_08_causal_gnn_cal_2022.pdf"
+        },
+        {
+          "source": "populist",
+          "relation": "USES_METHOD",
+          "target": "Random Forest classification algorithm",
+          "evidence": "For the score derivation, we used the Random Forest classification algorithm (Breiman, 2001).",
+          "paper": "gml_08_causal_gnn_cal_2022.pdf"
+        },
+        {
+          "source": "populist",
+          "relation": "USES_METHOD",
+          "target": "text-as-data",
+          "evidence": "For example, they allow focusing on the elites and their ideas; inferring political actors\u2019 position directly from their texts; measuring populism across a large number of cases, within and between co",
+          "paper": "gml_08_causal_gnn_cal_2022.pdf"
+        },
+        {
+          "source": "populist",
+          "relation": "USES_METHOD",
+          "target": "supervised machine learning",
+          "evidence": "We used supervised machine learning to perform textual analysis on national manifestos and derive the score, which measures the distance between manifestos of populist and non-populist parties.",
+          "paper": "gml_08_causal_gnn_cal_2022.pdf"
+        }
+      ]
+    },
+    {
+      "domain": "graph_ml",
+      "pdf": "gml_09_dir_2022.pdf",
+      "page_count": 22,
+      "json_valid": true,
+      "latency_ms": 2285.0,
+      "entities": [
+        "graph attention",
+        "pooling",
+        "intrinsic interpretability",
+        "empirical risk minimization",
+        "input graph"
+      ],
+      "relations": [
+        {
+          "source": "graph attention",
+          "relation": "USES_METHOD",
+          "target": "intrinsic interpretability",
+          "evidence": "",
+          "paper": "gml_09_dir_2022.pdf"
+        },
+        {
+          "source": "pooling",
+          "relation": "USES_METHOD",
+          "target": "intrinsic interpretability",
+          "evidence": "",
+          "paper": "gml_09_dir_2022.pdf"
+        },
+        {
+          "source": "intrinsic interpretability",
+          "relation": "EXTENDS_METHOD",
+          "target": "graph attention",
+          "evidence": "",
+          "paper": "gml_09_dir_2022.pdf"
+        },
+        {
+          "source": "intrinsic interpretability",
+          "relation": "EXTENDS_METHOD",
+          "target": "pooling",
+          "evidence": "",
+          "paper": "gml_09_dir_2022.pdf"
+        },
+        {
+          "source": "intrinsic interpretability",
+          "relation": "EXTENDS_METHOD",
+          "target": "empirical risk minimization",
+          "evidence": "",
+          "paper": "gml_09_dir_2022.pdf"
+        }
+      ]
+    },
+    {
+      "domain": "graph_ml",
+      "pdf": "gml_10_temporal_motifs_2023.pdf",
+      "page_count": 19,
+      "json_valid": false,
+      "latency_ms": 1830.7,
+      "entities": [],
+      "relations": [
+        {
+          "source": "temporal graph attention (TGAT) layer",
+          "relation": "EXTENDS_METHOD",
+          "target": "representation learning on temporal graphs",
+          "evidence": "",
+          "paper": "gml_10_temporal_motifs_2023.pdf"
+        },
+        {
+          "source": "temporal graph attention (TGAT) layer",
+          "relation": "USES_METHOD",
+          "target": "self-attention mechanism",
+          "evidence": "",
+          "paper": "gml_10_temporal_motifs_2023.pdf"
+        },
+        {
+          "source": "temporal graph attention (TGAT) layer",
+          "relation": "USES_METHOD",
+          "target": "functional time encoding technique",
+          "evidence": "",
+          "paper": "gml_10_temporal_motifs_2023.pdf"
+        }
+      ]
+    },
+    {
+      "domain": "causal_ai",
+      "pdf": "cai_03_irm_2019.pdf",
+      "page_count": 31,
+      "json_valid": true,
+      "latency_ms": 1682.1,
+      "entities": [
+        "spurious correlations",
+        "training data",
+        "test distributions"
+      ],
+      "relations": [
+        {
+          "source": "spurious correlations",
+          "relation": "REFUTES_CLAIM",
+          "target": "training data",
+          "evidence": "",
+          "paper": "cai_03_irm_2019.pdf"
+        },
+        {
+          "source": "training data",
+          "relation": "USES_METHOD",
+          "target": "shuffling",
+          "evidence": "",
+          "paper": "cai_03_irm_2019.pdf"
+        },
+        {
+          "source": "test distributions",
+          "relation": "USES_METHOD",
+          "target": "shuffling",
+          "evidence": "",
+          "paper": "cai_03_irm_2019.pdf"
+        }
+      ]
+    },
+    {
+      "domain": "causal_ai",
+      "pdf": "cai_04_causal_rep_2021.pdf",
+      "page_count": 24,
+      "json_valid": false,
+      "latency_ms": 1584.2,
+      "entities": [],
+      "relations": [
+        {
+          "source": "Robustness",
+          "relation": "EXTENDS_METHOD",
+          "target": "Deep Neural Network Architectures",
+          "evidence": "",
+          "paper": "cai_04_causal_rep_2021.pdf"
+        },
+        {
+          "source": "Robustness",
+          "relation": "USES_METHOD",
+          "target": "Deep Learning Approaches",
+          "evidence": "",
+          "paper": "cai_04_causal_rep_2021.pdf"
+        },
+        {
+          "source": "Robustness",
+          "relation": "USES_METHOD",
+          "target": "State-of-the-art Deep Neural Network Architectures",
+          "evidence": "",
+          "paper": "cai_04_causal_rep_2021.pdf"
+        }
+      ]
+    },
+    {
+      "domain": "causal_ai",
+      "pdf": "cai_05_causal_abstraction_2021.pdf",
+      "page_count": 26,
+      "json_valid": true,
+      "latency_ms": 1738.4,
+      "entities": [
+        "causal model",
+        "neural representations",
+        "variables in causal model"
+      ],
+      "relations": [
+        {
+          "source": "causal model",
+          "relation": "EXTENDS_METHOD",
+          "target": "neural representations",
+          "evidence": "",
+          "paper": "cai_05_causal_abstraction_2021.pdf"
+        },
+        {
+          "source": "neural representations",
+          "relation": "USES_METHOD",
+          "target": "variables in causal model",
+          "evidence": "",
+          "paper": "cai_05_causal_abstraction_2021.pdf"
+        },
+        {
+          "source": "neural representations",
+          "relation": "REFUTES_CLAIM",
+          "target": "simpler baseline model",
+          "evidence": "",
+          "paper": "cai_05_causal_abstraction_2021.pdf"
+        }
+      ]
+    },
+    {
+      "domain": "causal_ai",
+      "pdf": "cai_06_iit_2022.pdf",
+      "page_count": 15,
+      "json_valid": true,
+      "latency_ms": 2003.0,
+      "entities": [
+        "causal model",
+        "neural model",
+        "counterfactual behavior",
+        "interchange intervention training (IIT)"
+      ],
+      "relations": [
+        {
+          "source": "causal model",
+          "relation": "EXTENDS_METHOD",
+          "target": "interchange intervention training (IIT)",
+          "evidence": "",
+          "paper": "cai_06_iit_2022.pdf"
+        },
+        {
+          "source": "neural model",
+          "relation": "EXTENDS_METHOD",
+          "target": "interchange intervention training (IIT)",
+          "evidence": "",
+          "paper": "cai_06_iit_2022.pdf"
+        },
+        {
+          "source": "counterfactual behavior",
+          "relation": "USES_METHOD",
+          "target": "interchange intervention training (IIT)",
+          "evidence": "",
+          "paper": "cai_06_iit_2022.pdf"
+        }
+      ]
+    },
+    {
+      "domain": "causal_ai",
+      "pdf": "cai_07_das_2023.pdf",
+      "page_count": 28,
+      "json_valid": true,
+      "latency_ms": 4225.2,
+      "entities": [
+        "DAS",
+        "interchange intervention accuracy (IIA)",
+        "aligned high-level variables",
+        "low-level variables"
+      ],
+      "relations": [
+        {
+          "source": "aligned high-level variables",
+          "relation": "EXTENDS_METHOD",
+          "target": "DAS",
+          "evidence": "DAS overcomes the limitations of existing causal abstraction methods by using gradient descent to find the alignment between high-level and low-level models.",
+          "paper": "cai_07_das_2023.pdf"
+        },
+        {
+          "source": "low-level variables",
+          "relation": "EXTENDS_METHOD",
+          "target": "DAS",
+          "evidence": "DAS allows individual neurons to play multiple distinct roles by analyzing representations in non-standard bases\u2014distributed representations.",
+          "paper": "cai_07_das_2023.pdf"
+        },
+        {
+          "source": "interchange intervention accuracy (IIA)",
+          "relation": "REFUTES_CLAIM",
+          "target": "DAS",
+          "evidence": "DAS can discover internal structure that prior approaches miss, indicating that the ideal relationship rarely obtains in practice.",
+          "paper": "cai_07_das_2023.pdf"
+        },
+        {
+          "source": "aligned high-level variables",
+          "relation": "USES_METHOD",
+          "target": "interchange intervention accuracy (IIA)",
+          "evidence": "Geiger et al. (2023) formally ground this metric in the theory of approximate causal abstraction, which is related to DAS.",
+          "paper": "cai_07_das_2023.pdf"
+        },
+        {
+          "source": "low-level variables",
+          "relation": "USES_METHOD",
+          "target": "interchange intervention accuracy (IIA)",
+          "evidence": "Geiger et al. (2023) formally ground this metric in the theory of approximate causal abstraction, which is related to DAS.",
+          "paper": "cai_07_das_2023.pdf"
+        }
+      ]
+    },
+    {
+      "domain": "causal_ai",
+      "pdf": "cai_09_counterfactual_expl_2020.pdf",
+      "page_count": 10,
+      "json_valid": false,
+      "latency_ms": 1528.1,
+      "entities": [],
+      "relations": [
+        {
+          "source": "counterfactual explanations",
+          "relation": "REFUTES_CLAIM",
+          "target": "algorithmic recourse",
+          "evidence": "",
+          "paper": "cai_09_counterfactual_expl_2020.pdf"
+        },
+        {
+          "source": "counterfactual explanations",
+          "relation": "EXTENDS_METHOD",
+          "target": "minimal interventions",
+          "evidence": "",
+          "paper": "cai_09_counterfactual_expl_2020.pdf"
+        },
+        {
+          "source": "counterfactual explanations",
+          "relation": "BRIDGES_TO",
+          "target": "interventions",
+          "evidence": "",
+          "paper": "cai_09_counterfactual_expl_2020.pdf"
+        }
+      ]
+    },
+    {
+      "domain": "causal_ai",
+      "pdf": "cai_10_causal_discovery_gnn_2020.pdf",
+      "page_count": 12,
+      "json_valid": true,
+      "latency_ms": 2206.4,
+      "entities": [
+        "DAG-GNN",
+        "variational autoencoder",
+        "graph neural network",
+        "DAG",
+        "BN"
+      ],
+      "relations": [
+        {
+          "source": "variational autoencoder",
+          "relation": "USES_METHOD",
+          "target": "DAG-GNN",
+          "evidence": "",
+          "paper": "cai_10_causal_discovery_gnn_2020.pdf"
+        },
+        {
+          "source": "variational autoencoder",
+          "relation": "USES_METHOD",
+          "target": "graph neural network",
+          "evidence": "",
+          "paper": "cai_10_causal_discovery_gnn_2020.pdf"
+        },
+        {
+          "source": "DAG-GNN",
+          "relation": "EXTENDS_METHOD",
+          "target": "learning DAG",
+          "evidence": "",
+          "paper": "cai_10_causal_discovery_gnn_2020.pdf"
+        },
+        {
+          "source": "variational autoencoder",
+          "relation": "USES_METHOD",
+          "target": "continuous optimization",
+          "evidence": "",
+          "paper": "cai_10_causal_discovery_gnn_2020.pdf"
+        },
+        {
+          "source": "variational autoencoder",
+          "relation": "USES_METHOD",
+          "target": "structural constraint",
+          "evidence": "",
+          "paper": "cai_10_causal_discovery_gnn_2020.pdf"
+        }
+      ]
+    }
+  ]
+}

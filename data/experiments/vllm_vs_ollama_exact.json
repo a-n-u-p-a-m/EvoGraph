@@ -1,0 +1,80 @@
+{
+  "ollama": {
+    "engine": "Ollama (llama.cpp GPU)",
+    "model": "qwen2.5:0.5b",
+    "cold_prefix_ttft_ms": 88.77,
+    "warm_apc_ttft_ms": 48.78,
+    "apc_ttft_reduction_pct": 45.05,
+    "warm_tpot_ms": 3.49,
+    "warm_decode_tok_s": 286.9,
+    "warm_kv_cache_ratio": 0.928,
+    "concurrency_sweep": [
+      {
+        "concurrency": 1,
+        "wall_s": 0.208,
+        "throughput_req_s": 4.82,
+        "aggregate_output_tok_s": 216.7,
+        "mean_ttft_ms": 51.4,
+        "p50_latency_ms": 207.3,
+        "p95_latency_ms": 207.3
+      },
+      {
+        "concurrency": 4,
+        "wall_s": 0.876,
+        "throughput_req_s": 4.57,
+        "aggregate_output_tok_s": 254.7,
+        "mean_ttft_ms": 296.8,
+        "p50_latency_ms": 605.2,
+        "p95_latency_ms": 874.0
+      },
+      {
+        "concurrency": 8,
+        "wall_s": 1.684,
+        "throughput_req_s": 4.75,
+        "aggregate_output_tok_s": 257.1,
+        "mean_ttft_ms": 764.5,
+        "p50_latency_ms": 1049.1,
+        "p95_latency_ms": 1682.3
+      }
+    ]
+  },
+  "vllm": {
+    "engine": "vLLM (Docker GPU + APC + PagedAttention)",
+    "model": "Qwen/Qwen2.5-0.5B-Instruct",
+    "cold_prefix_ttft_ms": 32.34,
+    "warm_apc_ttft_ms": 17.36,
+    "apc_ttft_reduction_pct": 46.32,
+    "warm_tpot_ms": 6.09,
+    "warm_decode_tok_s": 164.3,
+    "warm_kv_cache_ratio": 0.0,
+    "concurrency_sweep": [
+      {
+        "concurrency": 1,
+        "wall_s": 0.366,
+        "throughput_req_s": 2.73,
+        "aggregate_output_tok_s": 155.8,
+        "mean_ttft_ms": 17.8,
+        "p50_latency_ms": 365.7,
+        "p95_latency_ms": 365.7
+      },
+      {
+        "concurrency": 4,
+        "wall_s": 0.631,
+        "throughput_req_s": 6.34,
+        "aggregate_output_tok_s": 442.2,
+        "mean_ttft_ms": 33.4,
+        "p50_latency_ms": 450.5,
+        "p95_latency_ms": 630.7
+      },
+      {
+        "concurrency": 8,
+        "wall_s": 0.647,
+        "throughput_req_s": 12.37,
+        "aggregate_output_tok_s": 896.9,
+        "mean_ttft_ms": 46.9,
+        "p50_latency_ms": 585.4,
+        "p95_latency_ms": 645.9
+      }
+    ]
+  }
+}

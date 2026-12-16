@@ -1,24 +1,24 @@
 # EvoGraph
 
-**A Dual-Level GraphRAG, Custom GPU Kernel, RLVR Alignment, & Continuous-Batching Serving Platform** for tracing interdisciplinary ML research lineages across **Mechanistic Interpretability**, **GraphML**, and **Causal AI**.
+**A Dual-Level GraphRAG, Custom GPU Kernel, RLVR Alignment, & Production Serving Platform** for tracing interdisciplinary ML research lineages across **Mechanistic Interpretability**, **GraphML**, and **Causal AI**.
 
-> **Technical Write-Up:** [docs/TECHNICAL_REPORT.md](docs/TECHNICAL_REPORT.md) (workshop-paper style: method, setup, ablations, error taxonomy, limitations) · **Full Experiment Tables:** [EXPERIMENTS_REPORT.md](EXPERIMENTS_REPORT.md) · **Build Log:** [EXPLANATION.md](EXPLANATION.md)
+> **Technical Write-Up:** [docs/TECHNICAL_REPORT.md](docs/TECHNICAL_REPORT.md) (workshop-paper format: method, ablations, error taxonomy, negative results, limitations) · **Consolidated Results (Single Source of Truth):** [EXPERIMENTS_REPORT.md](EXPERIMENTS_REPORT.md) · **Committed Raw Artifacts:** [data/experiments/](data/experiments/) · **Build Log:** [EXPLANATION.md](EXPLANATION.md)
 
 ---
 
 ## Headline Empirical Results (Zero Simulations — Single RTX 4050 6 GB + Live Docker)
 
-All retrieval comparisons enforce **strictly equal node/passage budgets**, report **5,000-resample paired bootstrap $\Delta$ CIs with Holm–Bonferroni correction (`p_holm`)**, and use pinned seeds (`make reproduce-fast` / `make reproduce-full`).
+All retrieval comparisons enforce **strictly equal node/passage budgets** with **5,000-resample paired bootstrap** (and paper-level cluster bootstrap for RLVR) + Holm–Bonferroni correction. Every number below maps directly to a committed JSON artifact in `data/experiments/`.
 
-| Evaluation Axis | Headline Measurement | Strongest Baseline / Comparison | Statistical / Methodological Check |
+| Evaluation Axis | Headline Measurement | Strongest Baseline / Comparison | Key Caveat / Finding |
 |---|---|---|---|
-| **Auto-Built 300-Paper OpenAlex Graph** (`445` nodes, `2,258` real citation/concept edges, $B=8$, `120` cross-domain Qs) | **Recall@8 `0.8187`**, **All-Path Hit `65.0%`** | vs. HippoRAG-PPR `0.6806` (`26.7%` hit), BM25+Dense `0.6208` (`3.3%`) | **`+13.82 pp [+10.4, +17.2]`**, `p_holm = 0.0006` |
-| **Public Multi-Hop Benchmarks** (`HotpotQA`, `2WikiMultiHopQA`, `MuSiQue`, `n=200` each, `6,360` pooled Wiki articles) | **HotpotQA $B=5$:** `0.9225` SupRec (`0.850` AllHit); **2Wiki $B=5$:** `0.8712` SupRec (`0.428` QA F1) | Beats BM25+Dense (`0.865` / `0.700`, `p_holm ≤ 0.0098`); ties HippoRAG-PPR (`0.930` / `0.869`, `p_holm = 0.635`) | Isolates where uniform PPR suffices vs. where cross-domain bridge stitching wins |
-| **Calibrated Abstention** (disjoint 50 cal / 50 test split incl. 25 near-domain ML traps, exact `service.py` scorer) | **Test AURC `0.1534`** (matches oracle `0.1534`); `100.0%` coverage / `88.0%` abstention at frozen $\tau^*=0.32$ | Calibrated strictly on disjoint `n=50` split | Zero threshold leakage; identical scorer in production |
-| **ACL Local Push PPR & Incremental Tarjan** (`10k–100k` nodes) | **ACL Local PPR:** **`550.5×`** speedup on `100k` connected BA (`7.36 ms` vs. `4,051 ms`, `0.51%` graph touched); **Tarjan:** `1,040×` at $|V_{\text{comp}}|=50$ (`0.195 ms`) | Component-local Tarjan candidly saturates at `0.81×` on a single `100k` giant component | 40-example Hypothesis exact-parity verification |
-| **Triton 3.3.1 GPU Kernels** (`do_bench`, 5 interleaved repeats, locked `2370 MHz`, RTX 4050 `192 GB/s` roofline) | **Fused RMSNorm+Residual:** **`5.10×`** fwd (`0.795 ms`, `87.9%` peak BW); **SwiGLU:** **`1.67×`** fwd (`0.598 ms`, `87.6%` peak BW) | Matches `torch.compile` Inductor (`0.799 ms` / `0.606 ms`) on fwd; Inductor leads RMSNorm bwd (`2.21` vs. `2.72 ms`) | `assert_close` parity + `TORCH_LOGS="output_code"` inspection |
-| **RLVR Alignment on Paper-Disjoint Split** (`440` train / `48` test across 6 unseen papers, `Qwen2.5-0.5B-Instruct`) | **QLoRA + TRL GRPO:** Indep NLI **`0.8269`**, `100%` Clean EOS, `0.0053` 3-gram rep, `100%` `qwen2.5:7b` judge (`1.65 GB` VRAM) | Crushes offline TRL DPO (`0.2359` NLI, `29.2%` EOS, `p_holm = 0.0048`); modest trend over SFT (`0.7809` NLI, `p_raw = 0.088`) | Independent NLI + 7B judge; zero length clipping |
-| **Serving Bottleneck Closure** (`15u × 60s` matched Locust, live Neo4j + Redis + Postgres) | **Decoupled CPU BGE + Docker vLLM:** **`15.09 req/s`** Cold (`0%` fail), **`1,100 ms` p95** (`cache_hit` `350/1,200 ms`, `cache_miss` `1,300/1,768 ms`) | vs. Serialized Ollama: `1.20–1.70 req/s`, **`38,000–46,000 ms` p95** (**`34–42×` p95 reduction**, **`8.4–12.6×` throughput**) | Split hit/miss Locust operating points; standalone Docker vLLM `3.49×` tok/s & `16.3×` lower TTFT vs. Ollama at $C=8$ |
+| **300-Paper Auto-Built OpenAlex Graph** (`445` nodes, `2,258` real citation/concept edges, `B=8`) | **Two-Endpoint BFS (`n=120`):** `0.779` Recall@8 (`56.7%` AllHit); **Single-Endpoint Citation Chain (`n=100`, unseen gold):** `0.421` vs `0.128` BM25+Dense; **Title-Free Abstract Synthesis (`n=60`):** **`0.683`** without stitching | Ablation proves path stitching drives `+10.6 pp` of the two-endpoint gain, hurts `-5.0 pp` on title-free queries (`0.633` vs `0.683`), while LightRAG's 1-hop expansion wins single-endpoint citations (`0.712`) | Dense 300-paper graph has only `2` Tarjan bridges (both degree-1 pendants); stitching must be query-regime gated |
+| **Public Multi-Hop Benchmarks** (Pooled distractor corpora: `6,360` passages from `200` dev Qs/dataset — *not* full Wikipedia) | **HotpotQA `B=5`:** `0.925` (`0.930` HippoRAG); **2Wiki `B=5`:** `0.870` (`0.899` LightRAG, `0.864` HippoRAG); **MuSiQue `B=5 / B=10`:** **`0.556 / 0.661`** (non-pendant, no stitch) | Beats BM25+Dense on all three (`+5.8` to `+17.1 pp` HotpotQA/2Wiki; `+3.5 pp` MuSiQue `B=10`); filtering `83–92%` degree-1 pendant bridges + noisy stitching flips MuSiQue above HippoRAG (`+1.1 pp` at `B=10`) | Separate 50-failure audits: Internal `64%` budget truncation (`4%` missing edges) vs. Public `50%` truncation + `38%` missing mention edges |
+| **ACL Local Push PPR & Incremental Tarjan** (`10k–100k` nodes) | **ACL Local PPR (`100k` connected BA):** **`6.45 ms`** touching only **`0.51%`** (`506` nodes) of graph, **`4.42×` faster than vectorized `scipy.sparse` CSR** (`28.47 ms`, crossover `~50k`), `0.80–0.95` Top-20 overlap | Incremental Tarjan: `1,040×` at $|V_c|=50$ (`0.195 ms`), `60.5×` at `1,000`, `100%` parity — saturates at `0.81×` on a single `100k` giant component | ACL stays flat (`4.6–6.9 ms`) regardless of total graph size |
+| **Triton 3.3.1 GPU Kernels** (`do_bench`, 5 interleaved repeats, locked `2370 MHz`, RTX 4050 `192 GB/s` peak) | **Fused RMSNorm + Residual:** FWD **`89.1%` peak** (`0.785 ms`, `171.1 GB/s`), **FWD+BWD `81.9%` peak (`1.921 ms`, `157.2 GB/s`)**; **SwiGLU:** `88.0%` FWD / `88.7%` FWD+BWD | **Beats `torch.compile` Inductor by `15.6%` (`1.156×`) on RMSNorm+Residual FWD+BWD** (`1.921` vs `2.220 ms`, `70.9%` peak) via 64-block persistent SRAM reduction (`128×` smaller HBM write) | `torch.testing.assert_close` parity; matches Inductor on FWD (`0.785` vs `0.789 ms`) |
+| **RLVR Alignment** (`Qwen2.5-0.5B-Instruct`, `336/36/48` paper-disjoint split, unseen **`roberta-large-mnli`** + strict 1–5 `qwen2.5:7b` + paper-cluster bootstrap) | **QLoRA SFT** drives cluster-significant jump (`0.239 → 0.803` RoBERTa-NLI `p < 0.01`, Judge `3.90 → 4.29` `p = 0.030`, EOS `0% → 100%`); **GRPO** reaches best operating point (`0.814` NLI, `95.8%` $\ge 4$, `0.0049` rep, `100%` EOS) | On-policy SFT-sampled **DPO $\beta$-sweep** ($\beta=0.5, \text{lr}=1\text{e-}5$) fixes earlier collapse (`0.793` NLI, `4.32` Judge, `97.9%` EOS) | Incremental post-SFT gains (GRPO vs SFT/tuned DPO) are modest and non-significant under conservative paper-cluster resampling |
+| **Controlled 4-Way Production Serving Ablation** (`15u × 60s` matched Locust, live Neo4j + Redis + Postgres) | **Decouple Only (3B):** Warm RPS `1.70 → 5.65` (`3.3×`), `cache_hit` p50 `370 ms`, miss p95 still `43 s`; **+ vLLM 3B-AWQ:** Cold RPS `2.7×` (`2.75`), miss p95 `1.7–2.5×` lower (`24.9 s` / `13.0 s`); **+ vLLM 0.5B:** `15.09 / 14.35 req/s`, miss p95 `1.5–1.8 s` | **Quality trade-off (40 live Qs, `0` fallbacks):** `3B-AWQ` achieves **`3×` higher strict $\ge 4$ pass rate** than `0.5B` (`30.0%` vs `10.0%`, `4.4 s` vs `2.0 s` latency) | Deconfounds embedding decoupling, vLLM continuous batching, and model downsizing; justifies Small-to-Large cascade routing |
+| **Calibrated Abstention** (disjoint 50 cal / 50 test, exact `service.py` scorer) | **Test AURC `0.1534`** (matches oracle `0.1534`); `100.0%` coverage / `88.0%` abstention at frozen $\tau^*=0.32$ (`F1 = 0.936`) | Zero train/serve skew; identical scoring formula in production | — |
 
 ---
 
@@ -29,9 +29,9 @@ flowchart LR
     U["Researcher / Next.js + Sigma.js UI"] --> GW["FastAPI Gateway (:8000)<br/>Rate Limit + Input Guardrail (DeBERTa-v3)"]
     GW --> EMB["Dedicated CPU BGE Sidecar (:11435)<br/>LRU Cache + Keep-Alive Pool"]
     GW --> RC["Redis 7.4 Semantic Cache<br/>Filter-Scoped + Directional Guard"]
-    GW --> RET["Dual-Level GraphRAG Retriever<br/>RRF + ACL Local PPR + Bridge Stitching"]
+    GW --> RET["Dual-Level GraphRAG Retriever<br/>RRF + ACL Local PPR + Non-Pendant Bridges"]
     RET --> N4J["Neo4j 5.24 (HNSW + Typed Lineages<br/>+ PDF Chunks + Quantitative Claims)"]
-    GW --> VLLM["Docker vLLM (:8001)<br/>FP16 + CUDA Graphs + APC + PagedAttention"]
+    GW --> VLLM["Docker vLLM (:8001)<br/>Qwen2.5-3B-AWQ / 0.5B + APC + PagedAttention"]
     VLLM --> GRD["Output Grounding Verifier<br/>DeBERTa-v3 NLI + Chunk Quarantine"]
     GW --> OBS["Prometheus + Grafana + OTel + Langfuse + MLflow"]
     PDF["arXiv PDF / OpenAlex"] --> ING["Redis Streams Cold Path<br/>PyMuPDF + PostgreSQL HITL + Incremental Tarjan"] --> N4J
@@ -41,34 +41,34 @@ flowchart LR
 
 ## Negative Results & Falsified Hypotheses (Kept Candidly)
 
-1. **Parameter-Matched MoLE Ablation (5 seeds, `N=113`):** Matching parameter count (`50,688` params) showed dense LoRA `r=66` (`val_Cos = 0.8872`) and frozen uniform averaging (`0.8867`) **outperform** learned Top-2 MoLE routing (`0.8635`, `12.6×` slower). Earlier gains over `r=16` were parameter capacity, not learned routing; further MoLE investment was halted.
-2. **Zero-Shot / 3× Self-Consistent Small-LLM PDF Triple Extraction:** Raw `3B` extraction hit Entity F1 `0.267` / Typed Relation F1 `0.105` on 5 gold papers; upgrading to `qwen2.5:7b` + Method/Related-Work + 3× self-consistency raised Entity Precision (`0.300 → 0.385`) but lowered recall (`0.200`, `15`-paper gold Entity F1 `0.236`). Structured citation/concept linking (OpenAlex) proved far more reliable for large auto-built graphs.
-3. **Tarjan Bridge Weighting on Encyclopedic Wikipedia Graphs:** On HotpotQA and MuSiQue, uniform HippoRAG-style PPR matched or slightly edged Tarjan bridge-weighted PPR (`+0.8–2.2 pp`, n.s.) because many structural bridges in encyclopedic mention graphs are degree-1 pendant stubs. Bridge weighting + shortest-path stitching excels specifically on **interdisciplinary citation/concept graphs** (`+13.8 pp` over HippoRAG-PPR on the 300-paper OpenAlex graph, `p_holm = 0.0006`).
-4. **Offline DPO Likelihood Displacement:** Offline `TRL DPOTrainer` overfit synthetic negative pairs (`loss → 0.0116`), collapsing independent NLI from `0.781 → 0.236` and Clean EOS from `97.9% → 29.2%`, whereas on-policy KL-regularized GRPO remained stable and reduced repetition `-61%`.
-5. **Component-Local Tarjan on Single Giant Components:** On a connected Barabási–Albert graph (`|V_comp| = N`), component-local Tarjan offers `0.76–0.81×` (overhead vs. full recompute); speedups scale inversely with $|V_{\text{comp}}| / |V|$ (`1,040×` at $|V_{\text{comp}}|=50$ → `3.7×` at $15\text{k}$).
+1. **Tarjan Bridge Weighting & Path Stitching Regime Limits:** `83.3–91.8%` of Tarjan bridges in pooled Wikipedia mention graphs (and `100%` of the `2` bridges in the dense 300-paper OpenAlex graph) are degree-1 dead-end pendants. Naive path stitching drives `+10.6 pp` when both endpoints are named in the query, but **hurts `-5.0 pp`** on title-free abstract synthesis (`0.633` vs `0.683`) and **`-2.0 pp`** on MuSiQue `B=5`. Filtering out degree-1 pendants and gating off stitching on noisy queries fixes both regressions.
+2. **Parameter-Matched MoLE Ablation (5 seeds, `N=113`):** Matching parameter count (`50,688` params) showed dense LoRA `r=66` (`val_cos = 0.8872`, `84.5 ms`) and frozen uniform averaging (`0.8867`, `169.0 ms`) **outperform** learned Top-2 MoLE routing (`0.8635`, `12.6×` slower). Further MoLE investment was halted.
+3. **Small-LLM PDF Triple Extraction:** `3B` extraction hit Entity F1 `0.267` / Typed Relation F1 `0.105` on 5 gold papers; upgrading to `qwen2.5:7b` + Method/Related Work + 3× self-consistency lifted Entity Precision (`0.300 → 0.385`) at lower recall (`15`-paper gold Entity F1 `0.236`). Structured citation/concept linking (OpenAlex) proved far more reliable at scale.
+4. **Offline Synthetic-Negative DPO vs. On-Policy Tuned DPO:** Initial offline DPO collapsed (`0.236` NLI) due to out-of-distribution synthetic rejected strings + high `lr=5e-5`. Switching to on-policy SFT-sampled preference pairs + `lr=1e-5` + $\beta$ sweep completely fixed DPO (`0.793` RoBERTa-NLI, `97.9%` EOS); once fixed, post-SFT gains of GRPO over SFT and tuned DPO are modest and not statistically significant under paper-cluster resampling.
+5. **Component-Local Tarjan on Single Giant Components:** On connected Barabási–Albert graphs (`|V_c| = N`), incremental Tarjan runs at `0.76–0.81×` vs. full recompute; speedups scale inversely with $|V_c|/|V|$ (`1,040×` at $|V_c|=50$ → `3.7×` at `15k`).
 
 ---
 
 ## Limitations
 
-- **Single-GPU Hardware Scope:** Multi-rank PyTorch FSDP2 (`fully_shard` `DTensor` `4×` sharding) and DCP `4 → 2` resharding (`7.45e-9` max weight diff) are verified over single-node multi-process `gloo` rather than multi-GPU `NCCL` bandwidth scaling (cloud GPU rental intentionally excluded).
-- **Prompt-Injection Precision/Recall Tradeoff:** At the production low-FPR operating point on public `deepset/prompt-injections` (`n=662`), precision is `96.4%` (`1.0%` FPR), while recall is `40.7%` (F1 `0.572`) due to non-English/subtle roleplay payloads; indirect PDF-chunk defense achieves `100%` precision (`0/50` FP) at `22%` recall. Defense-in-depth relies on deterministic read-only `CypherASTValidator` + `OutputGroundingVerifier`.
-- **Human Evaluation Agreement ($\kappa$):** `data/experiments/human_eval_labeling_sheet.csv` exports 100 `(question, reference, candidate, qwen2.5:7b judge)` rows and `scripts/compute_cohens_kappa.py` computes Cohen's $\kappa$ once human labels are entered; no human labels are simulated.
+- **Single-GPU Hardware Scope:** Multi-rank PyTorch FSDP2 (`fully_shard` `DTensor`) and DCP `4 → 2` resharding (`7.45e-9` max weight diff) are verified over single-node multi-process `gloo` rather than multi-GPU `NCCL` scaling (paid cloud GPUs intentionally excluded). Serving runs on a single RTX 4050 GPU.
+- **Prompt-Injection Precision/Recall Trade-off:** On public `deepset/prompt-injections` (`n=662`), `ProtectAI/deberta-v3-base-prompt-injection-v2` + regex achieves `96.4%` precision (`1.0%` FPR) at `40.7%` recall (`F1 = 0.572`); indirect PDF-chunk defense achieves `100%` precision (`0/50` FP) at `22%` recall. Defense-in-depth relies on deterministic read-only `CypherASTValidator` + `OutputGroundingVerifier`.
+- **Human Judge Agreement ($\kappa$):** `data/experiments/human_eval_labeling_sheet.csv` exports 100 `(question, reference, candidate, qwen2.5:7b judge)` rows and `scripts/compute_cohens_kappa.py` computes Cohen's $\kappa$ once human annotations are entered; no human labels are simulated.
 
 ---
 
 ## Quick Start & One-Command Reproduction
 
 ```bash
-# 1. Verify full test, lint, and typecheck gates (74 Python + 3 Vitest)
+# 1. Verify full test, lint, and typecheck gates (Python + Vitest)
 make lint
 make typecheck
 make test
 
-# 2. Reproduce CPU-fast Tier 1 statistics, Tarjan, ACL PPR, and calibrated abstention
+# 2. Reproduce CPU-fast Tier 1 statistics, Tarjan, ACL vs scipy PPR, and calibrated abstention
 make reproduce-fast
 
-# 3. Reproduce full GPU + public multi-hop + OpenAlex + RLVR suite (requires CUDA + Ollama)
+# 3. Reproduce full RTX 4050 GPU + public multi-hop + OpenAlex + RLVR + 3B serving suite
 make reproduce-full
 
 # 4. Launch full 10-container Docker stack (Neo4j, Redis, Postgres, API, Web, MLflow, Langfuse, Grafana)

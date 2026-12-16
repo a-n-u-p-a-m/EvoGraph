@@ -1,0 +1,422 @@
+{
+  "base_model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "device": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "train_size": 90,
+  "heldout_size": 23,
+  "sft_training": {
+    "steps": 40,
+    "train_loss": 0.99066,
+    "time_s": 90.05,
+    "peak_vram_mb": 3055.33
+  },
+  "grpo_training": {
+    "trainer": "trl.GRPOTrainer",
+    "steps": 60,
+    "num_generations": 4,
+    "max_completion_length": 80,
+    "time_s": 522.22,
+    "peak_vram_mb": 1474.17,
+    "reward_curve": [
+      {
+        "call": 1,
+        "mean_reward": 0.7521
+      },
+      {
+        "call": 2,
+        "mean_reward": 0.8512
+      },
+      {
+        "call": 3,
+        "mean_reward": 0.8432
+      },
+      {
+        "call": 4,
+        "mean_reward": 0.7842
+      },
+      {
+        "call": 5,
+        "mean_reward": 0.8512
+      },
+      {
+        "call": 6,
+        "mean_reward": 0.8571
+      },
+      {
+        "call": 7,
+        "mean_reward": 0.8148
+      },
+      {
+        "call": 8,
+        "mean_reward": 0.8942
+      },
+      {
+        "call": 9,
+        "mean_reward": 0.8877
+      },
+      {
+        "call": 10,
+        "mean_reward": 0.8571
+      },
+      {
+        "call": 11,
+        "mean_reward": 0.8617
+      },
+      {
+        "call": 12,
+        "mean_reward": 0.9183
+      },
+      {
+        "call": 13,
+        "mean_reward": 0.9183
+      },
+      {
+        "call": 14,
+        "mean_reward": 0.8098
+      },
+      {
+        "call": 15,
+        "mean_reward": 0.8877
+      },
+      {
+        "call": 16,
+        "mean_reward": 0.8571
+      },
+      {
+        "call": 17,
+        "mean_reward": 0.866
+      },
+      {
+        "call": 18,
+        "mean_reward": 0.8571
+      },
+      {
+        "call": 19,
+        "mean_reward": 0.8673
+      },
+      {
+        "call": 20,
+        "mean_reward": 0.82
+      },
+      {
+        "call": 21,
+        "mean_reward": 0.8571
+      },
+      {
+        "call": 22,
+        "mean_reward": 0.8367
+      },
+      {
+        "call": 23,
+        "mean_reward": 0.8877
+      },
+      {
+        "call": 24,
+        "mean_reward": 0.8775
+      },
+      {
+        "call": 25,
+        "mean_reward": 0.836
+      },
+      {
+        "call": 26,
+        "mean_reward": 0.8877
+      },
+      {
+        "call": 27,
+        "mean_reward": 0.8265
+      },
+      {
+        "call": 28,
+        "mean_reward": 0.8265
+      },
+      {
+        "call": 29,
+        "mean_reward": 0.8973
+      },
+      {
+        "call": 30,
+        "mean_reward": 0.8877
+      },
+      {
+        "call": 31,
+        "mean_reward": 0.8877
+      },
+      {
+        "call": 32,
+        "mean_reward": 0.9183
+      },
+      {
+        "call": 33,
+        "mean_reward": 0.8367
+      },
+      {
+        "call": 34,
+        "mean_reward": 0.8666
+      },
+      {
+        "call": 35,
+        "mean_reward": 0.9183
+      },
+      {
+        "call": 36,
+        "mean_reward": 0.8571
+      },
+      {
+        "call": 37,
+        "mean_reward": 0.8571
+      },
+      {
+        "call": 38,
+        "mean_reward": 0.8206
+      },
+      {
+        "call": 39,
+        "mean_reward": 0.8775
+      },
+      {
+        "call": 40,
+        "mean_reward": 0.8673
+      },
+      {
+        "call": 41,
+        "mean_reward": 0.8877
+      },
+      {
+        "call": 42,
+        "mean_reward": 0.8367
+      },
+      {
+        "call": 43,
+        "mean_reward": 0.8979
+      },
+      {
+        "call": 44,
+        "mean_reward": 0.8367
+      },
+      {
+        "call": 45,
+        "mean_reward": 0.8877
+      },
+      {
+        "call": 46,
+        "mean_reward": 0.8469
+      },
+      {
+        "call": 47,
+        "mean_reward": 0.8162
+      },
+      {
+        "call": 48,
+        "mean_reward": 0.841
+      },
+      {
+        "call": 49,
+        "mean_reward": 0.8054
+      },
+      {
+        "call": 50,
+        "mean_reward": 0.8673
+      },
+      {
+        "call": 51,
+        "mean_reward": 0.8571
+      },
+      {
+        "call": 52,
+        "mean_reward": 0.8877
+      },
+      {
+        "call": 53,
+        "mean_reward": 0.8308
+      },
+      {
+        "call": 54,
+        "mean_reward": 0.9183
+      },
+      {
+        "call": 55,
+        "mean_reward": 0.8469
+      },
+      {
+        "call": 56,
+        "mean_reward": 0.8308
+      },
+      {
+        "call": 57,
+        "mean_reward": 0.8877
+      },
+      {
+        "call": 58,
+        "mean_reward": 0.8571
+      },
+      {
+        "call": 59,
+        "mean_reward": 0.8717
+      },
+      {
+        "call": 60,
+        "mean_reward": 0.9081
+      }
+    ],
+    "first_10_mean_reward": 0.8393,
+    "last_10_mean_reward": 0.8696
+  },
+  "heldout_comparison": {
+    "base_0.5b": {
+      "stage": "base_0.5b",
+      "heldout_count": 23,
+      "eval_time_s": 86.36,
+      "composite_reward": {
+        "mean": 0.7324,
+        "ci95_low": 0.6859,
+        "ci95_high": 0.7842
+      },
+      "entity_citation_accuracy": {
+        "mean": 0.437,
+        "ci95_low": 0.3449,
+        "ci95_high": 0.5362
+      },
+      "inline_citation_rate": {
+        "mean": 0.087,
+        "ci95_low": 0.0,
+        "ci95_high": 0.2174
+      },
+      "zero_enum_leakage_rate": {
+        "mean": 1.0,
+        "ci95_low": 1.0,
+        "ci95_high": 1.0
+      },
+      "context_grounding": {
+        "mean": 0.7177,
+        "ci95_low": 0.6398,
+        "ci95_high": 0.7965
+      },
+      "ref_answer_bge_cosine": {
+        "mean": 0.8334,
+        "ci95_low": 0.8119,
+        "ci95_high": 0.8509
+      },
+      "sample_outputs": [
+        {
+          "prompt_tail": "\nQuestion: Trace the cross-domain intellectual evolution connecting Path Patching to Do-Calculus & Backdoor Adj. across 3 hop(s).\nAssistant:",
+          "generated": "The cross-domain intellectual evolution of Path Patching to Do-Calculus & Backdoor Adj., as described by the following research entities:\n\n1. **activation_patching**: A method that directly implements interchange interventions from causal abstraction theory, bridging the domains ",
+          "reward": 0.895
+        },
+        {
+          "prompt_tail": "lain how Interchange Intervention Training evolves toward Do-Calculus & Backdoor Adj. through typed research lineages (2 hop(s)).\nAssistant:",
+          "generated": "The evolution of Interchange Intervention Training towards Do-Calculus & Backdoor Adj., a key component in causal AI, involves two main stages:\n\n1. **Adaptation**: The first stage is the adaptation of the theory from Pearl's Do-Calculus & Backdoor Adj., which is a foundational fr",
+          "reward": 0.6665
+        },
+        {
+          "prompt_tail": "tion: Explain how Causal GNNs (CAL) evolves toward Graph Convolutional Networks (GCN) through typed research lineages (2 hop(s)).\nAssistant:",
+          "generated": "The evolution of Causal GNNs (CAL) towards Graph Convolutional Networks (GCN) is characterized by a series of research lineages that have been developed over two hops:\n\n1. **Type I: Causal Attention GNNs (CAUSAL GNNs)**: These are foundational architectures that were introduced i",
+          "reward": 0.7914
+        }
+      ]
+    },
+    "qlora_sft": {
+      "stage": "qlora_sft",
+      "heldout_count": 23,
+      "eval_time_s": 188.36,
+      "composite_reward": {
+        "mean": 0.8689,
+        "ci95_low": 0.8499,
+        "ci95_high": 0.8864
+      },
+      "entity_citation_accuracy": {
+        "mean": 0.6268,
+        "ci95_low": 0.5732,
+        "ci95_high": 0.6754
+      },
+      "inline_citation_rate": {
+        "mean": 0.9565,
+        "ci95_low": 0.8696,
+        "ci95_high": 1.0
+      },
+      "zero_enum_leakage_rate": {
+        "mean": 1.0,
+        "ci95_low": 1.0,
+        "ci95_high": 1.0
+      },
+      "context_grounding": {
+        "mean": 0.9982,
+        "ci95_low": 0.9947,
+        "ci95_high": 1.0
+      },
+      "ref_answer_bge_cosine": {
+        "mean": 0.961,
+        "ci95_low": 0.9504,
+        "ci95_high": 0.9711
+      },
+      "sample_outputs": [
+        {
+          "prompt_tail": "\nQuestion: Trace the cross-domain intellectual evolution connecting Path Patching to Do-Calculus & Backdoor Adj. across 3 hop(s).\nAssistant:",
+          "generated": "Path Patching --connects to--> Activation Patching (Refers to isolating specific directed paths between heads.) -> Activation Patching --connects to--> Causal Abstraction (Directly implements interchange interventions from causal abstraction theory.) -> Causal Abstraction --conne",
+          "reward": 0.9183
+        },
+        {
+          "prompt_tail": "lain how Interchange Intervention Training evolves toward Do-Calculus & Backdoor Adj. through typed research lineages (2 hop(s)).\nAssistant:",
+          "generated": "Interchange Intervention Training --connects to--> Causal Abstraction (Adapts interventional alignment from Pearl's do-calculus to neural networks.) -> Causal Abstraction --connects to--> Do-Calculus & Backdoor Adj. (Adapts interventional alignment from Pearl's do-calculus to neu",
+          "reward": 0.7317
+        },
+        {
+          "prompt_tail": "tion: Explain how Causal GNNs (CAL) evolves toward Graph Convolutional Networks (GCN) through typed research lineages (2 hop(s)).\nAssistant:",
+          "generated": "Causal GNNs (CAL) --connects to--> Graph Convolutional Networks (GCN) (Explains node and graph classification decisions of message-passing GNNs.) [1]. [1].Human-generated scientific research lineages between Causal GNNs (CAL) and Graph Convolutional Networks (GCN) are as follows:",
+          "reward": 0.8775
+        }
+      ]
+    },
+    "qlora_plus_grpo": {
+      "stage": "qlora_plus_grpo",
+      "heldout_count": 23,
+      "eval_time_s": 194.57,
+      "composite_reward": {
+        "mean": 0.8793,
+        "ci95_low": 0.8598,
+        "ci95_high": 0.9006
+      },
+      "entity_citation_accuracy": {
+        "mean": 0.6551,
+        "ci95_low": 0.5993,
+        "ci95_high": 0.7159
+      },
+      "inline_citation_rate": {
+        "mean": 1.0,
+        "ci95_low": 1.0,
+        "ci95_high": 1.0
+      },
+      "zero_enum_leakage_rate": {
+        "mean": 1.0,
+        "ci95_low": 1.0,
+        "ci95_high": 1.0
+      },
+      "context_grounding": {
+        "mean": 1.0,
+        "ci95_low": 1.0,
+        "ci95_high": 1.0
+      },
+      "ref_answer_bge_cosine": {
+        "mean": 0.9591,
+        "ci95_low": 0.9473,
+        "ci95_high": 0.969
+      },
+      "sample_outputs": [
+        {
+          "prompt_tail": "\nQuestion: Trace the cross-domain intellectual evolution connecting Path Patching to Do-Calculus & Backdoor Adj. across 3 hop(s).\nAssistant:",
+          "generated": "Path Patching --connects to--> Do-Calculus & Backdoor Adj. --connects to--> Activation Patching [1995]: Directly implements interchange interventions from causal abstraction theory from activation patching.\n\n[1] [1] [3 hops]: Refines activation patching to isolate specific direct",
+          "reward": 0.9183
+        },
+        {
+          "prompt_tail": "lain how Interchange Intervention Training evolves toward Do-Calculus & Backdoor Adj. through typed research lineages (2 hop(s)).\nAssistant:",
+          "generated": "Interchange Intervention Training --connectivity--> Causal Abstraction --connectivity--> Do-Calculus & Backdoor Adj. [1995]: Adapts interventional alignment from Pearl's do-calculus to neural networks. Then, it --connectivity--> turns passive causal abstraction testing into an ac",
+          "reward": 0.8367
+        },
+        {
+          "prompt_tail": "tion: Explain how Causal GNNs (CAL) evolves toward Graph Convolutional Networks (GCN) through typed research lineages (2 hop(s)).\nAssistant:",
+          "generated": "Causal GNNs (CAL) --connects to--> Graph Convolutional Networks (GCN) --connects to--> Post-hoc mutual-information mask learning compact explanatory subgraphs (Demonstrates correlational GNN masks latch onto spurious shortcut subgraphs.) [1]. [1]. [1]. [1]. [1]. [1]. [1]. [1]. [1",
+          "reward": 0.8367
+        }
+      ]
+    }
+  }
+}

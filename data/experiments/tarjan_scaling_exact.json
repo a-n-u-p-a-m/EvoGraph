@@ -1,0 +1,48 @@
+{
+  "scaling": [
+    {
+      "num_nodes": 10000,
+      "num_edges": 12436,
+      "cluster_size": 200,
+      "initial_build_ms": 54.16,
+      "full_recompute_mean_ms": 26.37,
+      "incremental_mean_ms": 0.37,
+      "incremental_p95_ms": 0.437,
+      "speedup_x": 71.3,
+      "parity_verified": true
+    },
+    {
+      "num_nodes": 25000,
+      "num_edges": 31088,
+      "cluster_size": 200,
+      "initial_build_ms": 136.3,
+      "full_recompute_mean_ms": 81.21,
+      "incremental_mean_ms": 0.385,
+      "incremental_p95_ms": 0.454,
+      "speedup_x": 211.0,
+      "parity_verified": true
+    },
+    {
+      "num_nodes": 50000,
+      "num_edges": 62186,
+      "cluster_size": 200,
+      "initial_build_ms": 370.44,
+      "full_recompute_mean_ms": 205.96,
+      "incremental_mean_ms": 0.409,
+      "incremental_p95_ms": 0.505,
+      "speedup_x": 503.7,
+      "parity_verified": true
+    },
+    {
+      "num_nodes": 100000,
+      "num_edges": 124358,
+      "cluster_size": 200,
+      "initial_build_ms": 817.67,
+      "full_recompute_mean_ms": 442.72,
+      "incremental_mean_ms": 0.431,
+      "incremental_p95_ms": 0.611,
+      "speedup_x": 1026.0,
+      "parity_verified": true
+    }
+  ]
+}

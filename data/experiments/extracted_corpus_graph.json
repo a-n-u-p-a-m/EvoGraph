@@ -1,0 +1,20 @@
+{
+  "papers_dir": "data\\papers",
+  "pdfs_discovered": 0,
+  "jobs_queued": 0,
+  "jobs_processed": 0,
+  "newly_committed_nodes": [],
+  "extracted_claims": 0,
+  "llm_mode": "natural-language-graph-synthesizer",
+  "final_graph_status": {
+    "store_mode": "in_memory_seeded",
+    "synthesizer_mode": "natural-language-graph-synthesizer",
+    "embedder_mode": "CharNgramHashEmbedder",
+    "node_count": 31,
+    "edge_count": 40,
+    "chunk_count": 0,
+    "claim_count": 7,
+    "pending_hitl_count": 0,
+    "version": "0.1.0"
+  }
+}

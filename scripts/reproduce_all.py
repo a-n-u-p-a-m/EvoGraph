@@ -17,15 +17,17 @@ from pathlib import Path
 
 FAST_STEPS: list[tuple[str, list[str]]] = [
     ("Tier 1A: Realistic Tarjan & ACL Local PPR Scaling", [sys.executable, "scripts/run_tier1_tarjan_and_ppr_scale.py"]),
+    ("Audit 3: ACL Local PPR vs. Vectorized scipy.sparse CSR Global PPR", [sys.executable, "scripts/run_audit3_ppr_vs_scipy.py"]),
     ("Tier 1A: Paired Bootstrap + Holm Stats & Calibrated AURC Abstention", [sys.executable, "scripts/run_tier1_stats_and_abstention.py"]),
 ]
 
 FULL_EXTRA_STEPS: list[tuple[str, list[str]]] = [
-    ("Tier 1B + 5B: GPU Kernel do_bench (SwiGLU + Fused RMSNorm+Residual + Roofline)", [sys.executable, "scripts/run_tier1_and_tier5_kernels.py"]),
+    ("Tier 1B + 5B + Audit 3: GPU Kernel do_bench (SwiGLU + Two-Stage RMSNorm+Residual)", [sys.executable, "scripts/run_tier1_and_tier5_kernels.py"]),
     ("Tier 2B: Dev/Test Freeze, Component Ablations, Text-40, LLM Judge, 50-Failure Audit", [sys.executable, "scripts/run_tier2_ablations_and_text_eval.py"]),
     ("Tier 2A: Public Multi-Hop Benchmarks (HotpotQA, 2WikiMultiHopQA, MuSiQue)", [sys.executable, "scripts/run_tier2_public_benchmarks.py"]),
-    ("Tier 3: 3x Self-Consistent 25-PDF Extraction + OpenAlex 300-Paper Auto-Graph", [sys.executable, "scripts/run_tier3_auto_graph.py"]),
-    ("Tier 4: 500+ Paper-Disjoint RLVR (Base vs QLoRA SFT vs DPO vs GRPO)", [sys.executable, "scripts/run_tier4_rlvr_grpo_vs_dpo.py"]),
+    ("Audit 3: Non-Circular 300-Paper Ablations, Non-Pendant Bridge Test & Public 50-Failure Audit", [sys.executable, "scripts/run_audit3_noncircular_graph_and_pendant.py"]),
+    ("Audit 3: Independent RoBERTa-Large-MNLI, Paper-Cluster Bootstrap & On-Policy Tuned DPO vs GRPO", [sys.executable, "scripts/run_audit3_rlvr_independent_and_dpo.py"]),
+    ("Audit 3: Controlled 3-Way 3B Serving Ablation & 0.5B vs 3B-AWQ Live Quality", [sys.executable, "scripts/run_audit3_serving_ablation_3b.py"]),
     ("MoLE 5-Seed Parameter-Matched Ablation (Negative Result)", [sys.executable, "scripts/run_mole_and_torch_compile_ablation.py"]),
 ]
 

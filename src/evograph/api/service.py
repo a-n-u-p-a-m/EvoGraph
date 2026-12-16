@@ -381,6 +381,7 @@ class HotPathQueryService:
                     messages=messages,
                     task_kind=task_kind,
                     response_schema=GroundedAnswerOutput if use_schema else None,
+                    max_tokens=512,
                 )
             )
             if isinstance(resp.parsed_output, GroundedAnswerOutput):

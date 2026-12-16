@@ -1,0 +1,52 @@
+{
+  "acl_vs_scipy_sparse_ppr": [
+    {
+      "total_nodes": 10000,
+      "total_edges": 19997,
+      "scipy_sparse_csr_ms": 1.19,
+      "pure_python_global_ms": 150.16,
+      "acl_local_ppr_ms": 2.395,
+      "speedup_vs_scipy_sparse": 0.5,
+      "speedup_vs_pure_python": 62.7,
+      "acl_vertices_touched": 524,
+      "pct_graph_touched": 5.24,
+      "top20_overlap_vs_exact": 0.9
+    },
+    {
+      "total_nodes": 25000,
+      "total_edges": 49997,
+      "scipy_sparse_csr_ms": 3.25,
+      "pure_python_global_ms": 537.16,
+      "acl_local_ppr_ms": 4.566,
+      "speedup_vs_scipy_sparse": 0.71,
+      "speedup_vs_pure_python": 117.6,
+      "acl_vertices_touched": 460,
+      "pct_graph_touched": 1.84,
+      "top20_overlap_vs_exact": 0.9
+    },
+    {
+      "total_nodes": 50000,
+      "total_edges": 99997,
+      "scipy_sparse_csr_ms": 6.6,
+      "pure_python_global_ms": 1416.61,
+      "acl_local_ppr_ms": 6.892,
+      "speedup_vs_scipy_sparse": 0.96,
+      "speedup_vs_pure_python": 205.5,
+      "acl_vertices_touched": 476,
+      "pct_graph_touched": 0.95,
+      "top20_overlap_vs_exact": 0.95
+    },
+    {
+      "total_nodes": 100000,
+      "total_edges": 199997,
+      "scipy_sparse_csr_ms": 28.47,
+      "pure_python_global_ms": 3800.47,
+      "acl_local_ppr_ms": 6.445,
+      "speedup_vs_scipy_sparse": 4.42,
+      "speedup_vs_pure_python": 589.7,
+      "acl_vertices_touched": 506,
+      "pct_graph_touched": 0.51,
+      "top20_overlap_vs_exact": 0.8
+    }
+  ]
+}

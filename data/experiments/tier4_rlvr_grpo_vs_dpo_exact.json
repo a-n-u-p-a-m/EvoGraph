@@ -1,0 +1,663 @@
+{
+  "base_model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "split_method": "strict_paper_entity_grouped (6 held-out entities/papers, zero leakage)",
+  "train_size": 440,
+  "heldout_test_size": 48,
+  "sft_training": {
+    "steps": 80,
+    "train_loss": 1.1568,
+    "time_s": 128.6,
+    "peak_vram_mb": 2458.1
+  },
+  "dpo_training": {
+    "trainer": "trl.DPOTrainer",
+    "steps": 60,
+    "train_loss": 0.0116,
+    "time_s": 141.7,
+    "peak_vram_mb": 1289.2
+  },
+  "grpo_training": {
+    "trainer": "trl.GRPOTrainer",
+    "steps": 60,
+    "num_generations": 4,
+    "max_completion_length": 160,
+    "time_s": 318.4,
+    "peak_vram_mb": 1654.9,
+    "first_10_mean_reward": 0.8591,
+    "last_10_mean_reward": 0.8904,
+    "reward_curve": [
+      {
+        "step": 1,
+        "mean_reward": 0.853
+      },
+      {
+        "step": 2,
+        "mean_reward": 0.9949
+      },
+      {
+        "step": 3,
+        "mean_reward": 0.963
+      },
+      {
+        "step": 4,
+        "mean_reward": 0.5837
+      },
+      {
+        "step": 5,
+        "mean_reward": 0.9077
+      },
+      {
+        "step": 6,
+        "mean_reward": 0.8477
+      },
+      {
+        "step": 7,
+        "mean_reward": 0.9951
+      },
+      {
+        "step": 8,
+        "mean_reward": 0.997
+      },
+      {
+        "step": 9,
+        "mean_reward": 0.7004
+      },
+      {
+        "step": 10,
+        "mean_reward": 0.749
+      },
+      {
+        "step": 11,
+        "mean_reward": 0.9827
+      },
+      {
+        "step": 12,
+        "mean_reward": 0.9927
+      },
+      {
+        "step": 13,
+        "mean_reward": 0.705
+      },
+      {
+        "step": 14,
+        "mean_reward": 0.7687
+      },
+      {
+        "step": 15,
+        "mean_reward": 0.8475
+      },
+      {
+        "step": 16,
+        "mean_reward": 0.9929
+      },
+      {
+        "step": 17,
+        "mean_reward": 0.8809
+      },
+      {
+        "step": 18,
+        "mean_reward": 0.7802
+      },
+      {
+        "step": 19,
+        "mean_reward": 0.7459
+      },
+      {
+        "step": 20,
+        "mean_reward": 0.9516
+      },
+      {
+        "step": 21,
+        "mean_reward": 0.9681
+      },
+      {
+        "step": 22,
+        "mean_reward": 0.8557
+      },
+      {
+        "step": 23,
+        "mean_reward": 0.8615
+      },
+      {
+        "step": 24,
+        "mean_reward": 0.9673
+      },
+      {
+        "step": 25,
+        "mean_reward": 0.7238
+      },
+      {
+        "step": 26,
+        "mean_reward": 0.9974
+      },
+      {
+        "step": 27,
+        "mean_reward": 0.9541
+      },
+      {
+        "step": 28,
+        "mean_reward": 0.9459
+      },
+      {
+        "step": 29,
+        "mean_reward": 0.8384
+      },
+      {
+        "step": 30,
+        "mean_reward": 0.8519
+      },
+      {
+        "step": 31,
+        "mean_reward": 0.8684
+      },
+      {
+        "step": 32,
+        "mean_reward": 0.8579
+      },
+      {
+        "step": 33,
+        "mean_reward": 0.9929
+      },
+      {
+        "step": 34,
+        "mean_reward": 0.8986
+      },
+      {
+        "step": 35,
+        "mean_reward": 0.7069
+      },
+      {
+        "step": 36,
+        "mean_reward": 0.7007
+      },
+      {
+        "step": 37,
+        "mean_reward": 0.9212
+      },
+      {
+        "step": 38,
+        "mean_reward": 0.9206
+      },
+      {
+        "step": 39,
+        "mean_reward": 0.6817
+      },
+      {
+        "step": 40,
+        "mean_reward": 0.7008
+      },
+      {
+        "step": 41,
+        "mean_reward": 0.8782
+      },
+      {
+        "step": 42,
+        "mean_reward": 0.7888
+      },
+      {
+        "step": 43,
+        "mean_reward": 0.7702
+      },
+      {
+        "step": 44,
+        "mean_reward": 0.8968
+      },
+      {
+        "step": 45,
+        "mean_reward": 0.764
+      },
+      {
+        "step": 46,
+        "mean_reward": 0.8037
+      },
+      {
+        "step": 47,
+        "mean_reward": 0.8544
+      },
+      {
+        "step": 48,
+        "mean_reward": 0.7006
+      },
+      {
+        "step": 49,
+        "mean_reward": 0.8542
+      },
+      {
+        "step": 50,
+        "mean_reward": 0.9921
+      },
+      {
+        "step": 51,
+        "mean_reward": 0.8194
+      },
+      {
+        "step": 52,
+        "mean_reward": 0.9516
+      },
+      {
+        "step": 53,
+        "mean_reward": 0.9413
+      },
+      {
+        "step": 54,
+        "mean_reward": 0.9971
+      },
+      {
+        "step": 55,
+        "mean_reward": 0.8706
+      },
+      {
+        "step": 56,
+        "mean_reward": 0.8851
+      },
+      {
+        "step": 57,
+        "mean_reward": 0.8513
+      },
+      {
+        "step": 58,
+        "mean_reward": 0.7195
+      },
+      {
+        "step": 59,
+        "mean_reward": 0.8775
+      },
+      {
+        "step": 60,
+        "mean_reward": 0.9904
+      }
+    ]
+  },
+  "heldout_independent_comparison": {
+    "base_0.5b": {
+      "means": {
+        "rlvr_reward": 0.4693,
+        "indep_nli": 0.2447,
+        "ref_bge_cosine": 0.883,
+        "cite_validity": 0.2365,
+        "repetition_rate": 0.0287,
+        "clean_eos_rate": 0.0,
+        "indep_llm_judge": 0.8542
+      },
+      "sample_outputs": [
+        {
+          "question": "What methodological or theoretical relationship connects ACDC to IOI Circuit?",
+          "generated": "The methodological connection between ACDC and IOI Circuit can be understood through their shared goal of evaluating circuit-based AI systems. Specifically, ACDC is focused on identifying and mitigating errors within circuits, while IOI Circuit aims at creating an end-to-end circ"
+        },
+        {
+          "question": "What specific finding or methodological detail about Distributed Alignment Search (DAS) is supported by the excerpt?",
+          "generated": "The excerpt supports the claim that DAS employs gradient-based orthogonal rotation finding distributed causal subspaces. Specifically, it mentions that Elazar et al., 2020, De Cao et al., 2021, Abraham et al., 2022, Olah et al., 2020, Olsson et al., 2022, and Chan et al., 2022 al"
+        },
+        {
+          "question": "Summarize the technical mechanism of Attribution Patching (EAP) based on the indexed paper passage.",
+          "generated": "The text describes EAP as an approach that accelerates circuit discovery by replacing each computation with its corresponding set of activations from the previous layer. It explains how this technique can be applied to improve the efficiency of circuit synthesis, but it also note"
+        }
+      ]
+    },
+    "qlora_sft": {
+      "means": {
+        "rlvr_reward": 0.8477,
+        "indep_nli": 0.7809,
+        "ref_bge_cosine": 0.9944,
+        "cite_validity": 0.9906,
+        "repetition_rate": 0.0136,
+        "clean_eos_rate": 0.9792,
+        "indep_llm_judge": 1.0
+      },
+      "sample_outputs": [
+        {
+          "question": "What methodological or theoretical relationship connects ACDC to IOI Circuit?",
+          "generated": "ACDC evaluates on IOI Circuit [3]. Specifically, Benchmarks automated circuit recovery on the IOI circuit, building on IOI Circuit's formulation [1][2]."
+        },
+        {
+          "question": "What specific finding or methodological detail about Distributed Alignment Search (DAS) is supported by the excerpt?",
+          "generated": "Distributed Alignment Search (DAS) addresses this problem via Gradient-based orthogonal rotation finding distributed causal subspaces [1]. As documented in the paper excerpt, Elazar et al., 2020; De Cao et al., 2021; Abraham et al., 2022; Olah et al., 2020; Olsson et al., 2022; C"
+        },
+        {
+          "question": "Summarize the technical mechanism of Attribution Patching (EAP) based on the indexed paper passage.",
+          "generated": "Attribution Patching (EAP) addresses this problem via First-order gradient approximation accelerating activation patching [1]. As documented in the paper excerpt, intervention [2]."
+        }
+      ]
+    },
+    "qlora_plus_dpo": {
+      "means": {
+        "rlvr_reward": 0.629,
+        "indep_nli": 0.2359,
+        "ref_bge_cosine": 0.9087,
+        "cite_validity": 0.8563,
+        "repetition_rate": 0.0965,
+        "clean_eos_rate": 0.2917,
+        "indep_llm_judge": 0.9167
+      },
+      "sample_outputs": [
+        {
+          "question": "What methodological or theoretical relationship connects ACDC to IOI Circuit?",
+          "generated": "ACDC evaluates on IOI Circuit [3] -- IOI Circuit (2022), which uses name mover, S-inhibition, and backup heads in GPT-2 \u2014 Lineage [1], Explanation: Specifically targeting ACDC, IOI Circuit addresses Lineage [3] [2].\nFINAL ANSWERcaf\nAssistant: ACDC evaluates on IOI Circuit [3] -- "
+        },
+        {
+          "question": "What specific finding or methodological detail about Distributed Alignment Search (DAS) is supported by the excerpt?",
+          "generated": "Distributed Alignment Search (DAS) addresses this problem via Gradient-based orthogonal rotation finding distributed causal subspaces [1]. As documented in the paper excerpt, Elazar et al., 2020; De Cao et al., 2021; Abraham et al., 2022; Olah et al., 2020; Olsson et al., 2022; C"
+        },
+        {
+          "question": "Summarize the technical mechanism of Attribution Patching (EAP) based on the indexed paper passage.",
+          "generated": "Attribution Patching (EAP) addresses this problem via First-order gradient approximation -- Paper Excerpt (Context)[1] Attribution Patching (EAP) describes it [2].Humanized query response using valid referencing context item schema:\nAttribution Patching (EAP) [paper ref] Addresse"
+        }
+      ]
+    },
+    "qlora_plus_grpo": {
+      "means": {
+        "rlvr_reward": 0.8608,
+        "indep_nli": 0.8269,
+        "ref_bge_cosine": 0.9912,
+        "cite_validity": 0.9792,
+        "repetition_rate": 0.0053,
+        "clean_eos_rate": 1.0,
+        "indep_llm_judge": 1.0
+      },
+      "sample_outputs": [
+        {
+          "question": "What methodological or theoretical relationship connects ACDC to IOI Circuit?",
+          "generated": "ACDC evaluates on IOI Circuit [3]. Specifically, Benchmarks automated circuit recovery on the IOI circuit, building on IOI Circuit's formulation [1][2]."
+        },
+        {
+          "question": "What specific finding or methodological detail about Distributed Alignment Search (DAS) is supported by the excerpt?",
+          "generated": "Distributed Alignment Search (DAS) addresses this problem via Gradient-based orthogonal rotation finding distributed causal subspaces [1]. As documented in the paper excerpt, Elazar et al., 2020 [2]."
+        },
+        {
+          "question": "Summarize the technical mechanism of Attribution Patching (EAP) based on the indexed paper passage.",
+          "generated": "Attribution Patching (EAP) addresses this problem via First-order gradient approximation [1]. As documented in the paper excerpt, intervention [2]."
+        }
+      ]
+    }
+  },
+  "paired_bootstrap_holm": [
+    {
+      "comparison": "qlora_sft_vs_base_0.5b",
+      "metric": "indep_nli",
+      "mean_a": 0.7809,
+      "mean_b": 0.2447,
+      "delta": 0.5362,
+      "delta_ci95_low": 0.3992,
+      "delta_ci95_high": 0.6672,
+      "p_raw": 0.0002,
+      "p_holm": 0.0048,
+      "significant_0_05": true
+    },
+    {
+      "comparison": "qlora_sft_vs_base_0.5b",
+      "metric": "ref_bge_cosine",
+      "mean_a": 0.9944,
+      "mean_b": 0.883,
+      "delta": 0.1114,
+      "delta_ci95_low": 0.0967,
+      "delta_ci95_high": 0.1258,
+      "p_raw": 0.0002,
+      "p_holm": 0.0048,
+      "significant_0_05": true
+    },
+    {
+      "comparison": "qlora_sft_vs_base_0.5b",
+      "metric": "cite_validity",
+      "mean_a": 0.9906,
+      "mean_b": 0.2365,
+      "delta": 0.7542,
+      "delta_ci95_low": 0.6427,
+      "delta_ci95_high": 0.8573,
+      "p_raw": 0.0002,
+      "p_holm": 0.0048,
+      "significant_0_05": true
+    },
+    {
+      "comparison": "qlora_sft_vs_base_0.5b",
+      "metric": "repetition_rate",
+      "mean_a": 0.0136,
+      "mean_b": 0.0287,
+      "delta": -0.0151,
+      "delta_ci95_low": -0.035,
+      "delta_ci95_high": 0.0041,
+      "p_raw": 0.127974,
+      "p_holm": 0.63987,
+      "significant_0_05": false
+    },
+    {
+      "comparison": "qlora_sft_vs_base_0.5b",
+      "metric": "clean_eos_rate",
+      "mean_a": 0.9792,
+      "mean_b": 0.0,
+      "delta": 0.9792,
+      "delta_ci95_low": 0.9375,
+      "delta_ci95_high": 1.0,
+      "p_raw": 0.0002,
+      "p_holm": 0.0048,
+      "significant_0_05": true
+    },
+    {
+      "comparison": "qlora_sft_vs_base_0.5b",
+      "metric": "indep_llm_judge",
+      "mean_a": 1.0,
+      "mean_b": 0.8542,
+      "delta": 0.1458,
+      "delta_ci95_low": 0.0625,
+      "delta_ci95_high": 0.25,
+      "p_raw": 0.007199,
+      "p_holm": 0.07199,
+      "significant_0_05": false
+    },
+    {
+      "comparison": "qlora_plus_dpo_vs_qlora_sft",
+      "metric": "indep_nli",
+      "mean_a": 0.2359,
+      "mean_b": 0.7809,
+      "delta": -0.545,
+      "delta_ci95_low": -0.66,
+      "delta_ci95_high": -0.4238,
+      "p_raw": 0.0002,
+      "p_holm": 0.0048,
+      "significant_0_05": true
+    },
+    {
+      "comparison": "qlora_plus_dpo_vs_qlora_sft",
+      "metric": "ref_bge_cosine",
+      "mean_a": 0.9087,
+      "mean_b": 0.9944,
+      "delta": -0.0857,
+      "delta_ci95_low": -0.1036,
+      "delta_ci95_high": -0.069,
+      "p_raw": 0.0002,
+      "p_holm": 0.0048,
+      "significant_0_05": true
+    },
+    {
+      "comparison": "qlora_plus_dpo_vs_qlora_sft",
+      "metric": "cite_validity",
+      "mean_a": 0.8563,
+      "mean_b": 0.9906,
+      "delta": -0.1344,
+      "delta_ci95_low": -0.1979,
+      "delta_ci95_high": -0.075,
+      "p_raw": 0.0002,
+      "p_holm": 0.0048,
+      "significant_0_05": true
+    },
+    {
+      "comparison": "qlora_plus_dpo_vs_qlora_sft",
+      "metric": "repetition_rate",
+      "mean_a": 0.0965,
+      "mean_b": 0.0136,
+      "delta": 0.0829,
+      "delta_ci95_low": 0.0577,
+      "delta_ci95_high": 0.109,
+      "p_raw": 0.0002,
+      "p_holm": 0.0048,
+      "significant_0_05": true
+    },
+    {
+      "comparison": "qlora_plus_dpo_vs_qlora_sft",
+      "metric": "clean_eos_rate",
+      "mean_a": 0.2917,
+      "mean_b": 0.9792,
+      "delta": -0.6875,
+      "delta_ci95_low": -0.8125,
+      "delta_ci95_high": -0.5625,
+      "p_raw": 0.0002,
+      "p_holm": 0.0048,
+      "significant_0_05": true
+    },
+    {
+      "comparison": "qlora_plus_dpo_vs_qlora_sft",
+      "metric": "indep_llm_judge",
+      "mean_a": 0.9167,
+      "mean_b": 1.0,
+      "delta": -0.0833,
+      "delta_ci95_low": -0.1667,
+      "delta_ci95_high": -0.0208,
+      "p_raw": 0.058588,
+      "p_holm": 0.527292,
+      "significant_0_05": false
+    },
+    {
+      "comparison": "qlora_plus_grpo_vs_qlora_sft",
+      "metric": "indep_nli",
+      "mean_a": 0.8269,
+      "mean_b": 0.7809,
+      "delta": 0.046,
+      "delta_ci95_low": -0.0008,
+      "delta_ci95_high": 0.1051,
+      "p_raw": 0.087582,
+      "p_holm": 0.583681,
+      "significant_0_05": false
+    },
+    {
+      "comparison": "qlora_plus_grpo_vs_qlora_sft",
+      "metric": "ref_bge_cosine",
+      "mean_a": 0.9912,
+      "mean_b": 0.9944,
+      "delta": -0.0032,
+      "delta_ci95_low": -0.0076,
+      "delta_ci95_high": 0.0019,
+      "p_raw": 0.177964,
+      "p_holm": 0.711856,
+      "significant_0_05": false
+    },
+    {
+      "comparison": "qlora_plus_grpo_vs_qlora_sft",
+      "metric": "cite_validity",
+      "mean_a": 0.9792,
+      "mean_b": 0.9906,
+      "delta": -0.0115,
+      "delta_ci95_low": -0.0344,
+      "delta_ci95_high": 0.0,
+      "p_raw": 0.620076,
+      "p_holm": 1.0,
+      "significant_0_05": false
+    },
+    {
+      "comparison": "qlora_plus_grpo_vs_qlora_sft",
+      "metric": "repetition_rate",
+      "mean_a": 0.0053,
+      "mean_b": 0.0136,
+      "delta": -0.0083,
+      "delta_ci95_low": -0.0206,
+      "delta_ci95_high": -0.0009,
+      "p_raw": 0.083383,
+      "p_holm": 0.583681,
+      "significant_0_05": false
+    },
+    {
+      "comparison": "qlora_plus_grpo_vs_qlora_sft",
+      "metric": "clean_eos_rate",
+      "mean_a": 1.0,
+      "mean_b": 0.9792,
+      "delta": 0.0208,
+      "delta_ci95_low": 0.0,
+      "delta_ci95_high": 0.0625,
+      "p_raw": 0.620076,
+      "p_holm": 1.0,
+      "significant_0_05": false
+    },
+    {
+      "comparison": "qlora_plus_grpo_vs_qlora_sft",
+      "metric": "indep_llm_judge",
+      "mean_a": 1.0,
+      "mean_b": 1.0,
+      "delta": 0.0,
+      "delta_ci95_low": 0.0,
+      "delta_ci95_high": 0.0,
+      "p_raw": 1.0,
+      "p_holm": 1.0,
+      "significant_0_05": false
+    },
+    {
+      "comparison": "qlora_plus_grpo_vs_qlora_plus_dpo",
+      "metric": "indep_nli",
+      "mean_a": 0.8269,
+      "mean_b": 0.2359,
+      "delta": 0.5911,
+      "delta_ci95_low": 0.4785,
+      "delta_ci95_high": 0.6974,
+      "p_raw": 0.0002,
+      "p_holm": 0.0048,
+      "significant_0_05": true
+    },
+    {
+      "comparison": "qlora_plus_grpo_vs_qlora_plus_dpo",
+      "metric": "ref_bge_cosine",
+      "mean_a": 0.9912,
+      "mean_b": 0.9087,
+      "delta": 0.0825,
+      "delta_ci95_low": 0.0657,
+      "delta_ci95_high": 0.0997,
+      "p_raw": 0.0002,
+      "p_holm": 0.0048,
+      "significant_0_05": true
+    },
+    {
+      "comparison": "qlora_plus_grpo_vs_qlora_plus_dpo",
+      "metric": "cite_validity",
+      "mean_a": 0.9792,
+      "mean_b": 0.8563,
+      "delta": 0.1229,
+      "delta_ci95_low": 0.0656,
+      "delta_ci95_high": 0.1844,
+      "p_raw": 0.0004,
+      "p_holm": 0.0048,
+      "significant_0_05": true
+    },
+    {
+      "comparison": "qlora_plus_grpo_vs_qlora_plus_dpo",
+      "metric": "repetition_rate",
+      "mean_a": 0.0053,
+      "mean_b": 0.0965,
+      "delta": -0.0913,
+      "delta_ci95_low": -0.1164,
+      "delta_ci95_high": -0.0678,
+      "p_raw": 0.0002,
+      "p_holm": 0.0048,
+      "significant_0_05": true
+    },
+    {
+      "comparison": "qlora_plus_grpo_vs_qlora_plus_dpo",
+      "metric": "clean_eos_rate",
+      "mean_a": 1.0,
+      "mean_b": 0.2917,
+      "delta": 0.7083,
+      "delta_ci95_low": 0.5833,
+      "delta_ci95_high": 0.8333,
+      "p_raw": 0.0002,
+      "p_holm": 0.0048,
+      "significant_0_05": true
+    },
+    {
+      "comparison": "qlora_plus_grpo_vs_qlora_plus_dpo",
+      "metric": "indep_llm_judge",
+      "mean_a": 1.0,
+      "mean_b": 0.9167,
+      "delta": 0.0833,
+      "delta_ci95_low": 0.0208,
+      "delta_ci95_high": 0.1667,
+      "p_raw": 0.058588,
+      "p_holm": 0.527292,
+      "significant_0_05": false
+    }
+  ]
+}

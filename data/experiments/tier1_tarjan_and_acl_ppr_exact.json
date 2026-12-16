@@ -1,0 +1,137 @@
+{
+  "tarjan_realistic_scaling": {
+    "connected_barabasi_albert": [
+      {
+        "topology": "connected_barabasi_albert",
+        "total_nodes": 10000,
+        "total_edges": 20002,
+        "affected_component_size": 10000,
+        "full_recompute_ms": 40.34,
+        "incremental_mean_ms": 53.34,
+        "speedup": 0.76,
+        "exact_parity": true,
+        "initial_bridges": 0,
+        "initial_articulations": 0
+      },
+      {
+        "topology": "connected_barabasi_albert",
+        "total_nodes": 50000,
+        "total_edges": 100002,
+        "affected_component_size": 50000,
+        "full_recompute_ms": 337.88,
+        "incremental_mean_ms": 444.96,
+        "speedup": 0.76,
+        "exact_parity": true,
+        "initial_bridges": 0,
+        "initial_articulations": 0
+      },
+      {
+        "topology": "connected_barabasi_albert",
+        "total_nodes": 100000,
+        "total_edges": 200002,
+        "affected_component_size": 100000,
+        "full_recompute_ms": 737.0,
+        "incremental_mean_ms": 914.58,
+        "speedup": 0.81,
+        "exact_parity": true,
+        "initial_bridges": 0,
+        "initial_articulations": 0
+      }
+    ],
+    "component_size_and_merge_scaling": [
+      {
+        "total_graph_nodes": 50000,
+        "full_recompute_ms": 203.19,
+        "intra_component_size": 50,
+        "intra_mean_ms": 0.195,
+        "intra_speedup_vs_full": 1039.8,
+        "merge_result_component_size": 100,
+        "merge_edit_ms": 0.261,
+        "merge_speedup_vs_full": 777.9
+      },
+      {
+        "total_graph_nodes": 50000,
+        "full_recompute_ms": 203.19,
+        "intra_component_size": 250,
+        "intra_mean_ms": 0.545,
+        "intra_speedup_vs_full": 372.8,
+        "merge_result_component_size": 500,
+        "merge_edit_ms": 1.353,
+        "merge_speedup_vs_full": 150.2
+      },
+      {
+        "total_graph_nodes": 50000,
+        "full_recompute_ms": 203.19,
+        "intra_component_size": 1000,
+        "intra_mean_ms": 3.36,
+        "intra_speedup_vs_full": 60.5,
+        "merge_result_component_size": 2000,
+        "merge_edit_ms": 6.347,
+        "merge_speedup_vs_full": 32.0
+      },
+      {
+        "total_graph_nodes": 50000,
+        "full_recompute_ms": 203.19,
+        "intra_component_size": 5000,
+        "intra_mean_ms": 17.295,
+        "intra_speedup_vs_full": 11.7,
+        "merge_result_component_size": 10000,
+        "merge_edit_ms": 35.521,
+        "merge_speedup_vs_full": 5.7
+      },
+      {
+        "total_graph_nodes": 50000,
+        "full_recompute_ms": 203.19,
+        "intra_component_size": 15000,
+        "intra_mean_ms": 54.811,
+        "intra_speedup_vs_full": 3.7,
+        "merge_result_component_size": 30000,
+        "merge_edit_ms": 134.782,
+        "merge_speedup_vs_full": 1.5
+      }
+    ],
+    "multi_community_final_parity": true
+  },
+  "acl_local_ppr_scaling": [
+    {
+      "total_nodes": 10000,
+      "total_edges": 19997,
+      "global_ppr_ms": 150.74,
+      "acl_local_ppr_ms": 3.465,
+      "speedup": 43.5,
+      "acl_vertices_touched": 524,
+      "pct_graph_touched": 5.24,
+      "top20_overlap_vs_global": 0.9
+    },
+    {
+      "total_nodes": 25000,
+      "total_edges": 49997,
+      "global_ppr_ms": 577.74,
+      "acl_local_ppr_ms": 4.321,
+      "speedup": 133.7,
+      "acl_vertices_touched": 460,
+      "pct_graph_touched": 1.84,
+      "top20_overlap_vs_global": 0.9
+    },
+    {
+      "total_nodes": 50000,
+      "total_edges": 99997,
+      "global_ppr_ms": 1456.97,
+      "acl_local_ppr_ms": 6.604,
+      "speedup": 220.6,
+      "acl_vertices_touched": 476,
+      "pct_graph_touched": 0.95,
+      "top20_overlap_vs_global": 0.95
+    },
+    {
+      "total_nodes": 100000,
+      "total_edges": 199997,
+      "global_ppr_ms": 4051.05,
+      "acl_local_ppr_ms": 7.359,
+      "speedup": 550.5,
+      "acl_vertices_touched": 506,
+      "pct_graph_touched": 0.51,
+      "top20_overlap_vs_global": 0.8
+    }
+  ]
+}

@@ -1,0 +1,2498 @@
+[
+  {
+    "chunk_id": "mi_02_induction_heads_2022::p1::c0",
+    "paper_id": "mi_02_induction_heads_2022",
+    "paper_title": "In-context Learning and Induction Heads",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "Transformer Circuits Thread AUTHORS Catherine Olsson , Nelson Elhage , Neel Nanda , Nicholas Joseph, Nova DasSarma, Tom Henighan, Ben Mann, Amanda Askell, Yuntao Bai, Anna Chen, Tom Conerly, Dawn Drain, Deep Ganguli, Zac Hatfield-Dodds, Danny Hernandez, Scott Johnston, Andy Jones, Jackson Kernion, Liane Lovitt, Kamal Ndousse, Dario Amodei, Tom Brown, Jack Clark, Jared Kaplan, Sam McCandlish, Chris Olah AFFILIATION Anthropic PUBLISHED Mar 8, 2022 * Core Research Contributor; \u2020 Core Infrastructure Contributor; \u2021 Correspondence to ; Author contributions statement below. In-context Learning and Induction Heads \u2217 \u2217 \u2217",
+    "entity_ids": [
+      "induction_heads",
+      "circuits_olah"
+    ]
+  },
+  {
+    "chunk_id": "mi_02_induction_heads_2022::p1::c1",
+    "paper_id": "mi_02_induction_heads_2022",
+    "paper_title": "In-context Learning and Induction Heads",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "tement below. In-context Learning and Induction Heads \u2217 \u2217 \u2217 \u2020 \u2020 \u2020 \u2020 \u2021 Abstract: \u201cInduction heads\u201d are attention heads that implement a simple algorithm to complete token sequences like [A][B] \u2026 [A] \u2192 [B]. In this work, we present preliminary and indirect evidence for a hypothesis that induction heads might constitute the mechanism for the majority of all \u201cincontext learning\u201d in large transformer models (i.e. decreasing loss at increasing token indices). We find that induction heads develop at precisely the same point as a sudden sharp increase in incontext learning ability, visible as a bump in the training loss.",
+    "entity_ids": [
+      "induction_heads",
+      "circuits_olah"
+    ]
+  },
+  {
+    "chunk_id": "mi_02_induction_heads_2022::p1::c2",
+    "paper_id": "mi_02_induction_heads_2022",
+    "paper_title": "In-context Learning and Induction Heads",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "xt learning ability, visible as a bump in the training loss. We present six complementary lines of evidence, arguing that induction heads may be the mechanistic source of general in-context learning in transformer models of any size. For small attention-only models, we present strong, causal evidence; for larger models with MLPs, we present correlational evidence. We recommend reading this paper as an HTML article. As Transformer generative models continue to scale and gain increasing real world use, addressing their associated safety problems becomes increasingly important. Mechanistic interpretability \u2013 attempt",
+    "entity_ids": [
+      "induction_heads",
+      "circuits_olah"
+    ]
+  },
+  {
+    "chunk_id": "mi_02_induction_heads_2022::p1::c3",
+    "paper_id": "mi_02_induction_heads_2022",
+    "paper_title": "In-context Learning and Induction Heads",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "creasingly important. Mechanistic interpretability \u2013 attempting to reverse engineer the detailed computations performed by the model \u2013 offers one possible avenue for addressing these safety issues. If we can understand the internal structures that cause Transformer models to produce the outputs they do, then we may be able to address current safety problems more systematically, as well as anticipating safety problems in future more powerful models. 1",
+    "entity_ids": [
+      "induction_heads",
+      "circuits_olah"
+    ]
+  },
+  {
+    "chunk_id": "mi_02_induction_heads_2022::p2::c4",
+    "paper_id": "mi_02_induction_heads_2022",
+    "paper_title": "In-context Learning and Induction Heads",
+    "section_heading": "Abstract",
+    "page_number": 2,
+    "text": "In the past, mechanistic interpretability has largely focused on CNN vision models , but recently, we presented some very preliminary progress on mechanistic interpretability for Transformer language models\u200b . Specifically, in our prior work we developed a mathematical framework for decomposing the operations of transformers, which allowed us to make sense of small (1 and 2 layer attention-only) models and give a near-complete account of how they function. Perhaps the most interesting finding was the induction head, a circuit whose function is to look back over the sequence for previous instances of the current t",
+    "entity_ids": [
+      "induction_heads",
+      "circuits_olah"
+    ]
+  },
+  {
+    "chunk_id": "mi_02_induction_heads_2022::p2::c5",
+    "paper_id": "mi_02_induction_heads_2022",
+    "paper_title": "In-context Learning and Induction Heads",
+    "section_heading": "Abstract",
+    "page_number": 2,
+    "text": "ck over the sequence for previous instances of the current token (call it A ), find the token that came after it last time (call it B ), and then predict that the same completion will occur again (e.g. forming the sequence [A][B] \u2026 [A] \u2192 [B] ). In other words, induction heads \u201ccomplete the pattern\u201d by copying and completing sequences that have occurred before. Mechanically, induction heads in our models are implemented by a circuit of two attention heads: the first head is a \u201cprevious token head\u201d which copies information from the previous token into the next token, while the second head (the actual \u201cinduction hea",
+    "entity_ids": [
+      "induction_heads",
+      "circuits_olah"
+    ]
+  },
+  {
+    "chunk_id": "mi_02_induction_heads_2022::p2::c6",
+    "paper_id": "mi_02_induction_heads_2022",
+    "paper_title": "In-context Learning and Induction Heads",
+    "section_heading": "Abstract",
+    "page_number": 2,
+    "text": "next token, while the second head (the actual \u201cinduction head\u201d) uses that information to find tokens preceded by the present token. For 2-layer attention-only models, we were able to show precisely that induction heads implement this pattern copying behavior and appear to be the primary source of in-context learning. [6] [7] 2 Ultimately, however, our goal is to reverse-engineer frontier language models (which often contain hundreds of layers and billions or trillions of parameters), not merely 2-layer attention-only models. Unfortunately, both the presence of many layers, and the presence of MLPs, makes it much",
+    "entity_ids": [
+      "induction_heads",
+      "circuits_olah"
+    ]
+  },
+  {
+    "chunk_id": "mi_02_induction_heads_2022::p2::c7",
+    "paper_id": "mi_02_induction_heads_2022",
+    "paper_title": "In-context Learning and Induction Heads",
+    "section_heading": "Abstract",
+    "page_number": 2,
+    "text": "nce of many layers, and the presence of MLPs, makes it much more difficult to mathematically pin down the precise circuitry of these models. However, a different approach is possible: by empirically observing, perturbing, and studying the learning process and the formation of various structures, we can try to assemble an indirect case for what might be happening mechanistically inside the network. This is somewhat similar to how a neuroscientist might gain understanding of how part of the brain functions by looking at neural development over time, studying patients with an injury to that part of the brain, pertur",
+    "entity_ids": [
+      "induction_heads",
+      "circuits_olah"
+    ]
+  },
+  {
+    "chunk_id": "mi_03_superposition_2022::p1::c0",
+    "paper_id": "mi_03_superposition_2022",
+    "paper_title": "Toy Models of Superposition",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "Transformer Circuits Thread AUTHORS Nelson Elhage , Tristan Hume , Catherine Olsson , Nicholas Schiefer , Tom Henighan, Shauna Kravec, Zac Hatfield-Dodds, Robert Lasenby, Dawn Drain, Carol Chen, Roger Grosse, Sam McCandlish, Jared Kaplan, Dario Amodei, Martin Wattenberg , Christopher Olah AFFILIATIONS Anthropic, Harvard PUBLISHED * Core Research Contributor; \u2021 Correspondence to ; Author contributions statement below. Toy Models of Superposition \u2217 \u2217 \u2217 \u2217 \u2217 \u2021 Abstract: Neural networks often pack many unrelated concepts into a single neuron \u2013 a puzzling phenomenon known as 'polysemanticity' which makes interpretabili",
+    "entity_ids": [
+      "superposition",
+      "circuits_olah"
+    ]
+  },
+  {
+    "chunk_id": "mi_03_superposition_2022::p1::c1",
+    "paper_id": "mi_03_superposition_2022",
+    "paper_title": "Toy Models of Superposition",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "omenon known as 'polysemanticity' which makes interpretability much more challenging. This paper provides a toy model where polysemanticity can be fully understood, arising as a result of models storing additional sparse features in \"superposition.\" We demonstrate the existence of a phase change, a surprising connection to the geometry of uniform polytopes, and evidence of a link to adversarial examples. We also discuss potential implications for mechanistic interpretability. We recommend reading this paper as an HTML article. It would be very convenient if the individual neurons of artificial neural networks cor",
+    "entity_ids": [
+      "superposition",
+      "circuits_olah"
+    ]
+  },
+  {
+    "chunk_id": "mi_03_superposition_2022::p1::c2",
+    "paper_id": "mi_03_superposition_2022",
+    "paper_title": "Toy Models of Superposition",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "if the individual neurons of artificial neural networks corresponded to cleanly interpretable features of the input. For example, in an \u201cideal\u201d ImageNet classifier, each neuron would fire only in the presence of a specific visual feature, such as the color red, a leftfacing curve, or a dog snout. Empirically, in models we have studied, some of the neurons do cleanly map to features. But it isn't always the case that features correspond so cleanly to neurons, especially in large language models where it actually seems rare for neurons to correspond to clean features. This brings up many questions. Why is it that",
+    "entity_ids": [
+      "superposition",
+      "circuits_olah"
+    ]
+  },
+  {
+    "chunk_id": "mi_03_superposition_2022::p1::c3",
+    "paper_id": "mi_03_superposition_2022",
+    "paper_title": "Toy Models of Superposition",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "ean features. This brings up many questions. Why is it that neurons sometimes align with features and sometimes don't? Why do some models and tasks have many of these clean neurons, while they're vanishingly rare in others? In this paper, we use toy models \u2014 small ReLU networks trained on synthetic data with sparse input features \u2014 to investigate how and when models represent more features than they have dimensions. We call this phenomenon superposition. When features are sparse, superposition allows compression beyond what a linear model would do, at the cost of \"interference\" that requires nonlinear filtering.",
+    "entity_ids": [
+      "superposition",
+      "circuits_olah"
+    ]
+  },
+  {
+    "chunk_id": "mi_03_superposition_2022::p1::c4",
+    "paper_id": "mi_03_superposition_2022",
+    "paper_title": "Toy Models of Superposition",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "e cost of \"interference\" that requires nonlinear filtering. Consider a toy model where we train an embedding of five features of varying importance in two dimensions, add a ReLU afterwards for filtering, and vary the sparsity of the features. With dense features, the model learns to represent an orthogonal basis of the most important two features (similar to what Principal Component Analysis might give us), and the other three features are not represented. But if we make the features sparse, this changes: 1",
+    "entity_ids": [
+      "superposition",
+      "circuits_olah"
+    ]
+  },
+  {
+    "chunk_id": "mi_03_superposition_2022::p2::c5",
+    "paper_id": "mi_03_superposition_2022",
+    "paper_title": "Toy Models of Superposition",
+    "section_heading": "Abstract",
+    "page_number": 2,
+    "text": "This figure and a few others can be reproduced using the toy model framework Colab notebook in our Github repo Not only can models store additional features in superposition by tolerating some interference, but we'll show that, at least in certain limited cases, models can perform computation while in superposition. (In particular, we'll show that models can put simple circuits computing the absolute value function in superposition.) This leads us to hypothesize that the neural networks we observe in practice are in some sense noisily simulating larger, highly sparse networks. In other words, it's possible that m",
+    "entity_ids": [
+      "superposition",
+      "circuits_olah"
+    ]
+  },
+  {
+    "chunk_id": "mi_03_superposition_2022::p2::c6",
+    "paper_id": "mi_03_superposition_2022",
+    "paper_title": "Toy Models of Superposition",
+    "section_heading": "Abstract",
+    "page_number": 2,
+    "text": "highly sparse networks. In other words, it's possible that models we train can be thought of as doing \u201cthe same thing as\u201d an imagined muchlarger model, representing the exact same features but with no interference. Feature superposition isn't a novel idea. A number of previous interpretability papers have speculated about it , and it's very closely related to the long-studied topic of compressed sensing in mathematics , as well as the ideas of distributed, dense, and population codes in neuroscience and deep learning . What, then, is the contribution of this paper? For interpretability researchers, our main contr",
+    "entity_ids": [
+      "superposition",
+      "circuits_olah"
+    ]
+  },
+  {
+    "chunk_id": "mi_03_superposition_2022::p2::c7",
+    "paper_id": "mi_03_superposition_2022",
+    "paper_title": "Toy Models of Superposition",
+    "section_heading": "Abstract",
+    "page_number": 2,
+    "text": "this paper? For interpretability researchers, our main contribution is providing a direct demonstration that superposition occurs in artificial neural networks given a relatively natural setup, suggesting this may also occur in practice. We offer a theory of when and why this occurs, revealing a phase diagram for superposition. We also discover that, at least in our toy model, superposition exhibits complex geometric structure. But our results may also be of broader interest. We find preliminary evidence that superposition may be linked to adversarial examples and grokking, and might also suggest a theory for the",
+    "entity_ids": [
+      "superposition",
+      "circuits_olah"
+    ]
+  },
+  {
+    "chunk_id": "mi_04_activation_patching_2022::p1::c0",
+    "paper_id": "mi_04_activation_patching_2022",
+    "paper_title": "Locating and Editing Factual Associations in GPT (ROME)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "Locating and Editing Factual Associations in GPT Kevin Meng\u2217 MIT CSAIL David Bau\u2217 Northeastern University Alex Andonian MIT CSAIL Yonatan Belinkov\u2020 Technion \u2013 IIT Abstract We analyze the storage and recall of factual associations in autoregressive transformer language models, finding evidence that these associations correspond to localized, directly-editable computations. We first develop a causal intervention for identifying neuron activations that are decisive in a model\u2019s factual predictions. This reveals a distinct set of steps in middle-layer feed-forward modules that mediate factual predictions while proces",
+    "entity_ids": [
+      "activation_patching",
+      "circuits_olah",
+      "causal_abstraction"
+    ]
+  },
+  {
+    "chunk_id": "mi_04_activation_patching_2022::p1::c1",
+    "paper_id": "mi_04_activation_patching_2022",
+    "paper_title": "Locating and Editing Factual Associations in GPT (ROME)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "orward modules that mediate factual predictions while processing subject tokens. To test our hypothesis that these computations correspond to factual association recall, we modify feedforward weights to update specific factual associations using Rank-One Model Editing (ROME). We find that ROME is effective on a standard zero-shot relation extraction (zsRE) model-editing task. We also evaluate ROME on a new dataset of difficult counterfactual assertions, on which it simultaneously maintains both specificity and generalization, whereas other methods sacrifice one or another. Our results confirm an important role fo",
+    "entity_ids": [
+      "activation_patching",
+      "circuits_olah",
+      "causal_abstraction"
+    ]
+  },
+  {
+    "chunk_id": "mi_04_activation_patching_2022::p1::c2",
+    "paper_id": "mi_04_activation_patching_2022",
+    "paper_title": "Locating and Editing Factual Associations in GPT (ROME)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "ice one or another. Our results confirm an important role for mid-layer feed-forward modules in storing factual associations and suggest that direct manipulation of computational mechanisms may be a feasible approach for model editing. The code, dataset, visualizations, and an interactive demo notebook are available at https://rome.baulab.info/. 1 Introduction Where does a large language model store its facts? In this paper, we report evidence that factual associations in GPT correspond to a localized computation that can be directly edited. Large language models can predict factual statements about the world (Pe",
+    "entity_ids": [
+      "activation_patching",
+      "circuits_olah",
+      "causal_abstraction"
+    ]
+  },
+  {
+    "chunk_id": "mi_04_activation_patching_2022::p1::c3",
+    "paper_id": "mi_04_activation_patching_2022",
+    "paper_title": "Locating and Editing Factual Associations in GPT (ROME)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "ge models can predict factual statements about the world (Petroni et al., 2019; Jiang et al., 2020; Roberts et al., 2020). For example, given the prefix \u201cThe Space Needle is located in the city of,\u201d GPT will reliably predict the true answer: \u201cSeattle\u201d (Figure 1a). Factual knowledge has been observed to emerge in both autoregressive GPT models (Radford et al., 2019; Brown et al., 2020) and masked BERT models (Devlin et al., 2019). In this paper, we investigate how such factual associations are stored within GPT-like autoregressive transformer models. Although many of the largest neural networks in use today are au",
+    "entity_ids": [
+      "activation_patching",
+      "circuits_olah",
+      "causal_abstraction"
+    ]
+  },
+  {
+    "chunk_id": "mi_04_activation_patching_2022::p1::c4",
+    "paper_id": "mi_04_activation_patching_2022",
+    "paper_title": "Locating and Editing Factual Associations in GPT (ROME)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "ough many of the largest neural networks in use today are autoregressive, the way that they store knowledge remains under-explored. Some research has been done for masked models (Petroni et al., 2019; Jiang et al., 2020; Elazar et al., 2021a; Geva et al., 2021; Dai et al., 2022; De Cao et al., 2021), but GPT has architectural differences such as unidirectional attention and generation capabilities that provide an opportunity for new insights. We use two approaches. First, we trace the causal effects of hidden state activations within GPT using causal mediation analysis (Pearl, 2001; Vig et al., 2020b) to identify",
+    "entity_ids": [
+      "activation_patching",
+      "circuits_olah",
+      "causal_abstraction"
+    ]
+  },
+  {
+    "chunk_id": "mi_04_activation_patching_2022::p1::c5",
+    "paper_id": "mi_04_activation_patching_2022",
+    "paper_title": "Locating and Editing Factual Associations in GPT (ROME)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "iation analysis (Pearl, 2001; Vig et al., 2020b) to identify the specific modules that mediate recall of a fact about a subject (Figure 1). Our analysis reveals that feedforward MLPs at a range of middle layers are decisive when processing the last token of the subject name (Figures 1b,2b,3). Second, we test this finding in model weights by introducing a Rank-One Model Editing method (ROME) to alter the parameters that determine a feedfoward layer\u2019s behavior at the decisive token. \u2217Equal contribution. Correspondence to , . \u2020Supported by the Viterbi Fellowship in the Center for Computer Engineering at the Technion",
+    "entity_ids": [
+      "activation_patching",
+      "circuits_olah",
+      "causal_abstraction"
+    ]
+  },
+  {
+    "chunk_id": "mi_04_activation_patching_2022::p2::c6",
+    "paper_id": "mi_04_activation_patching_2022",
+    "paper_title": "Locating and Editing Factual Associations in GPT (ROME)",
+    "section_heading": "Abstract",
+    "page_number": 2,
+    "text": "Seattle (correct output) downtown in is le Need Space The Clean run (a) Corrupted subject run (b) Patch clean states (c) downtown in is le* Need* Space* The* * * * * ? (corrupted output) hi (l) state attention MLP Note when output is fixed (d) example flow * corrupted embedding early site late site (e) (f) (g) early site late site Figure 1: Causal Traces compute the causal effect of neuron activations by running the network twice: (a) once normally, and (b) once where we corrupt the subject token and then (c) restore selected internal activations to their clean value. (d) Some sets of activations cause the output",
+    "entity_ids": [
+      "activation_patching",
+      "circuits_olah",
+      "causal_abstraction"
+    ]
+  },
+  {
+    "chunk_id": "mi_04_activation_patching_2022::p2::c7",
+    "paper_id": "mi_04_activation_patching_2022",
+    "paper_title": "Locating and Editing Factual Associations in GPT (ROME)",
+    "section_heading": "Abstract",
+    "page_number": 2,
+    "text": "r clean value. (d) Some sets of activations cause the output to return to the original prediction; the light blue path shows an example of information flow. The causal impact on output probability is mapped for the effect of (e) each hidden state on the prediction, (f) only MLP activations, and (g) only attention activations. Despite the simplicity of the intervention, we find that ROME is similarly effective to other modelediting approaches on a standard zero-shot relation extraction benchmark (Section 3.2). To evaluate ROME\u2019s impact on more difficult cases, we introduce a dataset of counterfactual assertions (S",
+    "entity_ids": [
+      "activation_patching",
+      "circuits_olah",
+      "causal_abstraction"
+    ]
+  },
+  {
+    "chunk_id": "mi_05_ioi_circuit_2022::p1::c0",
+    "paper_id": "mi_05_ioi_circuit_2022",
+    "paper_title": "Interpretability in the Wild: a Circuit for Indirect Object Identification",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "INTERPRETABILITY IN THE WILD: A CIRCUIT FOR INDIRECT OBJECT IDENTIFICATION IN GPT-2 SMALL Kevin Wang1, Alexandre Variengien1, Arthur Conmy1, Buck Shlegeris1 & Jacob Steinhardt1,2 1Redwood Research 2UC Berkeley , , , , ABSTRACT Research in mechanistic interpretability seeks to explain behaviors of machine learning (ML) models in terms of their internal components. However, most previous work either focuses on simple behaviors in small models or describes complicated behaviors in larger models with broad strokes. In this work, we bridge this gap by presenting an explanation for how GPT-2 small performs a natural la",
+    "entity_ids": [
+      "ioi_circuit",
+      "path_patching",
+      "activation_patching"
+    ]
+  },
+  {
+    "chunk_id": "mi_05_ioi_circuit_2022::p1::c1",
+    "paper_id": "mi_05_ioi_circuit_2022",
+    "paper_title": "Interpretability in the Wild: a Circuit for Indirect Object Identification",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "ing an explanation for how GPT-2 small performs a natural language task called indirect object identification (IOI). Our explanation encompasses 26 attention heads grouped into 7 main classes, which we discovered using a combination of interpretability approaches relying on causal interventions. To our knowledge, this investigation is the largest end-to-end attempt at reverse-engineering a natural behavior \u201cin the wild\u201d in a language model. We evaluate the reliability of our explanation using three quantitative criteria\u2013faithfulness, completeness and minimality. Though these criteria support our explanation, they",
+    "entity_ids": [
+      "ioi_circuit",
+      "path_patching",
+      "activation_patching"
+    ]
+  },
+  {
+    "chunk_id": "mi_05_ioi_circuit_2022::p1::c2",
+    "paper_id": "mi_05_ioi_circuit_2022",
+    "paper_title": "Interpretability in the Wild: a Circuit for Indirect Object Identification",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "imality. Though these criteria support our explanation, they also point to remaining gaps in our understanding. Our work provides evidence that a mechanistic understanding of large ML models is feasible, pointing toward opportunities to scale our understanding to both larger models and more complex tasks. Code for all experiments is available at https://github.com/redwoodresearch/Easy-Transformer. 1 INTRODUCTION Transformer-based language models (Vaswani et al., 2017; Brown et al., 2020) have demonstrated an impressive suite of capabilities but largely remain black boxes. Understanding these models is difficult b",
+    "entity_ids": [
+      "ioi_circuit",
+      "path_patching",
+      "activation_patching"
+    ]
+  },
+  {
+    "chunk_id": "mi_05_ioi_circuit_2022::p1::c3",
+    "paper_id": "mi_05_ioi_circuit_2022",
+    "paper_title": "Interpretability in the Wild: a Circuit for Indirect Object Identification",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "emain black boxes. Understanding these models is difficult because they employ complex non-linear interactions in densely-connected layers and operate in a high-dimensional space. Despite this, they are already deployed in high-impact settings (Zhang et al., 2022; Caldarini et al., 2022), underscoring the urgency of understanding and anticipating possible model behaviors. Some researchers have argued that interpretability is critical for the safe deployment of advanced machine learning systems (Hendrycks & Mazeika, 2022). Work in mechanistic interpretability aims to discover, understand, and verify the algorithms",
+    "entity_ids": [
+      "ioi_circuit",
+      "path_patching",
+      "activation_patching"
+    ]
+  },
+  {
+    "chunk_id": "mi_05_ioi_circuit_2022::p1::c4",
+    "paper_id": "mi_05_ioi_circuit_2022",
+    "paper_title": "Interpretability in the Wild: a Circuit for Indirect Object Identification",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "lity aims to discover, understand, and verify the algorithms that model weights implement by reverse engineering model computation into human-understandable components (Olah, 2022; Meng et al., 2022; Geiger et al., 2021; Geva et al., 2020). By understanding underlying mechanisms, we can better predict out-of-distribution behavior (Mu & Andreas, 2020), identify and fix model errors (Hernandez et al., 2021; Vig et al., 2020), and understand emergent behavior (Nanda & Lieberum, 2022; Barak et al., 2022; Wei et al., 2022). In this work, we aim to mechanistically understand how GPT-2 small (Radford et al., 2019) imple",
+    "entity_ids": [
+      "ioi_circuit",
+      "path_patching",
+      "activation_patching"
+    ]
+  },
+  {
+    "chunk_id": "mi_05_ioi_circuit_2022::p1::c5",
+    "paper_id": "mi_05_ioi_circuit_2022",
+    "paper_title": "Interpretability in the Wild: a Circuit for Indirect Object Identification",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "ally understand how GPT-2 small (Radford et al., 2019) implements a simple natural language task. We do so by using circuit analysis (R\u00a8auker et al., 2022), identifying an induced subgraph of the model\u2019s computational graph that is human-understandable and responsible for completing the task. To discover the circuit, we introduce a systematic approach that iteratively traces important components back from the logits, using a causal intervention that we call \u201cpath patching\u201d. We supplement this mainline approach with projections in the embedding space, attention pattern analysis, and activation patching to understa",
+    "entity_ids": [
+      "ioi_circuit",
+      "path_patching",
+      "activation_patching"
+    ]
+  },
+  {
+    "chunk_id": "mi_05_ioi_circuit_2022::p2::c6",
+    "paper_id": "mi_05_ioi_circuit_2022",
+    "paper_title": "Interpretability in the Wild: a Circuit for Indirect Object Identification",
+    "section_heading": "Abstract",
+    "page_number": 2,
+    "text": "Knock Out When Mary and John xnew Path Patching David and John Mary and Bob xorig IO S1 Layer 0 1 10 11 When Mary and John went S2 END GPT2-small Prediction John 2.3% Mary 68.3% the 4.4% them 11.7% her 1.9% the store , John gave a drink to to Figure 1: Left: We isolated a circuit (in orange) responsible for the flow of information connecting the indirect object \u201cMary\u201d to the next token prediction. The nodes are attention layers and the edges represent the interactions between these layers. Right: We discovered and validated this circuit using causal interventions, including both path patching and knockouts of att",
+    "entity_ids": [
+      "ioi_circuit",
+      "path_patching",
+      "activation_patching"
+    ]
+  },
+  {
+    "chunk_id": "mi_05_ioi_circuit_2022::p2::c7",
+    "paper_id": "mi_05_ioi_circuit_2022",
+    "paper_title": "Interpretability in the Wild: a Circuit for Indirect Object Identification",
+    "section_heading": "Abstract",
+    "page_number": 2,
+    "text": "rventions, including both path patching and knockouts of attention heads. We focus on understanding a specific natural language task that we call indirect object identification (IOI). In IOI, sentences such as \u201cWhen Mary and John went to the store, John gave a drink to\u201d should be completed with \u201cMary\u201d. We chose this task because it is linguistically meaningful and admits an interpretable algorithm: of the two names in the sentence, predict the name that isn\u2019t the subject of the last clause. We discover a circuit of 26 attention heads\u20131.1% of the total number of (head, token position) pairs\u2013that completes the bulk",
+    "entity_ids": [
+      "ioi_circuit",
+      "path_patching",
+      "activation_patching"
+    ]
+  },
+  {
+    "chunk_id": "mi_06_acdc_2023::p1::c0",
+    "paper_id": "mi_06_acdc_2023",
+    "paper_title": "Towards Automated Circuit Discovery for Mechanistic Interpretability",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "Towards Automated Circuit Discovery for Mechanistic Interpretability Arthur Conmy\u2217 Independent Augustine N. Mavor-Parker\u2217 UCL Aengus Lynch\u2217 UCL Stefan Heimersheim University of Cambridge Adri\u00e0 Garriga-Alonso\u2217 FAR AI Abstract Through considerable effort and intuition, several recent works have reverseengineered nontrivial behaviors of transformer models. This paper systematizes the mechanistic interpretability process they followed. First, researchers choose a metric and dataset that elicit the desired model behavior. Then, they apply activation patching to find which abstract neural network units are involved in",
+    "entity_ids": [
+      "acdc",
+      "path_patching",
+      "ioi_circuit"
+    ]
+  },
+  {
+    "chunk_id": "mi_06_acdc_2023::p1::c1",
+    "paper_id": "mi_06_acdc_2023",
+    "paper_title": "Towards Automated Circuit Discovery for Mechanistic Interpretability",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "to find which abstract neural network units are involved in the behavior. By varying the dataset, metric, and units under investigation, researchers can understand the functionality of each component. We automate one of the process\u2019 steps: finding the connections between the abstract neural network units that form a circuit. We propose several algorithms and reproduce previous interpretability results to validate them. For example, the ACDC algorithm rediscovered 5/5 of the component types in a circuit in GPT-2 Small that computes the Greater-Than operation. ACDC selected 68 of the 32,000 edges in GPT-2 Small, al",
+    "entity_ids": [
+      "acdc",
+      "path_patching",
+      "ioi_circuit"
+    ]
+  },
+  {
+    "chunk_id": "mi_06_acdc_2023::p1::c2",
+    "paper_id": "mi_06_acdc_2023",
+    "paper_title": "Towards Automated Circuit Discovery for Mechanistic Interpretability",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "ion. ACDC selected 68 of the 32,000 edges in GPT-2 Small, all of which were manually found by previous work. Our code is available at https://github.com/ArthurConmy/Automatic-Circuit-Discovery. 1 Introduction Rapid progress in transformer language modelling (Vaswani et al., 2017; Devlin et al., 2019; OpenAI, 2023, inter alia) has directed attention towards understanding the causes of new capabilities (Wei et al., 2022) in these models. Researchers have identified precise high-level predictors of model performance (Kaplan et al., 2020), but transformers are still widely considered \u2018black-boxes\u2019 (Alishahi, Chrupa\u0142a",
+    "entity_ids": [
+      "acdc",
+      "path_patching",
+      "ioi_circuit"
+    ]
+  },
+  {
+    "chunk_id": "mi_06_acdc_2023::p1::c3",
+    "paper_id": "mi_06_acdc_2023",
+    "paper_title": "Towards Automated Circuit Discovery for Mechanistic Interpretability",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "re still widely considered \u2018black-boxes\u2019 (Alishahi, Chrupa\u0142a, and Linzen, 2019) like almost all other neural network models (Fong and Vedaldi, 2017; Buhrmester, M\u00fcnch, and Arens, 2021).2 Interpretability research aims to demystify machine learning models, for example by explaining model outputs in terms of domain-relevant concepts (Zhang et al., 2021). Mechanistic interpretability focuses on reverse-engineering model components into humanunderstandable algorithms (Olah, 2022). Much research in mechanistic interpretability views models as a computational graph (Geiger et al., 2021), and circuits are subgraphs with",
+    "entity_ids": [
+      "acdc",
+      "path_patching",
+      "ioi_circuit"
+    ]
+  },
+  {
+    "chunk_id": "mi_06_acdc_2023::p1::c4",
+    "paper_id": "mi_06_acdc_2023",
+    "paper_title": "Towards Automated Circuit Discovery for Mechanistic Interpretability",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "graph (Geiger et al., 2021), and circuits are subgraphs with distinct functionality (Wang et al., 2023). The current approach to extracting circuits from neural networks relies on a lot of manual inspection by humans (R\u00e4uker et al., 2022). This is a major obstacle to scaling up mechanistic interpretability to larger models, more behaviors, and complicated behaviors composed of many sub-circuits. This work identifies a workflow for circuit research, and automates part of it by presenting several methods to extract computational graphs from neural networks. Our main contributions are as follows. First, we systemati",
+    "entity_ids": [
+      "acdc",
+      "path_patching",
+      "ioi_circuit"
+    ]
+  },
+  {
+    "chunk_id": "mi_06_acdc_2023::p1::c5",
+    "paper_id": "mi_06_acdc_2023",
+    "paper_title": "Towards Automated Circuit Discovery for Mechanistic Interpretability",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": ". Our main contributions are as follows. First, we systematize the common workflow prevalent in many existing mechanistic interpretability works, outlining the essential components of this process \u2217Work partially done at Redwood Research. Correspondence to 2Though this perspective is not universal (Lipton, 2016). 37th Conference on Neural Information Processing Systems (NeurIPS 2023).",
+    "entity_ids": [
+      "acdc",
+      "path_patching",
+      "ioi_circuit"
+    ]
+  },
+  {
+    "chunk_id": "mi_06_acdc_2023::p2::c6",
+    "paper_id": "mi_06_acdc_2023",
+    "paper_title": "Towards Automated Circuit Discovery for Mechanistic Interpretability",
+    "section_heading": "Abstract",
+    "page_number": 2,
+    "text": "GPT-2 Small ACDC Circuit Figure 1: Automatically discovering circuits with ACDC. Left: a computational graph for GPT-2 Small, with a recovered circuit for the IOI task highlighted in red. Only edges between adjacent layers are shown. Right: the recovered circuit with labelled nodes. All heads recovered were identified as part of the IOI circuit by Wang et al. (2023). Edge thickness is proportional to importance. (Section 2). One of its steps is to find a subgraph of the model which implements the behavior of interest, which is a step possible to automate. We introduce Automatic Circuit DisCovery (ACDC), a novel a",
+    "entity_ids": [
+      "acdc",
+      "path_patching",
+      "ioi_circuit"
+    ]
+  },
+  {
+    "chunk_id": "mi_06_acdc_2023::p2::c7",
+    "paper_id": "mi_06_acdc_2023",
+    "paper_title": "Towards Automated Circuit Discovery for Mechanistic Interpretability",
+    "section_heading": "Abstract",
+    "page_number": 2,
+    "text": ". We introduce Automatic Circuit DisCovery (ACDC), a novel algorithm that follows the way in which researchers identify circuits (Section 3), and adapt Subnetwork Probing (SP; Cao, Sanh, and Rush, 2021) and Head Importance Score for Pruning (HISP; Michel, Levy, and Neubig, 2019) for the same task. Finally, we introduce quantitative metrics to evaluate the success of circuit extraction algorithms (Sections 4 and 4.2). We present a detailed ablation study of design choices in Appendix E and qualitative studies in Appendices F, G, H, I and J. 2 The Mechanistic Interpretability Workflow Mechanistic interpretability a",
+    "entity_ids": [
+      "acdc",
+      "path_patching",
+      "ioi_circuit"
+    ]
+  },
+  {
+    "chunk_id": "mi_08_attribution_patching_2023::p1::c0",
+    "paper_id": "mi_08_attribution_patching_2023",
+    "paper_title": "Attribution Patching: Activation Patching At Industrial Scale",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "Attribution Patching Outperforms Automated Circuit Discovery Aaquib Syed University of Maryland, College Park Can Rager Independent Arthur Conmy Independent Abstract Automated interpretability research has recently attracted attention as a potential research direction that could scale explanations of neural network behavior to large models. Existing automated circuit discovery work applies activation patching to identify subnetworks responsible for solving specific tasks (circuits). In this work, we show that a simple method based on attribution patching outperforms all existing methods while requiring just two f",
+    "entity_ids": [
+      "attribution_patching",
+      "activation_patching",
+      "acdc"
+    ]
+  },
+  {
+    "chunk_id": "mi_08_attribution_patching_2023::p1::c1",
+    "paper_id": "mi_08_attribution_patching_2023",
+    "paper_title": "Attribution Patching: Activation Patching At Industrial Scale",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "outperforms all existing methods while requiring just two forward passes and a backward pass. We apply a linear approximation to activation patching to estimate the importance of each edge in the computational subgraph. Using this approximation, we prune the least important edges of the network. We survey the performance and limitations of this method, finding that averaged over all tasks our method has greater AUC from circuit recovery than other methods.1 1 Introduction Mechanistic interpretability is a subfield of AI interpretability that focuses on attributing model behaviors to its components, thus reverse",
+    "entity_ids": [
+      "attribution_patching",
+      "activation_patching",
+      "acdc"
+    ]
+  },
+  {
+    "chunk_id": "mi_08_attribution_patching_2023::p1::c2",
+    "paper_id": "mi_08_attribution_patching_2023",
+    "paper_title": "Attribution Patching: Activation Patching At Industrial Scale",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "attributing model behaviors to its components, thus reverse engineering the network [1]. This field aims to identify subnetworks (circuits) within the model which are responsible for solving specific tasks [2]. Prior attempts at finding circuits in language models have led to finding networks of attention heads and multi-layer perceptrons (MLPs) that partially or fully explain model behaviors at tasks such as indirect object identification, modular arithmetic, completion of docstrings, and predicting successive dates [3, 4, 5, 6]. However, almost all previous work has been limited to relatively small models since",
+    "entity_ids": [
+      "attribution_patching",
+      "activation_patching",
+      "acdc"
+    ]
+  },
+  {
+    "chunk_id": "mi_08_attribution_patching_2023::p1::c3",
+    "paper_id": "mi_08_attribution_patching_2023",
+    "paper_title": "Attribution Patching: Activation Patching At Industrial Scale",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "vious work has been limited to relatively small models since manually applying mechanistic interpretability methods has not currently scaled to end-to-end circuits in larger models [7]. It may be important to scale interpretability to large models as these are the neural networks most widely deployed and used by a wide range of people. Currently, we have little understanding into these models work and failure modes are not always found ahead of deployment. If successful, scaled interpretability could address a wide variety of concerns about the lack of transparency of language models [8], in addition to speculati",
+    "entity_ids": [
+      "attribution_patching",
+      "activation_patching",
+      "acdc"
+    ]
+  },
+  {
+    "chunk_id": "mi_08_attribution_patching_2023::p1::c4",
+    "paper_id": "mi_08_attribution_patching_2023",
+    "paper_title": "Attribution Patching: Activation Patching At Industrial Scale",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "ransparency of language models [8], in addition to speculative risks about the alignment of machine learning systems [9]. Automated Circuit Discovery (ACDC; [10]) attempts to automate a large portion of the mechanistic interpretability workflow \u2014 the pruning of edges between attention heads and MLPs that do not affect the task being studied. ACDC begins with a computational graph, and recursively calculates the importance of an edge in the graph for a specific task. In our work, we use edges to refer to activations inside models between two components (Section 2 describes this motivation further). ACDC\u2019s pruning",
+    "entity_ids": [
+      "attribution_patching",
+      "activation_patching",
+      "acdc"
+    ]
+  },
+  {
+    "chunk_id": "mi_08_attribution_patching_2023::p1::c5",
+    "paper_id": "mi_08_attribution_patching_2023",
+    "paper_title": "Attribution Patching: Activation Patching At Industrial Scale",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "ection 2 describes this motivation further). ACDC\u2019s pruning algorithm applies activation patching. (Note that activation patching is not attribution patching. Both are defined in full in Section 3.3.) At a high level, activation patching edits a specific activation in a model forward pass and measures a model statistic (e.g loss) under this 1Our code is available at https://github.com/Aaquib111/acdcpp 37th Conference on Neural Information Processing Systems (NeurIPS 2023) ATTRIB Workshop.",
+    "entity_ids": [
+      "attribution_patching",
+      "activation_patching",
+      "acdc"
+    ]
+  },
+  {
+    "chunk_id": "mi_08_attribution_patching_2023::p2::c6",
+    "paper_id": "mi_08_attribution_patching_2023",
+    "paper_title": "Attribution Patching: Activation Patching At Industrial Scale",
+    "section_heading": "Abstract",
+    "page_number": 2,
+    "text": "intervention. Activation patching is inefficient for circuit discovery because getting each statistic about model activations requires another forward pass. Our work uses attribution patching to recover circuits more efficiently (Section 3.3). Our main contributions are: 1. Introducing a method for using attribution patching on all computational graph edges for automated circuit discovery (Edge Attribution Patching, Section 3.3). 2. Benchmarking Edge Attribution Patching vs existing circuit discovery methods (Section 4). 3. Finding and explaining some limitations with Edge Attribution Patching (Section 5). 2 Rela",
+    "entity_ids": [
+      "attribution_patching",
+      "activation_patching",
+      "acdc"
+    ]
+  },
+  {
+    "chunk_id": "mi_08_attribution_patching_2023::p2::c7",
+    "paper_id": "mi_08_attribution_patching_2023",
+    "paper_title": "Attribution Patching: Activation Patching At Industrial Scale",
+    "section_heading": "Abstract",
+    "page_number": 2,
+    "text": "mitations with Edge Attribution Patching (Section 5). 2 Related Work Automated Circuit Discovery refers to finding the important subgraph of models\u2019 computational graphs for performance on particular tasks [10]. Existing algorithms include efficient heuristics [11] and gradient-descent based methods [12, 13]. ACDC is related to pruning [14] and other compression techniques [15], but differs in how the compressed networks are reflective of the circuits that model uses to compute outputs to certain tasks and the goal of ACDC is not to speed up forward passes (all techniques studied in this work slow forward passes)",
+    "entity_ids": [
+      "attribution_patching",
+      "activation_patching",
+      "acdc"
+    ]
+  },
+  {
+    "chunk_id": "mi_09_self_repair_2024::p1::c0",
+    "paper_id": "mi_09_self_repair_2024",
+    "paper_title": "The Hydra Effect: Emergent Self-repair in Language Model Computations",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "2023-8-1 The Hydra Effect: Emergent Self-repair in Language Model Computations Thomas McGrath1, Matthew Rahtz1, J\u00e1nos Kram\u00e1r1, Vladimir Mikulik1 and Shane Legg1 1Google DeepMind We investigate the internal structure of language model computations using causal analysis and demonstrate two motifs: (1) a form of adaptive computation where ablations of one attention layer of a language model cause another layer to compensate (which we term the Hydra effect) and (2) a counterbalancing function of late MLP layers that act to downregulate the maximum-likelihood token. Our ablation studies demonstrate that language model",
+    "entity_ids": [
+      "self_repair",
+      "ioi_circuit"
+    ]
+  },
+  {
+    "chunk_id": "mi_09_self_repair_2024::p1::c1",
+    "paper_id": "mi_09_self_repair_2024",
+    "paper_title": "The Hydra Effect: Emergent Self-repair in Language Model Computations",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "token. Our ablation studies demonstrate that language model layers are typically relatively loosely coupled (ablations to one layer only affect a small number of downstream layers). Surprisingly, these effects occur even in language models trained without any form of dropout. We analyse these effects in the context of factual recall and consider their implications for circuit-level attribution in language models. Figure 1 | Diagram of our protocol for investigating network self-repair and illustrative results. The blue line indicates the effect on output logits for each layer for the maximum-likelihood continuat",
+    "entity_ids": [
+      "self_repair",
+      "ioi_circuit"
+    ]
+  },
+  {
+    "chunk_id": "mi_09_self_repair_2024::p1::c2",
+    "paper_id": "mi_09_self_repair_2024",
+    "paper_title": "The Hydra Effect: Emergent Self-repair in Language Model Computations",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "t logits for each layer for the maximum-likelihood continuation of the prompt shown in the title. Faint red lines show direct effects following ablation of at a single layer indicated by dashed vertical line (attention layer 18 in this case) using patches from different prompts and the solid red line indicates the mean across patches. See Section 2 for details. 1. Introduction Ablation studies are a vital tool in our attempts to understand the internal computations of neural networks: by ablating components of a trained network at inference time and studying the downstream effects of these ablations we hope to be",
+    "entity_ids": [
+      "self_repair",
+      "ioi_circuit"
+    ]
+  },
+  {
+    "chunk_id": "mi_09_self_repair_2024::p1::c3",
+    "paper_id": "mi_09_self_repair_2024",
+    "paper_title": "The Hydra Effect: Emergent Self-repair in Language Model Computations",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "ying the downstream effects of these ablations we hope to be able to map the network\u2019s computational structure and attribute responsibility among different components. In order to interpret the results of interventions on neural networks we need to understand how network computations respond to the types of interventions we typically perform. A natural expectation is that ablating important components will substantially degrade model performance (Morcos et al., 2018) and may cause cascading failures that break the network. We demonstrate that the situation in large language models (LLMs) is substantially more com",
+    "entity_ids": [
+      "self_repair",
+      "ioi_circuit"
+    ]
+  },
+  {
+    "chunk_id": "mi_09_self_repair_2024::p1::c4",
+    "paper_id": "mi_09_self_repair_2024",
+    "paper_title": "The Hydra Effect: Emergent Self-repair in Language Model Computations",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "on in large language models (LLMs) is substantially more complex: LLMs exhibit not just redundancy but actively self-repairing computations. When one layer of attention heads is ablated, another later layer appears to take over its function. We call this \u00a9 2023 DeepMind. All rights reserved",
+    "entity_ids": [
+      "self_repair",
+      "ioi_circuit"
+    ]
+  },
+  {
+    "chunk_id": "mi_09_self_repair_2024::p2::c5",
+    "paper_id": "mi_09_self_repair_2024",
+    "paper_title": "The Hydra Effect: Emergent Self-repair in Language Model Computations",
+    "section_heading": "Results",
+    "page_number": 2,
+    "text": "The Hydra Effect: Emergent Self-repair in Language Model Computations the Hydra effect: when one set of heads is cut off, other heads grow in importance1. We present these results in Section 2. The Hydra effect (referred to in (Wang et al., 2022) as backup behaviour) complicates our understanding of what it means for a network component to be important because two natural-seeming measures of importance (unembedding and ablation-based measures) become much less correlated than we would na\u00efvely expect. These impact measurements correspond to the direct and total effect, which we introduce in a short, self-contained",
+    "entity_ids": [
+      "self_repair",
+      "ioi_circuit"
+    ]
+  },
+  {
+    "chunk_id": "mi_09_self_repair_2024::p2::c6",
+    "paper_id": "mi_09_self_repair_2024",
+    "paper_title": "The Hydra Effect: Emergent Self-repair in Language Model Computations",
+    "section_heading": "Results",
+    "page_number": 2,
+    "text": "total effect, which we introduce in a short, self-contained primer on causal inference in neural networks in Section 3 before performing a more comprehensive quantitative analysis of the Hydra effect in Section 4. Finally we discuss related work in Section 5 and close by hypothesising possible causes for our findings and discuss their implications for future causal analyses of language model computations in Section 6. 2. Self-repair and the Hydra effect 2.1. The Transformer architecture for autoregressive language modelling We want to analyse the computational structure of large autoregressive language models wi",
+    "entity_ids": [
+      "self_repair",
+      "ioi_circuit"
+    ]
+  },
+  {
+    "chunk_id": "mi_09_self_repair_2024::p2::c7",
+    "paper_id": "mi_09_self_repair_2024",
+    "paper_title": "The Hydra Effect: Emergent Self-repair in Language Model Computations",
+    "section_heading": "Results",
+    "page_number": 2,
+    "text": "ational structure of large autoregressive language models with an decoder-only Transformer architecture. In this work we use a 7 billion parameter model from the Chinchilla family (meaning that the architecture and training setup is identical to that proposed in (Hoffmann et al., 2022) but the model is approximately 7 billion parameters and the training dataset size is scaled down appropriately). An autoregressive language model maps a sequence of input tokens \ud835\udc65\u2264\ud835\udc61= (\ud835\udc651, . . . , \ud835\udc65\ud835\udc61) of length \ud835\udc61to a probability distribution over the next token \ud835\udc65\ud835\udc61+1 using a function \ud835\udc53\ud835\udf03 \ud835\udc5d(\ud835\udc65\ud835\udc61+1|\ud835\udc65\u2264\ud835\udc61) = \ud835\udc53\ud835\udf03(\ud835\udc65\u2264\ud835\udc61) (1) = softmax (\ud835\udf0b\ud835\udc61(\ud835\udc65\u2264\ud835\udc61)) ,",
+    "entity_ids": [
+      "self_repair",
+      "ioi_circuit"
+    ]
+  },
+  {
+    "chunk_id": "mi_10_sae_feature_circuits_2024::p1::c0",
+    "paper_id": "mi_10_sae_feature_circuits_2024",
+    "paper_title": "Sparse Feature Circuits: Discovering and Editing Interpretable Causal Graphs",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "ITS: DISCOVERING AND EDITING INTERPRETABLE CAUSAL GRAPHS IN LANGUAGE MODELS Samuel Marks\u2217 Northeastern University Can Rager Independent Eric J. Michaud MIT Yonatan Belinkov Technion \u2013 IIT David Bau Northeastern University Aaron Mueller* Northeastern University ABSTRACT We introduce methods for discovering and applying sparse feature circuits. These are causally implicated subnetworks of human-interpretable features for explaining language model behaviors. Circuits identified in prior work consist of polysemantic and difficult-to-interpret units like attention heads or neurons, rendering them unsuitable for many d",
+    "entity_ids": [
+      "sparse_feature_circuits",
+      "sparse_autoencoders",
+      "attribution_patching",
+      "gnn_explainer"
+    ]
+  },
+  {
+    "chunk_id": "mi_10_sae_feature_circuits_2024::p1::c1",
+    "paper_id": "mi_10_sae_feature_circuits_2024",
+    "paper_title": "Sparse Feature Circuits: Discovering and Editing Interpretable Causal Graphs",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "ntion heads or neurons, rendering them unsuitable for many downstream applications. In contrast, sparse feature circuits enable detailed understanding of unanticipated mechanisms in neural networks. Because they are based on fine-grained units, sparse feature circuits are useful for downstream tasks: We introduce SHIFT, where we improve the generalization of a classifier by ablating features that a human judges to be taskirrelevant. Finally, we demonstrate an entirely unsupervised and scalable interpretability pipeline by discovering thousands of sparse feature circuits for automatically discovered model behavior",
+    "entity_ids": [
+      "sparse_feature_circuits",
+      "sparse_autoencoders",
+      "attribution_patching",
+      "gnn_explainer"
+    ]
+  },
+  {
+    "chunk_id": "mi_10_sae_feature_circuits_2024::p1::c2",
+    "paper_id": "mi_10_sae_feature_circuits_2024",
+    "paper_title": "Sparse Feature Circuits: Discovering and Editing Interpretable Causal Graphs",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "feature circuits for automatically discovered model behaviors. 1 INTRODUCTION The key challenge of interpretability research is to scalably explain the many unanticipated behaviors of neural networks (NNs). Much recent work explains NN behaviors in terms of coarse-grained model components, for example by implicating certain induction heads in in-context learning (Olsson et al., 2022) or MLP modules in factual recall (Meng et al., 2022; Geva et al., 2023; Nanda et al., 2023, inter alia). However, such components are generally polysemantic (Elhage et al., 2022) and hard to interpret, making it difficult to apply me",
+    "entity_ids": [
+      "sparse_feature_circuits",
+      "sparse_autoencoders",
+      "attribution_patching",
+      "gnn_explainer"
+    ]
+  },
+  {
+    "chunk_id": "mi_10_sae_feature_circuits_2024::p1::c3",
+    "paper_id": "mi_10_sae_feature_circuits_2024",
+    "paper_title": "Sparse Feature Circuits: Discovering and Editing Interpretable Causal Graphs",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "2022) and hard to interpret, making it difficult to apply mechanistic insights to downstream applications. On the other hand, prior methods for analyzing behaviors in terms of fine-grained units (Kim et al., 2018; Belinkov, 2022; Geiger et al., 2023; Zou et al., 2023) attempt to fit model internals to researcher-specified mechanistic hypotheses using researcher-curated data. These approaches are not well-suited to the many cases where researchers cannot anticipate ahead of time how models internally implement their surprising behaviors. We propose to explain model behaviors using fine-grained components that play",
+    "entity_ids": [
+      "sparse_feature_circuits",
+      "sparse_autoencoders",
+      "attribution_patching",
+      "gnn_explainer"
+    ]
+  },
+  {
+    "chunk_id": "mi_10_sae_feature_circuits_2024::p1::c4",
+    "paper_id": "mi_10_sae_feature_circuits_2024",
+    "paper_title": "Sparse Feature Circuits: Discovering and Editing Interpretable Causal Graphs",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "lain model behaviors using fine-grained components that play narrow, interpretable roles. Doing so requires us to address two challenges: First, we must identify an appropriate fine-grained unit of analysis, since obvious choices like neurons1 are rarely interpretable, and units discovered via supervised methods like linear probing require pre-existing hypotheses (Mueller et al., 2024). Second, we must address the scalability problem posed by searching for causal circuits over a large number of fine-grained units. We leverage recent progress in dictionary learning for NN interpretability (Bricken et al., 2023; Cu",
+    "entity_ids": [
+      "sparse_feature_circuits",
+      "sparse_autoencoders",
+      "attribution_patching",
+      "gnn_explainer"
+    ]
+  },
+  {
+    "chunk_id": "mi_10_sae_feature_circuits_2024::p1::c5",
+    "paper_id": "mi_10_sae_feature_circuits_2024",
+    "paper_title": "Sparse Feature Circuits: Discovering and Editing Interpretable Causal Graphs",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "y learning for NN interpretability (Bricken et al., 2023; Cunningham et al., 2024) to tackle the first challenge. Namely, we use sparse autoencoders (SAEs) to identify directions in LM latent spaces which represent human-interpretable concepts. Then, to address the scalability challenge, we employ linear approximations (Sundararajan et al., 2017; Nanda, \u2217Correspondence to and . 1We use \u201cneuron\u201d to refer to a basis-aligned direction in an LM\u2019s latent space (not necessarily preceded by a nonlinearity). 1",
+    "entity_ids": [
+      "sparse_feature_circuits",
+      "sparse_autoencoders",
+      "attribution_patching",
+      "gnn_explainer"
+    ]
+  },
+  {
+    "chunk_id": "mi_10_sae_feature_circuits_2024::p2::c6",
+    "paper_id": "mi_10_sae_feature_circuits_2024",
+    "paper_title": "Sparse Feature Circuits: Discovering and Editing Interpretable Causal Graphs",
+    "section_heading": "Abstract",
+    "page_number": 2,
+    "text": ". Interpret circuit. Get feature circuit. m Contrastive Pairs The boy near the teacher has The boys near the teacher have Classification Data His research is in \u2026 Professor She worked in the OR \u2026 Nurse Auto-discovered Behaviors Part 1, Part 2, Part 3, Part 4 Data \u00a73 \u00a74 \u00a75 \u00a73,4,5 \u00a74 \u00a73 m m Figure 1: Overview. Given contrastive input pairs, classification data, or automatically discovered model behaviors, we discover circuits composed of human-interpretable sparse features to explain their underlying mechanisms. We then label each feature according to what it activates on or causes the model to predict. Finally, if",
+    "entity_ids": [
+      "sparse_feature_circuits",
+      "sparse_autoencoders",
+      "attribution_patching",
+      "gnn_explainer"
+    ]
+  },
+  {
+    "chunk_id": "mi_10_sae_feature_circuits_2024::p2::c7",
+    "paper_id": "mi_10_sae_feature_circuits_2024",
+    "paper_title": "Sparse Feature Circuits: Discovering and Editing Interpretable Causal Graphs",
+    "section_heading": "Abstract",
+    "page_number": 2,
+    "text": "it activates on or causes the model to predict. Finally, if desired, we can ablate spurious features out of the circuit to modify how the system generalizes. 2022; Syed et al., 2023) to efficiently identify SAE features which are most causally implicated in model behaviors, as well as connections between these features. The result is a sparse feature circuit which explains how model behaviors arise via interactions among fine-grained humaninterpretable units. Sparse feature circuits can be productively used in downstream applications. We introduce a technique, Sparse Human-Interpretable Feature Trimming (SHIFT;",
+    "entity_ids": [
+      "sparse_feature_circuits",
+      "sparse_autoencoders",
+      "attribution_patching",
+      "gnn_explainer"
+    ]
+  },
+  {
+    "chunk_id": "cai_03_irm_2019::p1::c0",
+    "paper_id": "cai_03_irm_2019",
+    "paper_title": "Invariant Risk Minimization",
+    "section_heading": "Introduction",
+    "page_number": 1,
+    "text": "Invariant Risk Minimization Martin Arjovsky, L\u00b4eon Bottou, Ishaan Gulrajani, David Lopez-Paz 1 Introduction Machine learning su\ufb00ers from a fundamental problem. While machines are able to learn complex prediction rules by minimizing their training error, data are often marred by selection biases, confounding factors, and other peculiarities [49, 48, 23]. As such, machines justifiably inherit these data biases. This limitation plays an essential role in the situations where machine learning fails to fulfill the promises of artificial intelligence. More specifically, minimizing training error leads machines into rec",
+    "entity_ids": [
+      "irm",
+      "scm"
+    ]
+  },
+  {
+    "chunk_id": "cai_03_irm_2019::p1::c1",
+    "paper_id": "cai_03_irm_2019",
+    "paper_title": "Invariant Risk Minimization",
+    "section_heading": "Introduction",
+    "page_number": 1,
+    "text": "cifically, minimizing training error leads machines into recklessly absorbing all the correlations found in training data. Understanding which patterns are useful has been previously studied as a correlation-versus-causation dilemma, since spurious correlations stemming from data biases are unrelated to the causal explanation of interest [31, 27, 35, 52]. Following this line, we leverage tools from causation to develop the mathematics of spurious and invariant correlations, in order to alleviate the excessive reliance of machine learning systems on data biases, allowing them to generalize to new test distribution",
+    "entity_ids": [
+      "irm",
+      "scm"
+    ]
+  },
+  {
+    "chunk_id": "cai_03_irm_2019::p1::c2",
+    "paper_id": "cai_03_irm_2019",
+    "paper_title": "Invariant Risk Minimization",
+    "section_heading": "Introduction",
+    "page_number": 1,
+    "text": "biases, allowing them to generalize to new test distributions. As a thought experiment, consider the problem of classifying images of cows and camels [4]. To address this task, we label images of both types of animals. Due to a selection bias, most pictures of cows are taken in green pastures, while most pictures of camels happen to be in deserts. After training a convolutional neural network on this dataset, we observe that the model fails to classify easy examples of images of cows when they are taken on sandy beaches. Bewildered, we later realize that our neural network successfully minimized its training erro",
+    "entity_ids": [
+      "irm",
+      "scm"
+    ]
+  },
+  {
+    "chunk_id": "cai_03_irm_2019::p1::c3",
+    "paper_id": "cai_03_irm_2019",
+    "paper_title": "Invariant Risk Minimization",
+    "section_heading": "Introduction",
+    "page_number": 1,
+    "text": "our neural network successfully minimized its training error using a simple cheat: classify green landscapes as cows, and beige landscapes as camels. To solve the problem described above, we need to identify which properties of the training data describe spurious correlations (landscapes and contexts), and which properties represent the phenomenon of interest (animal shapes). Intuitively, a correlation is spurious when we do not expect it to hold in the future in the same manner as it held in the past. In other words, spurious correlations do not appear to be stable properties [54]. Unfortunately, most datasets",
+    "entity_ids": [
+      "irm",
+      "scm"
+    ]
+  },
+  {
+    "chunk_id": "cai_03_irm_2019::p1::c4",
+    "paper_id": "cai_03_irm_2019",
+    "paper_title": "Invariant Risk Minimization",
+    "section_heading": "Introduction",
+    "page_number": 1,
+    "text": "to be stable properties [54]. Unfortunately, most datasets are not provided in a form amenable to discover stable properties. Because most machine learning algorithms depend on the assumption that training and testing data are sampled independently from the same distribution [51], it is common practice to shu\ufb04e at random the training and testing examples. For instance, whereas the original NIST handwritten data was collected from di\ufb00erent writers under di\ufb00erent conditions [19], the popular MNIST training and testing sets [8] were carefully shu\ufb04ed to represent similar mixes of writers. Shu\ufb04ing brings the training",
+    "entity_ids": [
+      "irm",
+      "scm"
+    ]
+  },
+  {
+    "chunk_id": "cai_03_irm_2019::p2::c5",
+    "paper_id": "cai_03_irm_2019",
+    "paper_title": "Invariant Risk Minimization",
+    "section_heading": "Introduction",
+    "page_number": 2,
+    "text": "discards what information is stable across writers. However, shu\ufb04ing the data is something that we do, not something that Nature does for us. When shu\ufb04ing, we destroy information about how the data distribution changes when one varies the data sources or collection specifics. Yet, this information is precisely what tells us whether a property of the data is spurious or stable. Here we take a step back, and assume that the training data is collected into distinct, separate environments. These could represent di\ufb00erent measuring circumstances, locations, times, experimental conditions, external interventions, contex",
+    "entity_ids": [
+      "irm",
+      "scm"
+    ]
+  },
+  {
+    "chunk_id": "cai_03_irm_2019::p2::c6",
+    "paper_id": "cai_03_irm_2019",
+    "paper_title": "Invariant Risk Minimization",
+    "section_heading": "Introduction",
+    "page_number": 2,
+    "text": "mes, experimental conditions, external interventions, contexts, and so forth. Then, we promote learning correlations that are stable across training environments, as these should (under conditions that we will study) also hold in novel testing environments. Returning to our motivational example, we would like to label pictures of cows and camels under di\ufb00erent environments. For instance, the pictures of cows taken in the first environment may be located in green pastures 80% of the time. In the second environment, this proportion could be slightly di\ufb00erent, say 90% of the time (since pictures were taken in a di\ufb00e",
+    "entity_ids": [
+      "irm",
+      "scm"
+    ]
+  },
+  {
+    "chunk_id": "cai_03_irm_2019::p2::c7",
+    "paper_id": "cai_03_irm_2019",
+    "paper_title": "Invariant Risk Minimization",
+    "section_heading": "Introduction",
+    "page_number": 2,
+    "text": "nt, say 90% of the time (since pictures were taken in a di\ufb00erent country). These two datasets reveal that \u201ccow\u201d and \u201cgreen background\u201d are linked by a strong, but varying (spurious) correlation, which should be discarded in order to generalize to new environments. Learning machines which pool the data from the two environments together may still rely on the background bias when addressing the prediction task. But, we believe that all cows exhibit features that allow us to recognize them as so, regardless of their context. This suggests that invariant descriptions of objects relate to the causal explanation of the",
+    "entity_ids": [
+      "irm",
+      "scm"
+    ]
+  },
+  {
+    "chunk_id": "cai_04_causal_rep_2021::p1::c0",
+    "paper_id": "cai_04_causal_rep_2021",
+    "paper_title": "Toward Causal Representation Learning",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "1 Towards Causal Representation Learning Bernhard Sch\u00f6lkopf \u2020, Francesco Locatello \u2020, Stefan Bauer \u22c6, Nan Rosemary Ke \u22c6, Nal Kalchbrenner Anirudh Goyal, Yoshua Bengio Abstract\u2014The two fields of machine learning and graphical causality arose and developed separately. However, there is now cross-pollination and increasing interest in both fields to benefit from the advances of the other. In the present paper, we review fundamental concepts of causal inference and relate them to crucial open problems of machine learning, including transfer and generalization, thereby assaying how causality can contribute to modern m",
+    "entity_ids": [
+      "causal_rep_learning",
+      "scm"
+    ]
+  },
+  {
+    "chunk_id": "cai_04_causal_rep_2021::p1::c1",
+    "paper_id": "cai_04_causal_rep_2021",
+    "paper_title": "Toward Causal Representation Learning",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "n, thereby assaying how causality can contribute to modern machine learning research. This also applies in the opposite direction: we note that most work in causality starts from the premise that the causal variables are given. A central problem for AI and causality is, thus, causal representation learning, the discovery of high-level causal variables from lowlevel observations. Finally, we delineate some implications of causality for machine learning and propose key research areas at the intersection of both communities. I. INTRODUCTION If we compare what machine learning can do to what animals accomplish, we ob",
+    "entity_ids": [
+      "causal_rep_learning",
+      "scm"
+    ]
+  },
+  {
+    "chunk_id": "cai_04_causal_rep_2021::p1::c2",
+    "paper_id": "cai_04_causal_rep_2021",
+    "paper_title": "Toward Causal Representation Learning",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "at machine learning can do to what animals accomplish, we observe that the former is rather limited at some crucial feats where natural intelligence excels. These include transfer to new problems and any form of generalization that is not from one data point to the next (sampled from the same distribution), but rather from one problem to the next \u2014 both have been termed generalization, but the latter is a much harder form thereof, sometimes referred to as horizontal, strong, or out-of-distribution generalization. This shortcoming is not too surprising, given that machine learning often disregards information that",
+    "entity_ids": [
+      "causal_rep_learning",
+      "scm"
+    ]
+  },
+  {
+    "chunk_id": "cai_04_causal_rep_2021::p1::c3",
+    "paper_id": "cai_04_causal_rep_2021",
+    "paper_title": "Toward Causal Representation Learning",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "iven that machine learning often disregards information that animals use heavily: interventions in the world, domain shifts, temporal structure \u2014 by and large, we consider these factors a nuisance and try to engineer them away. In accordance with this, the majority of current successes of machine learning boil down to large scale pattern recognition on suitably collected independent and identically distributed (i.i.d.) data. To illustrate the implications of this choice and its relation to causal models, we start by highlighting key research challenges. a) Issue 1 \u2013 Robustness: With the widespread adoption of dee",
+    "entity_ids": [
+      "causal_rep_learning",
+      "scm"
+    ]
+  },
+  {
+    "chunk_id": "cai_04_causal_rep_2021::p1::c4",
+    "paper_id": "cai_04_causal_rep_2021",
+    "paper_title": "Toward Causal Representation Learning",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "a) Issue 1 \u2013 Robustness: With the widespread adoption of deep learning approaches in computer vision [101, 140], \u2020: equal contribution. \u22c6: equal contribution. B. Sch\u00f6lkopf is at the Max-Planck Institute for Intelligent Systems, Max- Planck-Ring 4, 72076 T\u00fcbingen, Germany, . F. Locatello is at ETH Zurich, Computer Science Department and the Max Planck Institute for Intelligent Systems. Work partially done while interning at Google Research Amsterdam. S. Bauer is at the Max-Planck Institute for Intelligent Systems, . N. R. Ke is at Mila and the University of Montreal, rose- . N. Kalchbrenner is at Google Research A",
+    "entity_ids": [
+      "causal_rep_learning",
+      "scm"
+    ]
+  },
+  {
+    "chunk_id": "cai_04_causal_rep_2021::p1::c5",
+    "paper_id": "cai_04_causal_rep_2021",
+    "paper_title": "Toward Causal Representation Learning",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "of Montreal, rose- . N. Kalchbrenner is at Google Research Amsterdam, . A. Goyal is at Mila and the University of Montreal, Y. Bengio is at Mila, the University of Montreal, CIFAR Senior Fellow natural language processing [54], and speech recognition [85], a substantial body of literature explored the robustness of the prediction of state-of-the-art deep neural network architectures. The underlying motivation originates from the fact that in the real world there is often little control over the distribution from which the data comes from. In computer vision [75, 228], changes in the test distribution may, for ins",
+    "entity_ids": [
+      "causal_rep_learning",
+      "scm"
+    ]
+  },
+  {
+    "chunk_id": "cai_04_causal_rep_2021::p1::c6",
+    "paper_id": "cai_04_causal_rep_2021",
+    "paper_title": "Toward Causal Representation Learning",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "ion [75, 228], changes in the test distribution may, for instance, come from aberrations like camera blur, noise or compression quality [106, 129, 170, 206], or from shifts, rotations, or viewpoints [7, 11, 63, 282]. Motivated by this, new benchmarks were proposed to specifically test generalization of classification and detection methods with respect to simple algorithmically generated interventions like spatial shifts, blur, changes in brightness or contrast [106, 170], time consistency [94, 227], control over background and rotation [11], as well as images collected in multiple environments [19]. Studying the",
+    "entity_ids": [
+      "causal_rep_learning",
+      "scm"
+    ]
+  },
+  {
+    "chunk_id": "cai_04_causal_rep_2021::p1::c7",
+    "paper_id": "cai_04_causal_rep_2021",
+    "paper_title": "Toward Causal Representation Learning",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "mages collected in multiple environments [19]. Studying the failure modes of deep neural networks from simple interventions has the potential to lead to insights into the inductive biases of state-of-the-art architectures. So far, there has been no definitive consensus on how to solve these problems, although progress has been made using data augmentation, pre-training, selfsupervision, and architectures with suitable inductive biases w.r.t. a perturbation of interest [233, 59, 63, 137, 170, 206]. It has been argued [188] that such fixes may not be sufficient, and generalizing well outside the i.i.d. setting requ",
+    "entity_ids": [
+      "causal_rep_learning",
+      "scm"
+    ]
+  },
+  {
+    "chunk_id": "cai_05_causal_abstraction_2021::p1::c0",
+    "paper_id": "cai_05_causal_abstraction_2021",
+    "paper_title": "Causal Abstractions of Neural Networks",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "Causal Abstractions of Neural Networks Atticus Geiger\u2217, Hanson Lu\u2217, Thomas Icard, and Christopher Potts Stanford Stanford, CA 94305-2150 {atticusg, hansonlu, icard, cgpotts}@stanford.edu Abstract Structural analysis methods (e.g., probing and feature attribution) are increasingly important tools for neural network analysis. We propose a new structural analysis method grounded in a formal theory of causal abstraction that provides rich characterizations of model-internal representations and their roles in input/output behavior. In this method, neural representations are aligned with variables in interpretable caus",
+    "entity_ids": [
+      "causal_abstraction",
+      "do_calculus",
+      "scm"
+    ]
+  },
+  {
+    "chunk_id": "cai_05_causal_abstraction_2021::p1::c1",
+    "paper_id": "cai_05_causal_abstraction_2021",
+    "paper_title": "Causal Abstractions of Neural Networks",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "esentations are aligned with variables in interpretable causal models, and then interchange interventions are used to experimentally verify that the neural representations have the causal properties of their aligned variables. We apply this method in a case study to analyze neural models trained on Multiply Quantified Natural Language Inference (MQNLI) corpus, a highly complex NLI dataset that was constructed with a tree-structured natural logic causal model. We discover that a BERT-based model with state-of-the-art performance successfully realizes parts of the natural logic model\u2019s causal structure, whereas a s",
+    "entity_ids": [
+      "causal_abstraction",
+      "do_calculus",
+      "scm"
+    ]
+  },
+  {
+    "chunk_id": "cai_05_causal_abstraction_2021::p1::c2",
+    "paper_id": "cai_05_causal_abstraction_2021",
+    "paper_title": "Causal Abstractions of Neural Networks",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "s of the natural logic model\u2019s causal structure, whereas a simpler baseline model fails to show any such structure, demonstrating that BERT representations encode the compositional structure of MQNLI. 1 Introduction Explainability and interpretability have long been central issues for neural networks, and they have taken on renewed importance as such models are now ubiquitous in research and technology. Recent structural evaluation methods seek to reveal the internal structure of these \u201cblack box\u201d models. Structural methods include probes, attributions (feature importance methods), and interventions (manipulation",
+    "entity_ids": [
+      "causal_abstraction",
+      "do_calculus",
+      "scm"
+    ]
+  },
+  {
+    "chunk_id": "cai_05_causal_abstraction_2021::p1::c3",
+    "paper_id": "cai_05_causal_abstraction_2021",
+    "paper_title": "Causal Abstractions of Neural Networks",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "feature importance methods), and interventions (manipulations of model-internal states). These methods can complement standard behavioral techniques (e.g., performance on gold evaluation sets), and they can yield insights into how and why models make the predictions they do. However, these tools have their limitations, and it has often been assumed that more ambitious and systematic causal analysis of such models is beyond reach. Although there is a sense in which neural networks are \u201cblack boxes\u201d, they have the virtue of being completely closed and controlled systems. This means that standard empirical challenge",
+    "entity_ids": [
+      "causal_abstraction",
+      "do_calculus",
+      "scm"
+    ]
+  },
+  {
+    "chunk_id": "cai_05_causal_abstraction_2021::p1::c4",
+    "paper_id": "cai_05_causal_abstraction_2021",
+    "paper_title": "Causal Abstractions of Neural Networks",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "rolled systems. This means that standard empirical challenges of causal inference due to lack of observability simply do not arise. The challenge is rather to identify high-level causal regularities that abstract away from irrelevant (but arbitrarily observable and manipulable) low-level details. Our contribution in this paper is to show that this challenge can be met. Drawing on recent innovations in the formal theory of causal abstraction [1, 2, 5, 22], we offer a methodology for meaningful causal explanations of neural network behavior. Our methodology causal abstraction analysis2 consists of three stages. (1)",
+    "entity_ids": [
+      "causal_abstraction",
+      "do_calculus",
+      "scm"
+    ]
+  },
+  {
+    "chunk_id": "cai_05_causal_abstraction_2021::p1::c5",
+    "paper_id": "cai_05_causal_abstraction_2021",
+    "paper_title": "Causal Abstractions of Neural Networks",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "y causal abstraction analysis2 consists of three stages. (1) Formulate a hypothesis by defining a causal model that might explain network behavior. Candidate causal models can be naturally adapted from theoretical and empirical modeling work in linguistics and cognitive sciences. (2) Search for an alignment between neural representations in the network and variables in the \u2217equal contribution 2We provide tools for causal abstraction analysis at http://github.com/hansonhl/antra and the code base for this paper at http://github.com/atticusg/Interchange 35th Conference on Neural Information Processing Systems (NeurI",
+    "entity_ids": [
+      "causal_abstraction",
+      "do_calculus",
+      "scm"
+    ]
+  },
+  {
+    "chunk_id": "cai_05_causal_abstraction_2021::p2::c6",
+    "paper_id": "cai_05_causal_abstraction_2021",
+    "paper_title": "Causal Abstractions of Neural Networks",
+    "section_heading": "Abstract",
+    "page_number": 2,
+    "text": "high-level causal model. (3) Verify experimentally that the neural representations have the same causal properties as their aligned high-level variables using the interchange intervention method of Geiger et al. [11]. As a case study, we apply this methodology to LSTM-based and BERT-based natural language inference (NLI) models trained on the logically complex Multiply Quantified NLI (MQNLI) dataset of Geiger et al. [10]. This challenging dataset was constructed with a tree-structured natural logic causal model [17, 29, 14]. Our BERT-based model has the structure of a standard NLI classifier, and yet it is able t",
+    "entity_ids": [
+      "causal_abstraction",
+      "do_calculus",
+      "scm"
+    ]
+  },
+  {
+    "chunk_id": "cai_05_causal_abstraction_2021::p2::c7",
+    "paper_id": "cai_05_causal_abstraction_2021",
+    "paper_title": "Causal Abstractions of Neural Networks",
+    "section_heading": "Abstract",
+    "page_number": 2,
+    "text": "structure of a standard NLI classifier, and yet it is able to perform well on MQNLI (88%), a result Geiger et al. achieved only with highly customized task-specific models. By contrast, our LSTM-based model is much less successful (46%). The obvious scientific question in this case study is what drives the success of the BERT-based model on this challenging task. To answer this we employ our methodology. (1) We formulate hypotheses by defining simplified variants of the natural logic causal model. (2) We search over potential alignments between neural representations in BERT and variables in our high-level causal",
+    "entity_ids": [
+      "causal_abstraction",
+      "do_calculus",
+      "scm"
+    ]
+  },
+  {
+    "chunk_id": "cai_06_iit_2022::p1::c0",
+    "paper_id": "cai_06_iit_2022",
+    "paper_title": "Inducing Causal Structure for Interpretable Neural Networks (IIT)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "Inducing Causal Structure for Interpretable Neural Networks Atticus Geiger * 1 Zhengxuan Wu * 1 Hanson Lu * 1 Josh Rozner 1 Elisa Kreiss 1 Thomas Icard 1 Noah D. Goodman 1 Christopher Potts 1 Abstract In many areas, we have well-founded insights about causal structure that would be useful to bring into our trained models while still allowing them to learn in a data-driven fashion. To achieve this, we present the new method of interchange intervention training (IIT). In IIT, we (1) align variables in a causal model (e.g., a deterministic program or Bayesian network) with representations in a neural model and (2) t",
+    "entity_ids": [
+      "iit",
+      "causal_abstraction"
+    ]
+  },
+  {
+    "chunk_id": "cai_06_iit_2022::p1::c1",
+    "paper_id": "cai_06_iit_2022",
+    "paper_title": "Inducing Causal Structure for Interpretable Neural Networks (IIT)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "an network) with representations in a neural model and (2) train the neural model to match the counterfactual behavior of the causal model on a base input when aligned representations in both models are set to be the value they would be for a source input. IIT is fully differentiable, flexibly combines with other objectives, and guarantees that the target causal model is a causal abstraction of the neural model when its loss is zero. We evaluate IIT on a structural vision task (MNIST-PVR), a navigational language task (ReaSCAN), and a natural language inference task (MQNLI). We compare IIT against multi-task trai",
+    "entity_ids": [
+      "iit",
+      "causal_abstraction"
+    ]
+  },
+  {
+    "chunk_id": "cai_06_iit_2022::p1::c2",
+    "paper_id": "cai_06_iit_2022",
+    "paper_title": "Inducing Causal Structure for Interpretable Neural Networks (IIT)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "ference task (MQNLI). We compare IIT against multi-task training objectives and data augmentation. In all our experiments, IIT achieves the best results and produces neural models that are more interpretable in the sense that they more successfully realize the target causal model. 1. Introduction In many domains, we have well-founded insights about causal structure that we can express in symbolic terms, ranging from commonsense intuitions about how the world works to advanced scientific knowledge. These insights have the potential to make up for gaps in available data, or more generally to provide useful inductiv",
+    "entity_ids": [
+      "iit",
+      "causal_abstraction"
+    ]
+  },
+  {
+    "chunk_id": "cai_06_iit_2022::p1::c3",
+    "paper_id": "cai_06_iit_2022",
+    "paper_title": "Inducing Causal Structure for Interpretable Neural Networks (IIT)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "available data, or more generally to provide useful inductive biases. Can we bring these insights into our models while still allowing them to learn in a data-driven fashion? *Equal contribution 1Stanford University, Stanford, California. Correspondence to: Atticus Geiger < >, Zhengxuan Wu < >. Proceedings of the 39 th International Conference on Machine Learning, Baltimore, Maryland, USA, PMLR 162, 2022. Copyright 2022 by the author(s). In this paper, we present interchange intervention training (IIT), a new method that trains a neural network to realize the abstract structure of a causal model. In IIT, we (1) a",
+    "entity_ids": [
+      "iit",
+      "causal_abstraction"
+    ]
+  },
+  {
+    "chunk_id": "cai_06_iit_2022::p1::c4",
+    "paper_id": "cai_06_iit_2022",
+    "paper_title": "Inducing Causal Structure for Interpretable Neural Networks (IIT)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "e the abstract structure of a causal model. In IIT, we (1) align the variables in a causal model C with the representations in a neural model N and (2) train N to have the counterfactual behavior of C by performing aligned interchange interventions (swapping of internal states created for different inputs) on N using C\u2019s counterfactual output as the gold label for the counterfactual prediction of N. IIT objectives are differentiable and guarantee that, when the loss is zero, the target causal model is a causal abstraction of the neural network in the sense of Beckers & Halpern (2019). IIT is an extension of the c",
+    "entity_ids": [
+      "iit",
+      "causal_abstraction"
+    ]
+  },
+  {
+    "chunk_id": "cai_06_iit_2022::p1::c5",
+    "paper_id": "cai_06_iit_2022",
+    "paper_title": "Inducing Causal Structure for Interpretable Neural Networks (IIT)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "se of Beckers & Halpern (2019). IIT is an extension of the causal abstraction analysis of Geiger et al. (2021), which can be placed under the broader rubric of structural evaluations of neural models, which includes probing and many kinds of feature attribution. Our central point of differentiation from this prior work is that we go beyond passive study of static models, by pushing them to learn specific causal structures as part of optimization. This allows for a productive interplay between model analysis and model improvement: we not only assess whether models have systematic, interpretable internal structure",
+    "entity_ids": [
+      "iit",
+      "causal_abstraction"
+    ]
+  },
+  {
+    "chunk_id": "cai_06_iit_2022::p1::c6",
+    "paper_id": "cai_06_iit_2022",
+    "paper_title": "Inducing Causal Structure for Interpretable Neural Networks (IIT)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "er models have systematic, interpretable internal structure but also push them to acquire such structure. We evaluate IIT in three contexts: (1) ResNet trained on a vision task where one part of an image \u201cpoints\u201d to another (MNIST-PVR), (2) a CNN-LSTM model trained to produce action sequences in a grid world given a natural language command (ReaSCAN), and (3) a pretrained BERT model fine-tuned to label the semantic relation between two sentences (MQNLI). For each context, we define a high-level causal model that capture aspects of the task. We then align high-level causal variables to low-level neural representat",
+    "entity_ids": [
+      "iit",
+      "causal_abstraction"
+    ]
+  },
+  {
+    "chunk_id": "cai_06_iit_2022::p1::c7",
+    "paper_id": "cai_06_iit_2022",
+    "paper_title": "Inducing Causal Structure for Interpretable Neural Networks (IIT)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "high-level causal variables to low-level neural representations to define IIT training objectives. For the three case studies, we report two kinds of evaluation: traditional behavioral evaluations using systematic generalization tasks that assess whether a model has learned a truly general solution, and structural evaluations that directly assess the interpretability of our models by evaluating whether they realize the target causal model. We compare IIT against multi-task training objectives and data augmentation methods defined to make use of our causal models, finding that IIT leads to models that both perfor",
+    "entity_ids": [
+      "iit",
+      "causal_abstraction"
+    ]
+  },
+  {
+    "chunk_id": "cai_07_das_2023::p1::c0",
+    "paper_id": "cai_07_das_2023",
+    "paper_title": "Finding Alignments Between Interpretable Causal Variables and Distributed Nets",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "Proceedings of Machine Learning Research vol 236:1\u201323, 2024 3rd Conference on Causal Learning and Reasoning Finding Alignments Between Interpretable Causal Variables and Distributed Neural Representations Atticus Geiger\u02da\u2662, Zhengxuan Wu*, Christopher Potts, Thomas Icard, and Noah D. Goodman Pr(Ai)2R Group\u2662Stanford University {atticusg, wuzhengx, cgpotts, icard, ngoodman}@stanford.edu Editors: Francesco Locatello and Vanessa Didelez Abstract Causal abstraction is a promising theoretical framework for explainable artificial intelligence that defines when an interpretable high-level causal model is a faithful simplif",
+    "entity_ids": [
+      "das",
+      "causal_abstraction",
+      "activation_patching"
+    ]
+  },
+  {
+    "chunk_id": "cai_07_das_2023::p1::c1",
+    "paper_id": "cai_07_das_2023",
+    "paper_title": "Finding Alignments Between Interpretable Causal Variables and Distributed Nets",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "interpretable high-level causal model is a faithful simplification of a low-level deep learning system. However, existing causal abstraction methods have two major limitations: they require a brute-force search over alignments between the high-level model and the low-level one, and they presuppose that variables in the high-level model will align with disjoint sets of neurons in the low-level one. In this paper, we present distributed alignment search (DAS), which overcomes these limitations. In DAS, we find the alignment between high-level and low-level models using gradient descent rather than conducting a bru",
+    "entity_ids": [
+      "das",
+      "causal_abstraction",
+      "activation_patching"
+    ]
+  },
+  {
+    "chunk_id": "cai_07_das_2023::p1::c2",
+    "paper_id": "cai_07_das_2023",
+    "paper_title": "Finding Alignments Between Interpretable Causal Variables and Distributed Nets",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "l models using gradient descent rather than conducting a brute-force search, and we allow individual neurons to play multiple distinct roles by analyzing representations in non-standard bases\u2014distributed representations. Our experiments show that DAS can discover internal structure that prior approaches miss. Overall, DAS removes previous obstacles to uncovering conceptual structure in trained neural nets. 1. Introduction Can an interpretable symbolic algorithm be used to faithfully explain a complex neural network model? This is a key question for interpretability; a positive answer can provide guarantees about",
+    "entity_ids": [
+      "das",
+      "causal_abstraction",
+      "activation_patching"
+    ]
+  },
+  {
+    "chunk_id": "cai_07_das_2023::p1::c3",
+    "paper_id": "cai_07_das_2023",
+    "paper_title": "Finding Alignments Between Interpretable Causal Variables and Distributed Nets",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "pretability; a positive answer can provide guarantees about how the model will behave, and a negative answer could lead to fundamental concerns about whether the model will be safe and trustworthy. Causal abstraction provides a mathematical framework for precisely characterizing what it means for any complex causal system (e.g., a deep learning model) to implement a simpler causal system (e.g., a symbolic algorithm) (Rubenstein et al., 2017; Beckers et al., 2019; Massidda et al., 2023). For modern AI models, the fundamental operation for assessing whether this relationship holds in practice has been the interchan",
+    "entity_ids": [
+      "das",
+      "causal_abstraction",
+      "activation_patching"
+    ]
+  },
+  {
+    "chunk_id": "cai_07_das_2023::p1::c4",
+    "paper_id": "cai_07_das_2023",
+    "paper_title": "Finding Alignments Between Interpretable Causal Variables and Distributed Nets",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "r this relationship holds in practice has been the interchange intervention (also known as activation patching), in which a neural network is provided a \u2018base\u2019 input, and sets of neurons are forced to take on the values they would have if different \u2018source\u2019 inputs were processed (Geiger et al., 2020; Vig et al., 2020; Finlayson et al., 2021; Meng et al., 2022). The counterfactuals that these interventions create are the basis for causal inferences about model behavior. Geiger et al. (2021) show that the relevant causal abstraction relation obtains when interchange interventions on aligned high-level variables and",
+    "entity_ids": [
+      "das",
+      "causal_abstraction",
+      "activation_patching"
+    ]
+  },
+  {
+    "chunk_id": "cai_07_das_2023::p1::c5",
+    "paper_id": "cai_07_das_2023",
+    "paper_title": "Finding Alignments Between Interpretable Causal Variables and Distributed Nets",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "nterchange interventions on aligned high-level variables and low-level variables have equivalent effects. This ideal relationship rarely obtains in practice, but the proportion of interchange interventions with the same effect (interchange intervention accuracy; IIA) provides a graded notion, and Geiger et al. (2023) formally ground this metric in the theory of approximate causal abstraction. Geiger et al. also use causal abstraction theory as a unified framework for a wide range of recent intervention-based analysis methods (Vig et al., 2020; Csord\u00e1s et al., 2021; Feder et al., 2021; Ravfogel et al., 2020; * Equ",
+    "entity_ids": [
+      "das",
+      "causal_abstraction",
+      "activation_patching"
+    ]
+  },
+  {
+    "chunk_id": "cai_07_das_2023::p2::c6",
+    "paper_id": "cai_07_das_2023",
+    "paper_title": "Finding Alignments Between Interpretable Causal Variables and Distributed Nets",
+    "section_heading": "Abstract",
+    "page_number": 2,
+    "text": "Elazar et al., 2020; De Cao et al., 2021; Abraham et al., 2022; Olah et al., 2020; Olsson et al., 2022; Chan et al., 2022). Causal abstraction techniques have been applied to diverse problems (Geiger et al., 2019, 2020; Li et al., 2021; Huang et al., 2022). However, previous applications have faced two central challenges. First, causal abstraction requires a computationally intensive brute-force search process to find optimal alignments between the variables in the high-level model and the states of the low-level one. Where exhaustive search is intractable, we risk missing the best alignment entirely. Second, the",
+    "entity_ids": [
+      "das",
+      "causal_abstraction",
+      "activation_patching"
+    ]
+  },
+  {
+    "chunk_id": "cai_07_das_2023::p2::c7",
+    "paper_id": "cai_07_das_2023",
+    "paper_title": "Finding Alignments Between Interpretable Causal Variables and Distributed Nets",
+    "section_heading": "Abstract",
+    "page_number": 2,
+    "text": "le, we risk missing the best alignment entirely. Second, these prior methods are localist: they artificially limit the space of possible alignments by presupposing that high-level causal variables will be aligned with disjoint groups of neurons. There is no reason to assume this a priori, and indeed much recent work in model explanation (see especially Ravfogel et al. 2020, 2022; Elazar et al. 2020; Olah et al. 2020; Olsson et al. 2022) is converging on the insight of Smolensky (1986), Rumelhart et al. (1986), and McClelland et al. (1986) that individual neurons can play multiple conceptual roles. Smolensky (1986",
+    "entity_ids": [
+      "das",
+      "causal_abstraction",
+      "activation_patching"
+    ]
+  },
+  {
+    "chunk_id": "cai_09_counterfactual_expl_2020::p1::c0",
+    "paper_id": "cai_09_counterfactual_expl_2020",
+    "paper_title": "Causal Explanations and Counterfactual Recourse",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "Algorithmic Recourse: from Counterfactual Explanations to Interventions Amir-Hossein Karimi MPI-IS, Germany ETH Z\u00fcrich, Switzerland Bernhard Sch\u00f6lkopf MPI-IS, Germany Isabel Valera MPI-IS, Germany Saarland University, Germany ABSTRACT As machine learning is increasingly used to inform consequential decision-making (e.g., pre-trial bail and loan approval), it becomes important to explain how the system arrived at its decision, and also suggest actions to achieve a favorable decision. Counterfactual explanations \u2013\u201chow the world would have (had) to be different for a desirable outcome to occur\u201d\u2013 aim to satisfy these",
+    "entity_ids": [
+      "counterfactual_recourse",
+      "scm"
+    ]
+  },
+  {
+    "chunk_id": "cai_09_counterfactual_expl_2020::p1::c1",
+    "paper_id": "cai_09_counterfactual_expl_2020",
+    "paper_title": "Causal Explanations and Counterfactual Recourse",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "rent for a desirable outcome to occur\u201d\u2013 aim to satisfy these criteria. Existing works have primarily focused on designing algorithms to obtain counterfactual explanations for a wide range of settings. However, it has largely been overlooked that ultimately, one of the main objectives is to allow people to act rather than just understand. In layman\u2019s terms, counterfactual explanations inform an individual where they need to get to, but not how to get there. In this work, we rely on causal reasoning to caution against the use of counterfactual explanations as a recommendable set of actions for recourse. Instead, we",
+    "entity_ids": [
+      "counterfactual_recourse",
+      "scm"
+    ]
+  },
+  {
+    "chunk_id": "cai_09_counterfactual_expl_2020::p1::c2",
+    "paper_id": "cai_09_counterfactual_expl_2020",
+    "paper_title": "Causal Explanations and Counterfactual Recourse",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "as a recommendable set of actions for recourse. Instead, we propose a shift of paradigm from recourse via nearest counterfactual explanations to recourse through minimal interventions, shifting the focus from explanations to interventions. KEYWORDS algorithmic recourse, counterfactual explanations, minimal interventions, interpretable machine learning 1 INTRODUCTION Predictive models are being increasingly used to support consequential decision-making in a number of contexts, e.g., denying a loan, rejecting a job applicant, or prescribing life-altering medication. As a result, there is mounting social and legal",
+    "entity_ids": [
+      "counterfactual_recourse",
+      "scm"
+    ]
+  },
+  {
+    "chunk_id": "cai_09_counterfactual_expl_2020::p1::c3",
+    "paper_id": "cai_09_counterfactual_expl_2020",
+    "paper_title": "Causal Explanations and Counterfactual Recourse",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "medication. As a result, there is mounting social and legal pressure [51] to provide explanations that help the affected individuals to understand \u201cwhy a prediction was output\u201d, as well as \u201chow to act\u201d to obtain a desired outcome. Answering these questions, for the different stakeholders involved, is one of the main goals of explainable machine learning In this context, several works have proposed to explain a model\u2019s predictions of an affected individual using counterfactual explanations, which are defined as statements of \u201chow the world would have (had) to be different for a desirable outcome to occur\u201d [52]. Of",
+    "entity_ids": [
+      "counterfactual_recourse",
+      "scm"
+    ]
+  },
+  {
+    "chunk_id": "cai_09_counterfactual_expl_2020::p1::c4",
+    "paper_id": "cai_09_counterfactual_expl_2020",
+    "paper_title": "Causal Explanations and Counterfactual Recourse",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": ") to be different for a desirable outcome to occur\u201d [52]. Of specific importance are nearest counterfactual explanations, presented as the most similar instances to the feature vector describing the individual, that result in the desired prediction from the model [18, 26]. A closely related term is algorithmic recourse \u2013 the actions required for, or \u201cthe systematic process of reversing unfavorable decisions by algorithms and bureaucracies across a range of counterfactual scenarios\u201d \u2013 which is argued as the underwriting factor for temporally extended agency and trust [50]. X1 X2 \u02c6Y U1 U2 X1 B U1 \u001b M Figure 1: Illu",
+    "entity_ids": [
+      "counterfactual_recourse",
+      "scm"
+    ]
+  },
+  {
+    "chunk_id": "cai_09_counterfactual_expl_2020::p1::c5",
+    "paper_id": "cai_09_counterfactual_expl_2020",
+    "paper_title": "Causal Explanations and Counterfactual Recourse",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "cy and trust [50]. X1 X2 \u02c6Y U1 U2 X1 B U1 \u001b M Figure 1: Illustration of an example causal generative process governing the world, showing both the graphical model, G, and the structural causal model, M, [34]. In this example, X1 represents an individual\u2019s annual salary, X2 is bank balance, and \u02c6Y is the output of a fixed deterministic predictor \u210e, predicting the eligibility of an individual to receive a loan. Counterfactual explanations have shown promise for practitioners and regulators to validate a model on metrics such as fairness and robustness [18, 45, 49]. However, in their raw form, such explanations do n",
+    "entity_ids": [
+      "counterfactual_recourse",
+      "scm"
+    ]
+  },
+  {
+    "chunk_id": "cai_09_counterfactual_expl_2020::p1::c6",
+    "paper_id": "cai_09_counterfactual_expl_2020",
+    "paper_title": "Causal Explanations and Counterfactual Recourse",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "45, 49]. However, in their raw form, such explanations do not seem to fulfill one of the primary objectives of \u201cexplanations as a means to help a data-subject act rather than merely understand\u201d [52]. The translation of counterfactual explanations to recourse actions, i.e., to a recommendable set of actions to help an individual to achieve a favourable outcome, was first explored in [49], where additional feasibility constraints were imposed to support the concept of actionable features (e.g., prevent asking the individual to reduce their age or change their race). While a step in the right direction, this work a",
+    "entity_ids": [
+      "counterfactual_recourse",
+      "scm"
+    ]
+  },
+  {
+    "chunk_id": "cai_09_counterfactual_expl_2020::p1::c7",
+    "paper_id": "cai_09_counterfactual_expl_2020",
+    "paper_title": "Causal Explanations and Counterfactual Recourse",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "heir race). While a step in the right direction, this work and others that followed [18, 31, 38, 45] implicitly assume that the set of actions resulting in the desired output would directly follow from the counterfactual explanation. This arises from the assumption that \u201cwhat would have had to be in the past\u201d (retrodiction) not only translates to \u201cwhat should be in the future\u201d (prediction) but also to \u201cwhat should be done in the future\u201d (recommendation) [47]. We challenge this assumption and attribute the shortcoming of existing approaches to their lack of consideration for real-world properties, specifically the",
+    "entity_ids": [
+      "counterfactual_recourse",
+      "scm"
+    ]
+  },
+  {
+    "chunk_id": "cai_10_causal_discovery_gnn_2020::p1::c0",
+    "paper_id": "cai_10_causal_discovery_gnn_2020",
+    "paper_title": "DAG-GNN: DAG Structure Learning with Graph Neural Networks",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "DAG-GNN: DAG Structure Learning with Graph Neural Networks Yue Yu * 1 Jie Chen * 2 3 Tian Gao 3 Mo Yu 3 Abstract Learning a faithful directed acyclic graph (DAG) from samples of a joint distribution is a challenging combinatorial problem, owing to the intractable search space superexponential in the number of graph nodes. A recent breakthrough formulates the problem as a continuous optimization with a structural constraint that ensures acyclicity (Zheng et al., 2018). The authors apply the approach to the linear structural equation model (SEM) and the least-squares loss function that are statistically well justif",
+    "entity_ids": [
+      "dag_gnn",
+      "scm",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "cai_10_causal_discovery_gnn_2020::p1::c1",
+    "paper_id": "cai_10_causal_discovery_gnn_2020",
+    "paper_title": "DAG-GNN: DAG Structure Learning with Graph Neural Networks",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "ast-squares loss function that are statistically well justified but nevertheless limited. Motivated by the widespread success of deep learning that is capable of capturing complex nonlinear mappings, in this work we propose a deep generative model and apply a variant of the structural constraint to learn the DAG. At the heart of the generative model is a variational autoencoder parameterized by a novel graph neural network architecture, which we coin DAG-GNN. In addition to the richer capacity, an advantage of the proposed model is that it naturally handles discrete variables as well as vector-valued ones. We dem",
+    "entity_ids": [
+      "dag_gnn",
+      "scm",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "cai_10_causal_discovery_gnn_2020::p1::c2",
+    "paper_id": "cai_10_causal_discovery_gnn_2020",
+    "paper_title": "DAG-GNN: DAG Structure Learning with Graph Neural Networks",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "les discrete variables as well as vector-valued ones. We demonstrate that on synthetic data sets, the proposed method learns more accurate graphs for nonlinearly generated samples; and on benchmark data sets with discrete variables, the learned graphs are reasonably close to the global optima. The code is available at https:// github.com/fishmoon1234/DAG-GNN. 1. Introduction Bayesian Networks (BN) have been widely used in machine learning applications (Spirtes et al., 1999; Ott et al., 2004). The structure of a BN takes the form of a directed acyclic graph (DAG) and plays a vital part in causal inference (Pearl,",
+    "entity_ids": [
+      "dag_gnn",
+      "scm",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "cai_10_causal_discovery_gnn_2020::p1::c3",
+    "paper_id": "cai_10_causal_discovery_gnn_2020",
+    "paper_title": "DAG-GNN: DAG Structure Learning with Graph Neural Networks",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "ph (DAG) and plays a vital part in causal inference (Pearl, *Equal contribution 1Lehigh University 2MIT-IBM Watson AI Lab 3IBM Research. Correspondence to: Yue Yu Proceedings of the 36 th International Conference on Machine Learning, Long Beach, California, PMLR 97, 2019. Copyright 2019 by the author(s). 1988) with many applications in medicine, genetics, economics, and epidemics. Its structure learning problem is however NP-hard (Chickering et al., 2004) and stimulates a proliferation of literature. Score-based methods generally formulate the structure learning problem as optimizing a certain score function with",
+    "entity_ids": [
+      "dag_gnn",
+      "scm",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "cai_10_causal_discovery_gnn_2020::p1::c4",
+    "paper_id": "cai_10_causal_discovery_gnn_2020",
+    "paper_title": "DAG-GNN: DAG Structure Learning with Graph Neural Networks",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "learning problem as optimizing a certain score function with respect to the unknown (weighted) adjacency matrix A and the observed data samples, with a combinatorial constraint stating that the graph must be acyclic. The intractable search space (with a complexity superexponential in the number of graph nodes) poses substantial challenges for optimization. Hence, for practical problems in a scale beyond small, approximate search often needs to be employed with additional structure assumption (Nie et al., 2014; Chow & Liu, 1968; Scanagatta et al., 2015; Chen et al., 2016). Recently, Zheng et al. (2018) formulate a",
+    "entity_ids": [
+      "dag_gnn",
+      "scm",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "cai_10_causal_discovery_gnn_2020::p1::c5",
+    "paper_id": "cai_10_causal_discovery_gnn_2020",
+    "paper_title": "DAG-GNN: DAG Structure Learning with Graph Neural Networks",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "hen et al., 2016). Recently, Zheng et al. (2018) formulate an equivalent acyclicity constraint by using a continuous function of the adjacency matrix (specifically, the matrix exponential of A \u25e6A). This approach drastically changes the combinatorial nature of the problem to a continuous optimization, which may be efficiently solved by using maturely developed blackbox solvers. The optimization problem is nevertheless nonlinear, thus these solvers generally return only a stationary-point solution rather than the global optimum. Nevertheless, the authors show that empirically such local solutions are highly compara",
+    "entity_ids": [
+      "dag_gnn",
+      "scm",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "cai_10_causal_discovery_gnn_2020::p1::c6",
+    "paper_id": "cai_10_causal_discovery_gnn_2020",
+    "paper_title": "DAG-GNN: DAG Structure Learning with Graph Neural Networks",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "how that empirically such local solutions are highly comparable to the global ones obtained through expensive combinatorial search. With the inspiring reformulation of the constraint, we revisit the objective function. The score-based objective functions generally make assumptions of the variables and the model class. For example, Zheng et al. (2018) demonstrate on the linear structural equation model (SEM) with a leastsquares loss. While convenient, such assumptions are often restricted and they may not correctly reflect the actual distribution of real-life data. Hence, motivated by the remarkable success of dee",
+    "entity_ids": [
+      "dag_gnn",
+      "scm",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "cai_10_causal_discovery_gnn_2020::p1::c7",
+    "paper_id": "cai_10_causal_discovery_gnn_2020",
+    "paper_title": "DAG-GNN: DAG Structure Learning with Graph Neural Networks",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "life data. Hence, motivated by the remarkable success of deep neural networks, which are arguably universal approximators, in this work we develop a graph-based deep generative model aiming at better capturing the sampling distribution faithful to the DAG. To this end, we employ the machinery of variational inference and parameterize a pair of encoder/decoder with specially designed graph neural networks (GNN). The objective function (the score), then, is the evidence lower",
+    "entity_ids": [
+      "dag_gnn",
+      "scm",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_01_gcn_2017::p1::c0",
+    "paper_id": "gml_01_gcn_2017",
+    "paper_title": "Semi-Supervised Classification with Graph Convolutional Networks",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "-SUPERVISED CLASSIFICATION WITH GRAPH CONVOLUTIONAL NETWORKS Thomas N. Kipf University of Amsterdam Max Welling University of Amsterdam Canadian Institute for Advanced Research (CIFAR) ABSTRACT We present a scalable approach for semi-supervised learning on graph-structured data that is based on an efficient variant of convolutional neural networks which operate directly on graphs. We motivate the choice of our convolutional architecture via a localized first-order approximation of spectral graph convolutions. Our model scales linearly in the number of graph edges and learns hidden layer representations that encod",
+    "entity_ids": [
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_01_gcn_2017::p1::c1",
+    "paper_id": "gml_01_gcn_2017",
+    "paper_title": "Semi-Supervised Classification with Graph Convolutional Networks",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "aph edges and learns hidden layer representations that encode both local graph structure and features of nodes. In a number of experiments on citation networks and on a knowledge graph dataset we demonstrate that our approach outperforms related methods by a significant margin. 1 INTRODUCTION We consider the problem of classifying nodes (such as documents) in a graph (such as a citation network), where labels are only available for a small subset of nodes. This problem can be framed as graph-based semi-supervised learning, where label information is smoothed over the graph via some form of explicit graph-based re",
+    "entity_ids": [
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_01_gcn_2017::p1::c2",
+    "paper_id": "gml_01_gcn_2017",
+    "paper_title": "Semi-Supervised Classification with Graph Convolutional Networks",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "thed over the graph via some form of explicit graph-based regularization (Zhu et al., 2003; Zhou et al., 2004; Belkin et al., 2006; Weston et al., 2012), e.g. by using a graph Laplacian regularization term in the loss function: L = L0 + \u03bbLreg , with Lreg = X i,j (1) Here, L0 denotes the supervised loss w.r.t. the labeled part of the graph, f(\u00b7) can be a neural networklike differentiable function, \u03bb is a weighing factor and X is a matrix of node feature vectors Xi. \u2206= D \u2212A denotes the unnormalized graph Laplacian of an undirected graph G = (V, E) with N nodes vi \u2208V, edges (vi, vj) \u2208E, an adjacency matrix A \u2208RN\u00d7N (",
+    "entity_ids": [
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_01_gcn_2017::p1::c3",
+    "paper_id": "gml_01_gcn_2017",
+    "paper_title": "Semi-Supervised Classification with Graph Convolutional Networks",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "odes vi \u2208V, edges (vi, vj) \u2208E, an adjacency matrix A \u2208RN\u00d7N (binary or weighted) and a degree matrix Dii = P j Aij. The formulation of Eq. 1 relies on the assumption that connected nodes in the graph are likely to share the same label. This assumption, however, might restrict modeling capacity, as graph edges need not necessarily encode node similarity, but could contain additional information. In this work, we encode the graph structure directly using a neural network model f(X, A) and train on a supervised target L0 for all nodes with labels, thereby avoiding explicit graph-based regularization in the loss funct",
+    "entity_ids": [
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_01_gcn_2017::p1::c4",
+    "paper_id": "gml_01_gcn_2017",
+    "paper_title": "Semi-Supervised Classification with Graph Convolutional Networks",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "oiding explicit graph-based regularization in the loss function. Conditioning f(\u00b7) on the adjacency matrix of the graph will allow the model to distribute gradient information from the supervised loss L0 and will enable it to learn representations of nodes both with and without labels. Our contributions are two-fold. Firstly, we introduce a simple and well-behaved layer-wise propagation rule for neural network models which operate directly on graphs and show how it can be motivated from a first-order approximation of spectral graph convolutions (Hammond et al., 2011). Secondly, we demonstrate how this form of a g",
+    "entity_ids": [
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_01_gcn_2017::p1::c5",
+    "paper_id": "gml_01_gcn_2017",
+    "paper_title": "Semi-Supervised Classification with Graph Convolutional Networks",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "et al., 2011). Secondly, we demonstrate how this form of a graph-based neural network model can be used for fast and scalable semi-supervised classification of nodes in a graph. Experiments on a number of datasets demonstrate that our model compares favorably both in classification accuracy and efficiency (measured in wall-clock time) against state-of-the-art methods for semi-supervised learning. 1",
+    "entity_ids": [
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_01_gcn_2017::p2::c6",
+    "paper_id": "gml_01_gcn_2017",
+    "paper_title": "Semi-Supervised Classification with Graph Convolutional Networks",
+    "section_heading": "Abstract",
+    "page_number": 2,
+    "text": "ONVOLUTIONS ON GRAPHS In this section, we provide theoretical motivation for a specific graph-based neural network model f(X, A) that we will use in the rest of this paper. We consider a multi-layer Graph Convolutional Network (GCN) with the following layer-wise propagation rule: H(l+1) = \u03c3 \u0010 \u02dcD\u22121 2 \u02dcA \u02dcD\u22121 . (2) Here, \u02dcA = A + IN is the adjacency matrix of the undirected graph G with added self-connections. IN is the identity matrix, \u02dcDii = P j \u02dcAij and W (l) is a layer-specific trainable weight matrix. \u03c3(\u00b7) denotes an activation function, such as the ReLU(\u00b7) = max(0, \u00b7). H(l) \u2208RN\u00d7D is the matrix of activations",
+    "entity_ids": [
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_01_gcn_2017::p2::c7",
+    "paper_id": "gml_01_gcn_2017",
+    "paper_title": "Semi-Supervised Classification with Graph Convolutional Networks",
+    "section_heading": "Abstract",
+    "page_number": 2,
+    "text": "eLU(\u00b7) = max(0, \u00b7). H(l) \u2208RN\u00d7D is the matrix of activations in the lth layer; H(0) = X. In the following, we show that the form of this propagation rule can be motivated1 via a first-order approximation of localized spectral filters on graphs (Hammond et al., 2011; Defferrard et al., 2016). 2.1 SPECTRAL GRAPH CONVOLUTIONS We consider spectral convolutions on graphs defined as the multiplication of a signal x \u2208RN (a scalar for every node) with a filter g\u03b8 = diag(\u03b8) parameterized by \u03b8 \u2208RN in the Fourier domain, i.e.: g\u03b8 \u22c6x = Ug\u03b8U \u22a4x , (3) where U is the matrix of eigenvectors of the normalized graph Laplacian L = I",
+    "entity_ids": [
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_02_graphsage_2017::p1::c0",
+    "paper_id": "gml_02_graphsage_2017",
+    "paper_title": "Inductive Representation Learning on Large Graphs (GraphSAGE)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "Inductive Representation Learning on Large Graphs William L. Hamilton\u2217 Rex Ying\u2217 Jure Leskovec Department of Computer Science Stanford University Stanford, CA, 94305 Abstract Low-dimensional embeddings of nodes in large graphs have proved extremely useful in a variety of prediction tasks, from content recommendation to identifying protein functions. However, most existing approaches require that all nodes in the graph are present during training of the embeddings; these previous approaches are inherently transductive and do not naturally generalize to unseen nodes. Here we present GraphSAGE, a general inductive f",
+    "entity_ids": [
+      "graphsage",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_02_graphsage_2017::p1::c1",
+    "paper_id": "gml_02_graphsage_2017",
+    "paper_title": "Inductive Representation Learning on Large Graphs (GraphSAGE)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "seen nodes. Here we present GraphSAGE, a general inductive framework that leverages node feature information (e.g., text attributes) to efficiently generate node embeddings for previously unseen data. Instead of training individual embeddings for each node, we learn a function that generates embeddings by sampling and aggregating features from a node\u2019s local neighborhood. Our algorithm outperforms strong baselines on three inductive node-classification benchmarks: we classify the category of unseen nodes in evolving information graphs based on citation and Reddit post data, and we show that our algorithm generali",
+    "entity_ids": [
+      "graphsage",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_02_graphsage_2017::p1::c2",
+    "paper_id": "gml_02_graphsage_2017",
+    "paper_title": "Inductive Representation Learning on Large Graphs (GraphSAGE)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "nd Reddit post data, and we show that our algorithm generalizes to completely unseen graphs using a multi-graph dataset of protein-protein interactions. 1 Introduction Low-dimensional vector embeddings of nodes in large graphs1 have proved extremely useful as feature inputs for a wide variety of prediction and graph analysis tasks [5, 11, 28, 35, 36]. The basic idea behind node embedding approaches is to use dimensionality reduction techniques to distill the high-dimensional information about a node\u2019s graph neighborhood into a dense vector embedding. These node embeddings can then be fed to downstream machine lea",
+    "entity_ids": [
+      "graphsage",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_02_graphsage_2017::p1::c3",
+    "paper_id": "gml_02_graphsage_2017",
+    "paper_title": "Inductive Representation Learning on Large Graphs (GraphSAGE)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "se node embeddings can then be fed to downstream machine learning systems and aid in tasks such as node classification, clustering, and link prediction [11, 28, 35]. However, previous works have focused on embedding nodes from a single fixed graph, and many real-world applications require embeddings to be quickly generated for unseen nodes, or entirely new (sub)graphs. This inductive capability is essential for high-throughput, production machine learning systems, which operate on evolving graphs and constantly encounter unseen nodes (e.g., posts on Reddit, users and videos on Youtube). An inductive approach to g",
+    "entity_ids": [
+      "graphsage",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_02_graphsage_2017::p1::c4",
+    "paper_id": "gml_02_graphsage_2017",
+    "paper_title": "Inductive Representation Learning on Large Graphs (GraphSAGE)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "it, users and videos on Youtube). An inductive approach to generating node embeddings also facilitates generalization across graphs with the same form of features: for example, one could train an embedding generator on protein-protein interaction graphs derived from a model organism, and then easily produce node embeddings for data collected on new organisms using the trained model. The inductive node embedding problem is especially difficult, compared to the transductive setting, because generalizing to unseen nodes requires \u201caligning\u201d newly observed subgraphs to the node embeddings that the algorithm has alread",
+    "entity_ids": [
+      "graphsage",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_02_graphsage_2017::p1::c5",
+    "paper_id": "gml_02_graphsage_2017",
+    "paper_title": "Inductive Representation Learning on Large Graphs (GraphSAGE)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "bgraphs to the node embeddings that the algorithm has already optimized on. An inductive framework must learn to \u2217The two first authors made equal contributions. 1While it is common to refer to these data structures as social or biological networks, we use the term graph to avoid ambiguity with neural network terminology. 31st Conference on Neural Information Processing Systems (NIPS 2017), Long Beach, CA, USA.",
+    "entity_ids": [
+      "graphsage",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_02_graphsage_2017::p2::c6",
+    "paper_id": "gml_02_graphsage_2017",
+    "paper_title": "Inductive Representation Learning on Large Graphs (GraphSAGE)",
+    "section_heading": "Abstract",
+    "page_number": 2,
+    "text": "6, 37, 39]. These approaches can be modified to operate in an inductive setting (e.g., [28]), but these modifications tend to be computationally expensive, requiring additional rounds of gradient descent before new predictions can be made. There are also recent approaches to learning over graph structures using convolution operators that offer promise as an embedding methodology [17]. So far, graph convolutional networks (GCNs) have only been applied in the transductive setting with fixed graphs [17, 18]. In this work we both extend GCNs to the task of inductive unsupervised learning and propose a framework that",
+    "entity_ids": [
+      "graphsage",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_02_graphsage_2017::p2::c7",
+    "paper_id": "gml_02_graphsage_2017",
+    "paper_title": "Inductive Representation Learning on Large Graphs (GraphSAGE)",
+    "section_heading": "Abstract",
+    "page_number": 2,
+    "text": "nductive unsupervised learning and propose a framework that generalizes the GCN approach to use trainable aggregation functions (beyond simple convolutions). Present work. We propose a general framework, called GraphSAGE (SAmple and aggreGatE), for inductive node embedding. Unlike embedding approaches that are based on matrix factorization, we leverage node features (e.g., text attributes, node profile information, node degrees) in order to learn an embedding function that generalizes to unseen nodes. By incorporating node features in the learning algorithm, we simultaneously learn the topological structure of ea",
+    "entity_ids": [
+      "graphsage",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_03_gat_2018::p1::c0",
+    "paper_id": "gml_03_gat_2018",
+    "paper_title": "Graph Attention Networks (GAT)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "ORKS Petar Veli\u02c7ckovi\u00b4c\u2217 Department of Computer Science and Technology University of Cambridge Guillem Cucurull\u2217 Centre de Visi\u00b4o per Computador, UAB Arantxa Casanova\u2217 Centre de Visi\u00b4o per Computador, UAB Adriana Romero Montr\u00b4eal Institute for Learning Algorithms Pietro Li`o Department of Computer Science and Technology University of Cambridge Yoshua Bengio Montr\u00b4eal Institute for Learning Algorithms ABSTRACT We present graph attention networks (GATs), novel neural network architectures that operate on graph-structured data, leveraging masked self-attentional layers to address the shortcomings of prior methods ba",
+    "entity_ids": [
+      "gat",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_03_gat_2018::p1::c1",
+    "paper_id": "gml_03_gat_2018",
+    "paper_title": "Graph Attention Networks (GAT)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "ional layers to address the shortcomings of prior methods based on graph convolutions or their approximations. By stacking layers in which nodes are able to attend over their neighborhoods\u2019 features, we enable (implicitly) specifying different weights to different nodes in a neighborhood, without requiring any kind of costly matrix operation (such as inversion) or depending on knowing the graph structure upfront. In this way, we address several key challenges of spectral-based graph neural networks simultaneously, and make our model readily applicable to inductive as well as transductive problems. Our GAT models",
+    "entity_ids": [
+      "gat",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_03_gat_2018::p1::c2",
+    "paper_id": "gml_03_gat_2018",
+    "paper_title": "Graph Attention Networks (GAT)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "inductive as well as transductive problems. Our GAT models have achieved or matched state-of-theart results across four established transductive and inductive graph benchmarks: the Cora, Citeseer and Pubmed citation network datasets, as well as a proteinprotein interaction dataset (wherein test graphs remain unseen during training). 1 INTRODUCTION Convolutional Neural Networks (CNNs) have been successfully applied to tackle problems such as image classification (He et al., 2016), semantic segmentation (J\u00b4egou et al., 2017) or machine translation (Gehring et al., 2016), where the underlying data representation ha",
+    "entity_ids": [
+      "gat",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_03_gat_2018::p1::c3",
+    "paper_id": "gml_03_gat_2018",
+    "paper_title": "Graph Attention Networks (GAT)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "g et al., 2016), where the underlying data representation has a grid-like structure. These architectures efficiently reuse their local filters, with learnable parameters, by applying them to all the input positions. However, many interesting tasks involve data that can not be represented in a grid-like structure and that instead lies in an irregular domain. This is the case of 3D meshes, social networks, telecommunication networks, biological networks or brain connectomes. Such data can usually be represented in the form of graphs. There have been several attempts in the literature to extend neural networks to de",
+    "entity_ids": [
+      "gat",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_03_gat_2018::p1::c4",
+    "paper_id": "gml_03_gat_2018",
+    "paper_title": "Graph Attention Networks (GAT)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "l attempts in the literature to extend neural networks to deal with arbitrarily structured graphs. Early work used recursive neural networks to process data represented in graph domains as directed acyclic graphs (Frasconi et al., 1998; Sperduti & Starita, 1997). Graph Neural Networks (GNNs) were introduced in Gori et al. (2005) and Scarselli et al. (2009) as a generalization of recursive neural networks that can directly deal with a more general class of graphs, e.g. cyclic, directed and undirected graphs. GNNs consist of an iterative process, which propagates the node states until equilibrium; followed by a neu",
+    "entity_ids": [
+      "gat",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_03_gat_2018::p1::c5",
+    "paper_id": "gml_03_gat_2018",
+    "paper_title": "Graph Attention Networks (GAT)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "pagates the node states until equilibrium; followed by a neural network, which produces an output for each node \u2217Work performed while the author was at the Montr\u00b4eal Institute of Learning Algorithms. 1",
+    "entity_ids": [
+      "gat",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_03_gat_2018::p2::c6",
+    "paper_id": "gml_03_gat_2018",
+    "paper_title": "Graph Attention Networks (GAT)",
+    "section_heading": "Abstract",
+    "page_number": 2,
+    "text": ". This idea was adopted and improved by Li et al. (2016), which propose to use gated recurrent units (Cho et al., 2014) in the propagation step. Nevertheless, there is an increasing interest in generalizing convolutions to the graph domain. Advances in this direction are often categorized as spectral approaches and non-spectral approaches. On one hand, spectral approaches work with a spectral representation of the graphs and have been successfully applied in the context of node classification. In Bruna et al. (2014), the convolution operation is defined in the Fourier domain by computing the eigendecomposition of",
+    "entity_ids": [
+      "gat",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_03_gat_2018::p2::c7",
+    "paper_id": "gml_03_gat_2018",
+    "paper_title": "Graph Attention Networks (GAT)",
+    "section_heading": "Abstract",
+    "page_number": 2,
+    "text": "in the Fourier domain by computing the eigendecomposition of the graph Laplacian, resulting in potentially intense computations and non-spatially localized filters. These issues were addressed by subsequent works. Henaff et al. (2015) introduced a parameterization of the spectral filters with smooth coefficients in order to make them spatially localized. Later, Defferrard et al. (2016) proposed to approximate the filters by means of a Chebyshev expansion of the graph Laplacian, removing the need to compute the eigenvectors of the Laplacian and yielding spatially localized filters. Finally, Kipf & Welling (2017) s",
+    "entity_ids": [
+      "gat",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_04_gin_2019::p1::c0",
+    "paper_id": "gml_04_gin_2019",
+    "paper_title": "How Powerful are Graph Neural Networks? (GIN)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "PH NEURAL NETWORKS? Keyulu Xu \u2217\u2020 MIT Weihua Hu \u2217\u2021 Stanford University Jure Leskovec Stanford University Stefanie Jegelka MIT ABSTRACT Graph Neural Networks (GNNs) are an effective framework for representation learning of graphs. GNNs follow a neighborhood aggregation scheme, where the representation vector of a node is computed by recursively aggregating and transforming representation vectors of its neighboring nodes. Many GNN variants have been proposed and have achieved state-of-the-art results on both node and graph classification tasks. However, despite GNNs revolutionizing graph representation learning, the",
+    "entity_ids": [
+      "gin",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_04_gin_2019::p1::c1",
+    "paper_id": "gml_04_gin_2019",
+    "paper_title": "How Powerful are Graph Neural Networks? (GIN)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "pite GNNs revolutionizing graph representation learning, there is limited understanding of their representational properties and limitations. Here, we present a theoretical framework for analyzing the expressive power of GNNs to capture different graph structures. Our results characterize the discriminative power of popular GNN variants, such as Graph Convolutional Networks and GraphSAGE, and show that they cannot learn to distinguish certain simple graph structures. We then develop a simple architecture that is provably the most expressive among the class of GNNs and is as powerful as the Weisfeiler- Lehman grap",
+    "entity_ids": [
+      "gin",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_04_gin_2019::p1::c2",
+    "paper_id": "gml_04_gin_2019",
+    "paper_title": "How Powerful are Graph Neural Networks? (GIN)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "ss of GNNs and is as powerful as the Weisfeiler- Lehman graph isomorphism test. We empirically validate our theoretical findings on a number of graph classification benchmarks, and demonstrate that our model achieves state-of-the-art performance. 1 INTRODUCTION Learning with graph structured data, such as molecules, social, biological, and financial networks, requires effective representation of their graph structure (Hamilton et al., 2017b). Recently, there has been a surge of interest in Graph Neural Network (GNN) approaches for representation learning of graphs (Li et al., 2016; Hamilton et al., 2017a; Kipf &",
+    "entity_ids": [
+      "gin",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_04_gin_2019::p1::c3",
+    "paper_id": "gml_04_gin_2019",
+    "paper_title": "How Powerful are Graph Neural Networks? (GIN)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "of graphs (Li et al., 2016; Hamilton et al., 2017a; Kipf & Welling, 2017; Velickovic et al., 2018; Xu et al., 2018). GNNs broadly follow a recursive neighborhood aggregation (or message passing) scheme, where each node aggregates feature vectors of its neighbors to compute its new feature vector (Xu et al., 2018; Gilmer et al., 2017). After k iterations of aggregation, a node is represented by its transformed feature vector, which captures the structural information within the node\u2019s k-hop neighborhood. The representation of an entire graph can then be obtained through pooling (Ying et al., 2018), for example, b",
+    "entity_ids": [
+      "gin",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_04_gin_2019::p1::c4",
+    "paper_id": "gml_04_gin_2019",
+    "paper_title": "How Powerful are Graph Neural Networks? (GIN)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "obtained through pooling (Ying et al., 2018), for example, by summing the representation vectors of all nodes in the graph. Many GNN variants with different neighborhood aggregation and graph-level pooling schemes have been proposed (Scarselli et al., 2009b; Battaglia et al., 2016; Defferrard et al., 2016; Duvenaud et al., 2015; Hamilton et al., 2017a; Kearnes et al., 2016; Kipf & Welling, 2017; Li et al., 2016; Velickovic et al., 2018; Santoro et al., 2017; Xu et al., 2018; Santoro et al., 2018; Verma & Zhang, 2018; Ying et al., 2018; Zhang et al., 2018). Empirically, these GNNs have achieved state-of-the-art pe",
+    "entity_ids": [
+      "gin",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_04_gin_2019::p1::c5",
+    "paper_id": "gml_04_gin_2019",
+    "paper_title": "How Powerful are Graph Neural Networks? (GIN)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "). Empirically, these GNNs have achieved state-of-the-art performance in many tasks such as node classification, link prediction, and graph classification. However, the design of new GNNs is mostly based on empirical intuition, heuristics, and experimental trial-anderror. There is little theoretical understanding of the properties and limitations of GNNs, and formal analysis of GNNs\u2019 representational capacity is limited. \u2217Equal contribution. \u2020Work partially performed while in Tokyo, visiting Prof. Ken-ichi Kawarabayashi. \u2021Work partially performed while at RIKEN AIP and University of Tokyo. 1",
+    "entity_ids": [
+      "gin",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_04_gin_2019::p2::c6",
+    "paper_id": "gml_04_gin_2019",
+    "paper_title": "How Powerful are Graph Neural Networks? (GIN)",
+    "section_heading": "Abstract",
+    "page_number": 2,
+    "text": ", we present a theoretical framework for analyzing the representational power of GNNs. We formally characterize how expressive different GNN variants are in learning to represent and distinguish between different graph structures. Our framework is inspired by the close connection between GNNs and the Weisfeiler-Lehman (WL) graph isomorphism test (Weisfeiler & Lehman, 1968), a powerful test known to distinguish a broad class of graphs (Babai & Kucera, 1979). Similar to GNNs, the WL test iteratively updates a given node\u2019s feature vector by aggregating feature vectors of its network neighbors. What makes the WL test",
+    "entity_ids": [
+      "gin",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_04_gin_2019::p2::c7",
+    "paper_id": "gml_04_gin_2019",
+    "paper_title": "How Powerful are Graph Neural Networks? (GIN)",
+    "section_heading": "Abstract",
+    "page_number": 2,
+    "text": "ure vectors of its network neighbors. What makes the WL test so powerful is its injective aggregation update that maps different node neighborhoods to different feature vectors. Our key insight is that a GNN can have as large discriminative power as the WL test if the GNN\u2019s aggregation scheme is highly expressive and can model injective functions. To mathematically formalize the above insight, our framework first represents the set of feature vectors of a given node\u2019s neighbors as a multiset, i.e., a set with possibly repeating elements. Then, the neighbor aggregation in GNNs can be thought of as an aggregation f",
+    "entity_ids": [
+      "gin",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_05_gnn_explainer_2019::p1::c0",
+    "paper_id": "gml_05_gnn_explainer_2019",
+    "paper_title": "GNNExplainer: Generating Explanations for Graph Neural Networks",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "GNNExplainer: Generating Explanations for Graph Neural Networks Rex Ying\u2020 Dylan Bourgeois\u2020,\u2021 Jiaxuan You\u2020 Marinka Zitnik\u2020 Jure Leskovec\u2020 \u2020Department of Computer Science, Stanford University \u2021Robust.AI {rexying, dtsbourg, jiaxuan, marinka, jure}@cs.stanford.edu Abstract Graph Neural Networks (GNNs) are a powerful tool for machine learning on graphs. GNNs combine node feature information with the graph structure by recursively passing neural messages along edges of the input graph. However, incorporating both graph structure and feature information leads to complex models and explaining predictions made by GNNs rem",
+    "entity_ids": [
+      "gnn_explainer",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_05_gnn_explainer_2019::p1::c1",
+    "paper_id": "gml_05_gnn_explainer_2019",
+    "paper_title": "GNNExplainer: Generating Explanations for Graph Neural Networks",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "o complex models and explaining predictions made by GNNs remains unsolved. Here we propose GNNEXPLAINER, the first general, model-agnostic approach for providing interpretable explanations for predictions of any GNN-based model on any graph-based machine learning task. Given an instance, GNNEXPLAINER identifies a compact subgraph structure and a small subset of node features that have a crucial role in GNN\u2019s prediction. Further, GNNEXPLAINER can generate consistent and concise explanations for an entire class of instances. We formulate GNNEXPLAINER as an optimization task that maximizes the mutual information bet",
+    "entity_ids": [
+      "gnn_explainer",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_05_gnn_explainer_2019::p1::c2",
+    "paper_id": "gml_05_gnn_explainer_2019",
+    "paper_title": "GNNExplainer: Generating Explanations for Graph Neural Networks",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "optimization task that maximizes the mutual information between a GNN\u2019s prediction and distribution of possible subgraph structures. Experiments on synthetic and real-world graphs show that our approach can identify important graph structures as well as node features, and outperforms alternative baseline approaches by up to 43.0% in explanation accuracy. GNNEXPLAINER provides a variety of benefits, from the ability to visualize semantically relevant structures to interpretability, to giving insights into errors of faulty GNNs. 1 Introduction In many real-world applications, including social, information, chemica",
+    "entity_ids": [
+      "gnn_explainer",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_05_gnn_explainer_2019::p1::c3",
+    "paper_id": "gml_05_gnn_explainer_2019",
+    "paper_title": "GNNExplainer: Generating Explanations for Graph Neural Networks",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "l-world applications, including social, information, chemical, and biological domains, data can be naturally modeled as graphs [9, 41, 49]. Graphs are powerful data representations but are challenging to work with because they require modeling of rich relational information as well as node feature information [45, 46]. To address this challenge, Graph Neural Networks (GNNs) have emerged as state-of-the-art for machine learning on graphs, due to their ability to recursively incorporate information from neighboring nodes in the graph, naturally capturing both graph structure and node features [16, 21, 40, 44]. Desp",
+    "entity_ids": [
+      "gnn_explainer",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_05_gnn_explainer_2019::p1::c4",
+    "paper_id": "gml_05_gnn_explainer_2019",
+    "paper_title": "GNNExplainer: Generating Explanations for Graph Neural Networks",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "oth graph structure and node features [16, 21, 40, 44]. Despite their strengths, GNNs lack transparency as they do not easily allow for a human-intelligible explanation of their predictions. Yet, the ability to understand GNN\u2019s predictions is important and useful for several reasons: (i) it can increase trust in the GNN model, (ii) it improves model\u2019s transparency in a growing number of decision-critical applications pertaining to fairness, privacy and other safety challenges [11], and (iii) it allows practitioners to get an understanding of the network characteristics, identify and correct systematic patterns of",
+    "entity_ids": [
+      "gnn_explainer",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_05_gnn_explainer_2019::p1::c5",
+    "paper_id": "gml_05_gnn_explainer_2019",
+    "paper_title": "GNNExplainer: Generating Explanations for Graph Neural Networks",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "characteristics, identify and correct systematic patterns of mistakes made by models before deploying them in the real world. While currently there are no methods for explaining GNNs, recent approaches for explaining other types of neural networks have taken one of two main routes. One line of work locally approximates 33rd Conference on Neural Information Processing Systems (NeurIPS 2019), Vancouver, Canada.",
+    "entity_ids": [
+      "gnn_explainer",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_05_gnn_explainer_2019::p2::c6",
+    "paper_id": "gml_05_gnn_explainer_2019",
+    "paper_title": "GNNExplainer: Generating Explanations for Graph Neural Networks",
+    "section_heading": "Abstract",
+    "page_number": 2,
+    "text": "GNN model training and predictions Explaning GNN\u2019s predictions GNNExplainer Figure 1: GNNEXPLAINER provides interpretable explanations for predictions made by any GNN model on any graph-based machine learning task. Shown is a hypothetical node classification task where a GNN model \u03a6 is trained on a social interaction graph to predict future sport activities. Given a trained GNN \u03a6 and a prediction \u02c6yi = \u201cBasketball\u201d for person vi, GNNEXPLAINER generates an explanation by identifying a small subgraph of the input graph together with a small subset of node features (shown on the right) that are most influential for",
+    "entity_ids": [
+      "gnn_explainer",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_05_gnn_explainer_2019::p2::c7",
+    "paper_id": "gml_05_gnn_explainer_2019",
+    "paper_title": "GNNExplainer: Generating Explanations for Graph Neural Networks",
+    "section_heading": "Abstract",
+    "page_number": 2,
+    "text": "features (shown on the right) that are most influential for \u02c6yi. Examining explanation for \u02c6yi, we see that many friends in one part of vi\u2019s social circle enjoy ball games, and so the GNN predicts that vi will like basketball. Similarly, examining explanation for \u02c6yj, we see that vj\u2019s friends and friends of his friends enjoy water and beach sports, and so the GNN predicts \u02c6yj = \u201cSailing.\u201d models with simpler surrogate models, which are then probed for explanations [25, 29, 30]. Other methods carefully examine models for relevant features and find good qualitative interpretations of high level features [6, 13, 27,",
+    "entity_ids": [
+      "gnn_explainer",
+      "gcn"
+    ]
+  },
+  {
+    "chunk_id": "gml_06_pg_explainer_2020::p1::c0",
+    "paper_id": "gml_06_pg_explainer_2020",
+    "paper_title": "Parameterized Explainer for Graph Neural Network (PGExplainer)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "Parameterized Explainer for Graph Neural Network Dongsheng Luo1\u2217Wei Cheng2\u2217Dongkuan Xu1 Wenchao Yu2 Bo Zong2 Haifeng Chen2 Xiang Zhang1 1The Pennsylvania State University 2NEC Labs America 1{dul262,dux19,xzz89}@psu.edu 2{weicheng,wyu,bzong,haifeng}@nec-labs.com Abstract Despite recent progress in Graph Neural Networks (GNNs), explaining predictions made by GNNs remains a challenging open problem. The leading method independently addresses the local explanations (i.e., important subgraph structure and node features) to interpret why a GNN model makes the prediction for a single instance, e.g. a node or a graph. As",
+    "entity_ids": [
+      "pg_explainer",
+      "gnn_explainer"
+    ]
+  },
+  {
+    "chunk_id": "gml_06_pg_explainer_2020::p1::c1",
+    "paper_id": "gml_06_pg_explainer_2020",
+    "paper_title": "Parameterized Explainer for Graph Neural Network (PGExplainer)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "prediction for a single instance, e.g. a node or a graph. As a result, the explanation generated is painstakingly customized for each instance. The unique explanation interpreting each instance independently is not sufficient to provide a global understanding of the learned GNN model, leading to the lack of generalizability and hindering it from being used in the inductive setting. Besides, as it is designed for explaining a single instance, it is challenging to explain a set of instances naturally (e.g., graphs of a given class). In this study, we address these key challenges and propose PGExplainer, a parameter",
+    "entity_ids": [
+      "pg_explainer",
+      "gnn_explainer"
+    ]
+  },
+  {
+    "chunk_id": "gml_06_pg_explainer_2020::p1::c2",
+    "paper_id": "gml_06_pg_explainer_2020",
+    "paper_title": "Parameterized Explainer for Graph Neural Network (PGExplainer)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "ss these key challenges and propose PGExplainer, a parameterized explainer for GNNs. PGExplainer adopts a deep neural network to parameterize the generation process of explanations, which enables PGExplainer a natural approach to explaining multiple instances collectively. Compared to the existing work, PGExplainer has better generalization ability and can be utilized in an inductive setting easily. Experiments on both synthetic and real-life datasets show highly competitive performance with up to 24.7% relative improvement in AUC on explaining graph classification over the leading baseline. 1 Introduction Graph",
+    "entity_ids": [
+      "pg_explainer",
+      "gnn_explainer"
+    ]
+  },
+  {
+    "chunk_id": "gml_06_pg_explainer_2020::p1::c3",
+    "paper_id": "gml_06_pg_explainer_2020",
+    "paper_title": "Parameterized Explainer for Graph Neural Network (PGExplainer)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "ssification over the leading baseline. 1 Introduction Graph Neural Networks (GNNs) are powerful tools for representation learning of graph-structured data, such as social networks [46], document citation graphs [33], and microbiological graphs [44]. GNNs broadly adopt a message passing scheme to learn node representations by aggregating representation vectors of its neighbors [49, 16]. This scheme enables GNN to capture both node features and graph topology. GNN-based methods have achieved state-of-the-art performance in node classification, graph classification, and link prediction, etc [21, 45, 56]. Despite the",
+    "entity_ids": [
+      "pg_explainer",
+      "gnn_explainer"
+    ]
+  },
+  {
+    "chunk_id": "gml_06_pg_explainer_2020::p1::c4",
+    "paper_id": "gml_06_pg_explainer_2020",
+    "paper_title": "Parameterized Explainer for Graph Neural Network (PGExplainer)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "fication, and link prediction, etc [21, 45, 56]. Despite their remarkable effectiveness, the rationales of predictions made by GNNs are not easy for humans to understand. Since GNNs aggregate both node features and graph topology to make predictions, to understand predictions made by GNNs, important subgraphs and/or a set of features, which are also known as explanations, need to be uncovered. In the literature, although a variety of efforts have been undertaken to interpret general deep neural networks, existing approaches [6, 26, 12, 31, 43, 19, 20] in this line fall short in their ability to explain graph stru",
+    "entity_ids": [
+      "pg_explainer",
+      "gnn_explainer"
+    ]
+  },
+  {
+    "chunk_id": "gml_06_pg_explainer_2020::p1::c5",
+    "paper_id": "gml_06_pg_explainer_2020",
+    "paper_title": "Parameterized Explainer for Graph Neural Network (PGExplainer)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "this line fall short in their ability to explain graph structures, which is essential for GNNs. Explaining predictions made by GNNs remains a challenging open problem, on which few methods have been proposed. The combinatorial nature of explaining graph structures makes it difficult to design models that are both robust and efficient. Recently, the first general model-agnostic \u2217Equal Contribution 34th Conference on Neural Information Processing Systems (NeurIPS 2020), Vancouver, Canada.",
+    "entity_ids": [
+      "pg_explainer",
+      "gnn_explainer"
+    ]
+  },
+  {
+    "chunk_id": "gml_06_pg_explainer_2020::p2::c6",
+    "paper_id": "gml_06_pg_explainer_2020",
+    "paper_title": "Parameterized Explainer for Graph Neural Network (PGExplainer)",
+    "section_heading": "Approach",
+    "page_number": 2,
+    "text": "Mutagen 1 Explanation for mutagens GNN PGExplainer Mutagen 2 Nonmutagen1 Figure 1: PGExplainer provides human-understandable explanations for predictions made by GNNs. The left part shows the process of applying GNNs for graph classification on the MUTAG dataset. A GNN based model is trained to predict their mutagenic effects. As a post-hoc method, PGExplainer takes the trained GNN model as input and provides consistent explanations for predictions made by the GNN model. For the mutagen molecule graphs in the example, the explanation is the NO2 group. approach for GNNs, GNNExplainer [53], was proposed to address",
+    "entity_ids": [
+      "pg_explainer",
+      "gnn_explainer"
+    ]
+  },
+  {
+    "chunk_id": "gml_06_pg_explainer_2020::p2::c7",
+    "paper_id": "gml_06_pg_explainer_2020",
+    "paper_title": "Parameterized Explainer for Graph Neural Network (PGExplainer)",
+    "section_heading": "Approach",
+    "page_number": 2,
+    "text": "proach for GNNs, GNNExplainer [53], was proposed to address the problem. It takes a trained GNN and its predictions as inputs to provide interpretable explanations for a given instance, e.g. a node or a graph. The explanation includes a compact subgraph structure and a small subset of node features that are crucial in GNN\u2019s prediction for the target instance. Nevertheless, there are several limitations in the existing approach. First, GNNExplainer largely focuses on providing the local interpretability by generating a painstakingly customized explanation for a single instance individually and independently. The e",
+    "entity_ids": [
+      "pg_explainer",
+      "gnn_explainer"
+    ]
+  },
+  {
+    "chunk_id": "gml_07_subgraphx_2021::p1::c0",
+    "paper_id": "gml_07_subgraphx_2021",
+    "paper_title": "On Explainability of Graph Neural Networks via Subgraph Explorations",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "On Explainability of Graph Neural Networks via Subgraph Explorations Hao Yuan 1 Haiyang Yu 1 Jie Wang 2 Kang Li 3 Shuiwang Ji 1 Abstract We consider the problem of explaining the predictions of graph neural networks (GNNs), which otherwise are considered as black boxes. Existing methods invariably focus on explaining the importance of graph nodes or edges but ignore the substructures of graphs, which are more intuitive and human-intelligible. In this work, we propose a novel method, known as SubgraphX, to explain GNNs by identifying important subgraphs. Given a trained GNN model and an input graph, our SubgraphX",
+    "entity_ids": [
+      "subgraphx",
+      "gnn_explainer"
+    ]
+  },
+  {
+    "chunk_id": "gml_07_subgraphx_2021::p1::c1",
+    "paper_id": "gml_07_subgraphx_2021",
+    "paper_title": "On Explainability of Graph Neural Networks via Subgraph Explorations",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "Given a trained GNN model and an input graph, our SubgraphX explains its predictions by efficiently exploring different subgraphs with Monte Carlo tree search. To make the tree search more effective, we propose to use Shapley values as a measure of subgraph importance, which can also capture the interactions among different subgraphs. To expedite computations, we propose efficient approximation schemes to compute Shapley values for graph data. Our work represents the first attempt to explain GNNs via identifying subgraphs explicitly and directly. Experimental results show that our SubgraphX achieves significantly",
+    "entity_ids": [
+      "subgraphx",
+      "gnn_explainer"
+    ]
+  },
+  {
+    "chunk_id": "gml_07_subgraphx_2021::p1::c2",
+    "paper_id": "gml_07_subgraphx_2021",
+    "paper_title": "On Explainability of Graph Neural Networks via Subgraph Explorations",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "ental results show that our SubgraphX achieves significantly improved explanations, while keeping computations at a reasonable level. 1. Introduction Graph neural networks have drawn significant attention recently due to their promising performance on various graph tasks, including graph classification, node classification, link prediction, and graph generation. Different techniques have been proposed to improve the performance of deep graph models, such as graph convolution (Kipf & Welling, 2017; Gilmer et al., 2017; Gao et al., 2018; Wang et al., 2020; Yuan & Ji, 2021), graph attention (Veli\u02c7ckovi\u00b4c et al., 1De",
+    "entity_ids": [
+      "subgraphx",
+      "gnn_explainer"
+    ]
+  },
+  {
+    "chunk_id": "gml_07_subgraphx_2021::p1::c3",
+    "paper_id": "gml_07_subgraphx_2021",
+    "paper_title": "On Explainability of Graph Neural Networks via Subgraph Explorations",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "Yuan & Ji, 2021), graph attention (Veli\u02c7ckovi\u00b4c et al., 1Department of Computer Science & Engineering, Texas A&M University, TX, USA 2Department of Electronic Engineering and Information Science, University of Science and Technology of China, Hefei, China 3West China Biomedical Big Data Center, West China Hospital, Chengdu, China. Correspondence to: Shuiwang Ji < >. Proceedings of the 38 th International Conference on Machine Learning, PMLR 139, 2021. Copyright 2021 by the author(s). 2018; Wang et al., 2019), and graph pooling (Yuan & Ji, 2020; Gao & Ji, 2019; Zhang et al., 2018). However, these models are still",
+    "entity_ids": [
+      "subgraphx",
+      "gnn_explainer"
+    ]
+  },
+  {
+    "chunk_id": "gml_07_subgraphx_2021::p1::c4",
+    "paper_id": "gml_07_subgraphx_2021",
+    "paper_title": "On Explainability of Graph Neural Networks via Subgraph Explorations",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": ", 2019; Zhang et al., 2018). However, these models are still treated as black boxes, and their predictions lack explanations. Without understanding and reasoning the relationships behind the predictions, these models cannot be understood and fully trusted, which prevents their applications in critical areas. This raises the need of investigating the explainability of deep graph models. Recently, extensive efforts have been made to study explanation techniques for deep models on images and text (Simonyan et al., 2013; Yuan et al., 2019; Smilkov et al., 2017; Yuan et al., 2020a; Yang et al., 2019; Du et al., 2018).",
+    "entity_ids": [
+      "subgraphx",
+      "gnn_explainer"
+    ]
+  },
+  {
+    "chunk_id": "gml_07_subgraphx_2021::p1::c5",
+    "paper_id": "gml_07_subgraphx_2021",
+    "paper_title": "On Explainability of Graph Neural Networks via Subgraph Explorations",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "17; Yuan et al., 2020a; Yang et al., 2019; Du et al., 2018). These methods can explain both general network behaviors and input-specific predictions via different strategies. However, the explainability of GNNs is still less explored. Unlike images and texts, graphs are not grid-like data and contain important structural information. Thus, methods for images and texts cannot be applied directly. While several recent studies have developed GNN explanation methods, such as GNNExplainer (Ying et al., 2019), PGExplainer (Luo et al., 2020), and PGM-Explainer (Vu & Thai, 2020), they invariably focus on explainability a",
+    "entity_ids": [
+      "subgraphx",
+      "gnn_explainer"
+    ]
+  },
+  {
+    "chunk_id": "gml_07_subgraphx_2021::p1::c6",
+    "paper_id": "gml_07_subgraphx_2021",
+    "paper_title": "On Explainability of Graph Neural Networks via Subgraph Explorations",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "(Vu & Thai, 2020), they invariably focus on explainability at node, edge, or node feature levels, and only consider subgraphs indirectly via regularization terms. We argue that subgraph-level explanations are more intuitive and useful, since subgraphs can be simple building blocks of complex graphs and are highly related to the functionalities of graphs (Alon, 2007; Milo In this work, we propose the SubgraphX, a novel GNN explanation method that can identify important subgraphs to explain GNN predictions. Specifically, we propose to employ the Monte Carlo tree search algorithm (Silver et al., 2017) to efficiently",
+    "entity_ids": [
+      "subgraphx",
+      "gnn_explainer"
+    ]
+  },
+  {
+    "chunk_id": "gml_07_subgraphx_2021::p1::c7",
+    "paper_id": "gml_07_subgraphx_2021",
+    "paper_title": "On Explainability of Graph Neural Networks via Subgraph Explorations",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "o tree search algorithm (Silver et al., 2017) to efficiently explore different subgraphs for a given input graph. Since the information aggregation procedures in GNNs can be interpreted as interactions among different graph structures, we propose to employ Shapley values (Kuhn & Tucker, 1953) to measure the importance of subgraphs by capturing such interactions. Furthermore, we propose efficient approximation schemes to Shapley values by considering interactions only within the information aggregation range. Altogether, our work represents the first attempt to explain GNNs via identifying subgraphs explicitly. We",
+    "entity_ids": [
+      "subgraphx",
+      "gnn_explainer"
+    ]
+  },
+  {
+    "chunk_id": "gml_08_causal_gnn_cal_2022::p1::c0",
+    "paper_id": "gml_08_causal_gnn_cal_2022",
+    "paper_title": "Causal Attention for Interpretable and Generalizable Graph Classification (CAL)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "Corrigendum and addendum to: How Populist are Parties? Measuring Degrees of Populism in Party Manifestos Using Supervised Machine Learning Jessica Di Cocco1 and Bernardo Monechi2 1European University Institute, Via della Badia dei Roccettini, 9, 50014 Fiesole (FI). E-mail: 2Sony Computer Science Laboratories, 6 Rue Amyot, 75005 Paris, France ABSTRACT This paper is a corrigendum and addendum to the previously published article: \u2019How Populist are Parties? Measuring Degrees of Populism in Party Manifestos Using Supervised Machine Learning\u2019 (Political Analysis, 1-17. doi:10.1017/pan.2021.29). These corrigendum and ad",
+    "entity_ids": [
+      "causal_gnn_cal",
+      "gnn_explainer",
+      "do_calculus",
+      "gat"
+    ]
+  },
+  {
+    "chunk_id": "gml_08_causal_gnn_cal_2022::p1::c1",
+    "paper_id": "gml_08_causal_gnn_cal_2022",
+    "paper_title": "Causal Attention for Interpretable and Generalizable Graph Classification (CAL)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "is, 1-17. doi:10.1017/pan.2021.29). These corrigendum and addendum were prepared to correct errors in data labelling and show some extra insights not included in the previously published paper. Here, we report these corrections and point to some additional conclusions by focusing on the effects of the label reshuffling per parties and years and presenting new figures wherever appropriate. We show that although the simplified labelling method proposed in the previously-published article can induce biases in the correlations with expert scores, random labelling reduces correlations significantly. We show that this",
+    "entity_ids": [
+      "causal_gnn_cal",
+      "gnn_explainer",
+      "do_calculus",
+      "gat"
+    ]
+  },
+  {
+    "chunk_id": "gml_08_causal_gnn_cal_2022::p1::c2",
+    "paper_id": "gml_08_causal_gnn_cal_2022",
+    "paper_title": "Causal Attention for Interpretable and Generalizable Graph Classification (CAL)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "lling reduces correlations significantly. We show that this is also true for correlations based on a manually-coded data set. These modifications are based on other evidence and results reported in detail in a future publication. Keywords: populism, textual analysis, text-as-data, political parties, computational social sciences INTRODUCTION One of the main challenges in comparative studies on populism concerns its temporal and spatial measurements within and between many parties and countries. Textual analysis has proved helpful for these purposes, and automated methods can further improve research in this direc",
+    "entity_ids": [
+      "causal_gnn_cal",
+      "gnn_explainer",
+      "do_calculus",
+      "gat"
+    ]
+  },
+  {
+    "chunk_id": "gml_08_causal_gnn_cal_2022::p1::c3",
+    "paper_id": "gml_08_causal_gnn_cal_2022",
+    "paper_title": "Causal Attention for Interpretable and Generalizable Graph Classification (CAL)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "automated methods can further improve research in this direction. In the paper published in Political Analysis, we proposed a method to derive a score of parties\u2019 levels of populism (Di Cocco and Monechi, 2021a). We used supervised machine learning to perform textual analysis on national manifestos and derive the score, which measures the distance between manifestos of populist and non-populist parties. For the score derivation, we used the Random Forest classification algorithm (Breiman, 2001). The final party score is the fraction of its manifesto\u2019s sentences that the classifier considers as belonging to a prot",
+    "entity_ids": [
+      "causal_gnn_cal",
+      "gnn_explainer",
+      "do_calculus",
+      "gat"
+    ]
+  },
+  {
+    "chunk_id": "gml_08_causal_gnn_cal_2022::p1::c4",
+    "paper_id": "gml_08_causal_gnn_cal_2022",
+    "paper_title": "Causal Attention for Interpretable and Generalizable Graph Classification (CAL)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "ntences that the classifier considers as belonging to a prototypically populist party manifesto in its nation. The advantages of using text-as-data in the measurement of populism are several (for a detailed discussion on this, see Hawkins et al. (2019)). For example, they allow focusing on the elites and their ideas; inferring political actors\u2019 position directly from their texts; measuring populism across a large number of cases, within and between countries; and obtaining continuous populism measures which, unlike dichotomous ones, better account for the multi-dimensionality of populism and differentiate between",
+    "entity_ids": [
+      "causal_gnn_cal",
+      "gnn_explainer",
+      "do_calculus",
+      "gat"
+    ]
+  },
+  {
+    "chunk_id": "gml_08_causal_gnn_cal_2022::p1::c5",
+    "paper_id": "gml_08_causal_gnn_cal_2022",
+    "paper_title": "Causal Attention for Interpretable and Generalizable Graph Classification (CAL)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "e multi-dimensionality of populism and differentiate between its degrees (Meijers and Zaslove, 2021). Without a monolingual corpus, we performed separate training for each country, obtaining six different models. For data labelling, we gave the label Y = 1 to all the sentences belonging to manifestos of parties recognized as populist in the PopuList classification (Rooduijn et al., 2019). We also gave the label Y = 1 to all the sentences belonging to Power to People (PaP) in Italy since it exhibits some populist features in a country where all the pre-existing populist parties lean toward other ideological alignm",
+    "entity_ids": [
+      "causal_gnn_cal",
+      "gnn_explainer",
+      "do_calculus",
+      "gat"
+    ]
+  },
+  {
+    "chunk_id": "gml_08_causal_gnn_cal_2022::p1::c6",
+    "paper_id": "gml_08_causal_gnn_cal_2022",
+    "paper_title": "Causal Attention for Interpretable and Generalizable Graph Classification (CAL)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "isting populist parties lean toward other ideological alignments. At this stage, we excluded from the data the manifestos of those parties that are ambiguously populist over time or are considered as populist only in some classifications. With the labelled text data, we built models",
+    "entity_ids": [
+      "causal_gnn_cal",
+      "gnn_explainer",
+      "do_calculus",
+      "gat"
+    ]
+  },
+  {
+    "chunk_id": "gml_08_causal_gnn_cal_2022::p2::c7",
+    "paper_id": "gml_08_causal_gnn_cal_2022",
+    "paper_title": "Causal Attention for Interpretable and Generalizable Graph Classification (CAL)",
+    "section_heading": "Abstract",
+    "page_number": 2,
+    "text": "capable of assigning its corresponding label to each chunk of text (Alpaydin, 2020). Considering the training set of a country, we performed a \u201dGrid Search\u201d over a set of hyperparameters of the Random Forest algorithm to find the best combination according to a classification accuracy metric. In other words, we iterated all the combinations of the chosen hyperparameters, selecting the most accurate one. Once we found the best hyperparameters\u2019 combination, we retrained the model on the whole training set. Finally, we used the entire training set to find the best threshold for the probabilities given by the Random",
+    "entity_ids": [
+      "causal_gnn_cal",
+      "gnn_explainer",
+      "do_calculus",
+      "gat"
+    ]
+  },
+  {
+    "chunk_id": "gml_09_dir_2022::p1::c0",
+    "paper_id": "gml_09_dir_2022",
+    "paper_title": "Discovering Invariant Rationales for Graph Neural Networks (DIR)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "T RATIONALES FOR GRAPH NEURAL NETWORKS Ying-Xin Wu\u2020, Xiang Wang\u2217\u2020, An Zhang\u00a7, Xiangnan He\u2020, Tat-Seng Chua\u00a7 \u2020 University of Science and Technology of China \u00a7 National University of Singapore {wuyxinsh, xiangwang1223}@gmail.com, an , , ABSTRACT Intrinsic interpretability of graph neural networks (GNNs) is to find a small subset of the input graph\u2019s features \u2014 rationale \u2014 which guides the model prediction. Unfortunately, the leading rationalization models often rely on data biases, especially shortcut features, to compose rationales and make predictions without probing the critical and causal patterns. Moreover, suc",
+    "entity_ids": [
+      "dir_gnn",
+      "causal_gnn_cal",
+      "irm"
+    ]
+  },
+  {
+    "chunk_id": "gml_09_dir_2022::p1::c1",
+    "paper_id": "gml_09_dir_2022",
+    "paper_title": "Discovering Invariant Rationales for Graph Neural Networks (DIR)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "hout probing the critical and causal patterns. Moreover, such data biases easily change outside the training distribution. As a result, these models suffer from a huge drop in interpretability and predictive performance on out-of-distribution data. In this work, we propose a new strategy of discovering invariant rationale (DIR) to construct intrinsically interpretable GNNs. It conducts interventions on the training distribution to create multiple interventional distributions. Then it approaches the causal rationales that are invariant across different distributions while filtering out the spurious patterns that a",
+    "entity_ids": [
+      "dir_gnn",
+      "causal_gnn_cal",
+      "irm"
+    ]
+  },
+  {
+    "chunk_id": "gml_09_dir_2022::p1::c2",
+    "paper_id": "gml_09_dir_2022",
+    "paper_title": "Discovering Invariant Rationales for Graph Neural Networks (DIR)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "stributions while filtering out the spurious patterns that are unstable. Experiments on both synthetic and realworld datasets validate the superiority of our DIR in terms of interpretability and generalization ability on graph classification over the leading baselines. Code and datasets are available at https://github.com/Wuyxin/DIR-GNN. 1 INTRODUCTION The eye-catching success in graph neural networks (GNNs) (Hamilton et al., 2017; Kipf & Welling, 2017; Dwivedi et al., 2020) provokes the rationalization task, answering \u201cWhat knowledge drives the model to make certain predictions?\u201d. The goal of selective rationali",
+    "entity_ids": [
+      "dir_gnn",
+      "causal_gnn_cal",
+      "irm"
+    ]
+  },
+  {
+    "chunk_id": "gml_09_dir_2022::p1::c3",
+    "paper_id": "gml_09_dir_2022",
+    "paper_title": "Discovering Invariant Rationales for Graph Neural Networks (DIR)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "make certain predictions?\u201d. The goal of selective rationalization (aka. feature attribution) (Chang et al., 2020; Ying et al., 2019; Luo et al., 2020; Wang et al., 2021c) is to find a small subset of the input\u2019s graph features \u2014 rationale \u2014 which best guides or explains the model prediction. Discovering the rationale in a model helps audit its inner workings and justify its predictions. Moreover, it has tremendous impacts on real-world applications, such as finding functional groups to shed light on protein structure prediction (Senior et al., 2020). 90% Tree Ladder Wheel 5% 5% Bases of House Motif Frequency \u2026 F",
+    "entity_ids": [
+      "dir_gnn",
+      "causal_gnn_cal",
+      "irm"
+    ]
+  },
+  {
+    "chunk_id": "gml_09_dir_2022::p1::c4",
+    "paper_id": "gml_09_dir_2022",
+    "paper_title": "Discovering Invariant Rationales for Graph Neural Networks (DIR)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "% Tree Ladder Wheel 5% 5% Bases of House Motif Frequency \u2026 Figure 1: Base Distribution of House Motif. Two research lines of rationalization have recently emerged in GNNs. Post-hoc explainability (Ying et al., 2019; Luo et al., 2020; Yuan et al., 2021; Wang et al., 2021c) attributes a model\u2019s prediction to the input graph with a separate explanation method, while intrinsic interpretability (Veli\u02c7ckovi\u00b4c et al., 2018; Gao & Ji, 2019) incorporates a rationalization module into the model to make transparent predictions. Here we focus on intrinsically interpretable GNNs. Among them, graph attention (Veli\u02c7ckovi\u00b4c et a",
+    "entity_ids": [
+      "dir_gnn",
+      "causal_gnn_cal",
+      "irm"
+    ]
+  },
+  {
+    "chunk_id": "gml_09_dir_2022::p1::c5",
+    "paper_id": "gml_09_dir_2022",
+    "paper_title": "Discovering Invariant Rationales for Graph Neural Networks (DIR)",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "retable GNNs. Among them, graph attention (Veli\u02c7ckovi\u00b4c et al., 2018) and pooling (Lee et al., 2019; Knyazev et al., 2019; Gao & Ji, 2019; Ranjan et al., 2020) operators prevail, which work as a computational block of a GNN to generate soft or hard masks on the input graph. They cast the learning paradigm of GNN as minimizing the empirical risk with the masked subgraphs, which are regarded as rationales to guide the model predictions. Despite the appealing nature, recent studies (Chang et al., 2020; Knyazev et al., 2019) show that the current rationalization methods are prone to \u2217Corresponding author. 1",
+    "entity_ids": [
+      "dir_gnn",
+      "causal_gnn_cal",
+      "irm"
+    ]
+  },
+  {
+    "chunk_id": "gml_09_dir_2022::p2::c6",
+    "paper_id": "gml_09_dir_2022",
+    "paper_title": "Discovering Invariant Rationales for Graph Neural Networks (DIR)",
+    "section_heading": "Result",
+    "page_number": 2,
+    "text": "as shortcuts to make predictions and compose rationales. Typically, shortcuts result from confounding factors, sampling biases, and artifacts in the training data. Considering Figure 1, when the most bases of House-motif graphs are Tree, a GNN does not need to learn the correct function to reach high accuracy for the motif type. Instead, it is much easier to learn from the statistical shortcuts linking the bases Tree with the most occurring motifs House. Unfortunately, when facing with out-of-distribution (OOD) data, such methods generalize poorly since the shortcuts are changed. Hence, such shortcut-involved rat",
+    "entity_ids": [
+      "dir_gnn",
+      "causal_gnn_cal",
+      "irm"
+    ]
+  },
+  {
+    "chunk_id": "gml_09_dir_2022::p2::c7",
+    "paper_id": "gml_09_dir_2022",
+    "paper_title": "Discovering Invariant Rationales for Graph Neural Networks (DIR)",
+    "section_heading": "Result",
+    "page_number": 2,
+    "text": "the shortcuts are changed. Hence, such shortcut-involved rationales hardly reveal the truly critical subgraphs for the predicted labels, being at odds with the true reasoning process that underlies the task of interest (Teney et al., 2020) and human cognition (Alvarez-Melis & Jaakkola, 2017). Here we ascribe the failure on OOD data to the inability to identify causal patterns, which are stable to distribution shift. Motivated by recent studies on invariant learning (IL) (Arjovsky et al., 2019; Krueger et al., 2021; Chang et al., 2020; B\u00a8uhlmann, 2018), we premise different distributions elicit different environme",
+    "entity_ids": [
+      "dir_gnn",
+      "causal_gnn_cal",
+      "irm"
+    ]
+  },
+  {
+    "chunk_id": "gml_10_temporal_motifs_2023::p1::c0",
+    "paper_id": "gml_10_temporal_motifs_2023",
+    "paper_title": "Causal Temporal Motifs in Dynamic Interaction Graphs",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "TION LEARNING ON TEMPORAL GRAPHS Da Xu\u2217, Chuanwei Ruan\u2217, Evren Korpeoglu , Sushant Kumar , Kannan Achan Walmart Labs Sunnyvale, CA 94086, USA {Da.Xu,Chuanwei.Ruan,EKorpeoglu,SKumar4,KAchan}@walmartlabs.com ABSTRACT Inductive representation learning on temporal graphs is an important step toward salable machine learning on real-world dynamic networks. The evolving nature of temporal dynamic graphs requires handling new nodes as well as capturing temporal patterns. The node embeddings, which are now functions of time, should represent both the static node features and the evolving topological structures. Moreover,",
+    "entity_ids": [
+      "temporal_motifs",
+      "causal_gnn_cal",
+      "do_calculus"
+    ]
+  },
+  {
+    "chunk_id": "gml_10_temporal_motifs_2023::p1::c1",
+    "paper_id": "gml_10_temporal_motifs_2023",
+    "paper_title": "Causal Temporal Motifs in Dynamic Interaction Graphs",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "features and the evolving topological structures. Moreover, node and topological features can be temporal as well, whose patterns the node embeddings should also capture. We propose the temporal graph attention (TGAT) layer to efficiently aggregate temporal-topological neighborhood features as well as to learn the time-feature interactions. For TGAT, we use the self-attention mechanism as building block and develop a novel functional time encoding technique based on the classical Bochner\u2019s theorem from harmonic alaysis. By stacking TGAT layers, the network recognizes the node embeddings as functions of time and i",
+    "entity_ids": [
+      "temporal_motifs",
+      "causal_gnn_cal",
+      "do_calculus"
+    ]
+  },
+  {
+    "chunk_id": "gml_10_temporal_motifs_2023::p1::c2",
+    "paper_id": "gml_10_temporal_motifs_2023",
+    "paper_title": "Causal Temporal Motifs in Dynamic Interaction Graphs",
+    "section_heading": "Abstract",
+    "page_number": 1,
+    "text": "rk recognizes the node embeddings as functions of time and is able to inductively infer embeddings for both new and observed nodes as the graph evolves. The proposed approach handles both node classification and link prediction task, and can be naturally extended to include the temporal edge features. We evaluate our method with transductive and inductive tasks under temporal settings with two benchmark and one industrial dataset. Our TGAT model compares favorably to state-of-the-art baselines as well as the previous temporal graph embedding approaches. 1 INTRODUCTION The technique of learning lower-dimensional v",
+    "entity_ids": [
+      "temporal_motifs",
+      "causal_gnn_cal",
+      "do_calculus"
+    ]
+  },
+  {
+    "chunk_id": "gml_10_temporal_motifs_2023::p1::c3",
+    "paper_id": "gml_10_temporal_motifs_2023",
+    "paper_title": "Causal Temporal Motifs in Dynamic Interaction Graphs",
+    "section_heading": "Introduction",
+    "page_number": 1,
+    "text": "1 INTRODUCTION The technique of learning lower-dimensional vector embeddings on graphs have been widely applied to graph analysis tasks (Perozzi et al., 2014; Tang et al., 2015; Wang et al., 2016) and deployed in industrial systems (Ying et al., 2018; Wang et al., 2018a). Most of the graph representation learning approaches only accept static or non-temporal graphs as input, despite the fact that many graph-structured data are time-dependent. In social network, citation network, question answering forum and user-item interaction system, graphs are created as temporal interactions between nodes. Using the final st",
+    "entity_ids": [
+      "temporal_motifs",
+      "causal_gnn_cal",
+      "do_calculus"
+    ]
+  },
+  {
+    "chunk_id": "gml_10_temporal_motifs_2023::p1::c4",
+    "paper_id": "gml_10_temporal_motifs_2023",
+    "paper_title": "Causal Temporal Motifs in Dynamic Interaction Graphs",
+    "section_heading": "Introduction",
+    "page_number": 1,
+    "text": "d as temporal interactions between nodes. Using the final state as a static portrait of the graph is reasonable in some cases, such as the proteinprotein interaction network, as long as node interactions are timeless in nature. Otherwise, ignoring the temporal information can severely diminish the modelling efforts and even causing questionable inference. For instance, models may mistakenly utilize future information for predicting past interactions during training and testing if the temporal constraints are disregarded. More importantly, the dynamic and evolving nature of many graph-related problems demand an ex",
+    "entity_ids": [
+      "temporal_motifs",
+      "causal_gnn_cal",
+      "do_calculus"
+    ]
+  },
+  {
+    "chunk_id": "gml_10_temporal_motifs_2023::p1::c5",
+    "paper_id": "gml_10_temporal_motifs_2023",
+    "paper_title": "Causal Temporal Motifs in Dynamic Interaction Graphs",
+    "section_heading": "Introduction",
+    "page_number": 1,
+    "text": "evolving nature of many graph-related problems demand an explicitly modelling of the timeliness whenever nodes and edges are added, deleted or changed over time. Learning representations on temporal graphs is extremely challenging, and it is not until recently that several solutions are proposed (Nguyen et al., 2018; Li et al., 2018; Goyal et al., 2018; Trivedi et al., 2018). We conclude the challenges in three folds. Firstly, to model the temporal dynamics, node embeddings should not be only the projections of topological structures and node features but also functions of the continuous time. Therefore, in addi",
+    "entity_ids": [
+      "temporal_motifs",
+      "causal_gnn_cal",
+      "do_calculus"
+    ]
+  },
+  {
+    "chunk_id": "gml_10_temporal_motifs_2023::p1::c6",
+    "paper_id": "gml_10_temporal_motifs_2023",
+    "paper_title": "Causal Temporal Motifs in Dynamic Interaction Graphs",
+    "section_heading": "Introduction",
+    "page_number": 1,
+    "text": "ut also functions of the continuous time. Therefore, in addition to the usual vector space, temporal representation learning should be operated in some functional space as well. Secondly, graph topological structures are no longer static since the nodes and edges are evolving over time, which poses \u2217Both authors contributed equally to this research. 1",
+    "entity_ids": [
+      "temporal_motifs",
+      "causal_gnn_cal",
+      "do_calculus"
+    ]
+  },
+  {
+    "chunk_id": "gml_10_temporal_motifs_2023::p2::c7",
+    "paper_id": "gml_10_temporal_motifs_2023",
+    "paper_title": "Causal Temporal Motifs in Dynamic Interaction Graphs",
+    "section_heading": "Introduction",
+    "page_number": 2,
+    "text": ": Visual illustration for several complications from the temporal graphs. (A). The generation process of a temporal graph and its snapshots. It is obvious that the static graphs in the snapshots only reflect partial temporal information. (B). The final state of the temporal graph when projected to the time-independent 2-D plane. Other than the missing temporal information, the multi-edge situation arises as well. (C). When predicting the link between node A and C at time t3, the message-passing paths should be subject to temporal contraints. The solid lines give the appropriate directions, and the dashed lines vi",
+    "entity_ids": [
+      "temporal_motifs",
+      "causal_gnn_cal",
+      "do_calculus"
+    ]
+  }
+]

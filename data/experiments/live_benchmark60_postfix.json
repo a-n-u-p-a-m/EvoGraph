@@ -1,0 +1,62 @@
+﻿{
+    "total_questions":  60,
+    "answerable_total":  50,
+    "answerable_grounded":  49,
+    "answerable_grounding_rate":  0.98,
+    "unanswerable_total":  10,
+    "unanswerable_abstained":  7,
+    "abstention_accuracy":  0.7,
+    "raw_enum_leakage_count":  0,
+    "avg_grounding_score":  0.9046,
+    "total_latency_ms":  292924.8,
+    "by_category":  [
+                        {
+                            "category":  "1hop",
+                            "passed":  9,
+                            "total":  9,
+                            "pass_rate":  1.0
+                        },
+                        {
+                            "category":  "2hop",
+                            "passed":  10,
+                            "total":  10,
+                            "pass_rate":  1.0
+                        },
+                        {
+                            "category":  "3hop",
+                            "passed":  10,
+                            "total":  10,
+                            "pass_rate":  1.0
+                        },
+                        {
+                            "category":  "cross_domain",
+                            "passed":  10,
+                            "total":  10,
+                            "pass_rate":  1.0
+                        },
+                        {
+                            "category":  "global_thematic",
+                            "passed":  2,
+                            "total":  3,
+                            "pass_rate":  0.6667
+                        },
+                        {
+                            "category":  "multihop",
+                            "passed":  5,
+                            "total":  5,
+                            "pass_rate":  1.0
+                        },
+                        {
+                            "category":  "temporal",
+                            "passed":  3,
+                            "total":  3,
+                            "pass_rate":  1.0
+                        },
+                        {
+                            "category":  "unanswerable",
+                            "passed":  7,
+                            "total":  10,
+                            "pass_rate":  0.7
+                        }
+                    ]
+}

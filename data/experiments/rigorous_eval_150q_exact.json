@@ -1,0 +1,511 @@
+{
+  "num_retrieval_questions": 150,
+  "category_counts": {
+    "1hop": 40,
+    "2hop": 40,
+    "3to5hop_cross": 70
+  },
+  "embedder": "Ollama mxbai-embed-large:latest (1024d)",
+  "nli_model": "cross-encoder/nli-deberta-v3-small",
+  "equal_budget_results": {
+    "budget_4": [
+      {
+        "strategy": "vector_only",
+        "budget_nodes": 4,
+        "mean_nodes_returned": 4.0,
+        "recall_at_b": {
+          "mean": 0.6163,
+          "ci95_low": 0.57,
+          "ci95_high": 0.6626
+        },
+        "hard_3to5hop_recall_at_b": {
+          "mean": 0.4779,
+          "ci95_low": 0.4329,
+          "ci95_high": 0.5217
+        },
+        "context_precision_at_b": {
+          "mean": 0.5117,
+          "ci95_low": 0.4783,
+          "ci95_high": 0.5433
+        },
+        "relation_coverage_at_b": {
+          "mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0
+        }
+      },
+      {
+        "strategy": "hybrid",
+        "budget_nodes": 4,
+        "mean_nodes_returned": 4.0,
+        "recall_at_b": {
+          "mean": 0.6484,
+          "ci95_low": 0.6019,
+          "ci95_high": 0.6957
+        },
+        "hard_3to5hop_recall_at_b": {
+          "mean": 0.5014,
+          "ci95_low": 0.4517,
+          "ci95_high": 0.5498
+        },
+        "context_precision_at_b": {
+          "mean": 0.535,
+          "ci95_low": 0.5017,
+          "ci95_high": 0.5683
+        },
+        "relation_coverage_at_b": {
+          "mean": 0.5658,
+          "ci95_low": 0.5039,
+          "ci95_high": 0.63
+        }
+      },
+      {
+        "strategy": "k_hop_2",
+        "budget_nodes": 4,
+        "mean_nodes_returned": 4.0,
+        "recall_at_b": {
+          "mean": 0.616,
+          "ci95_low": 0.5692,
+          "ci95_high": 0.6647
+        },
+        "hard_3to5hop_recall_at_b": {
+          "mean": 0.4343,
+          "ci95_low": 0.3888,
+          "ci95_high": 0.4748
+        },
+        "context_precision_at_b": {
+          "mean": 0.5,
+          "ci95_low": 0.4683,
+          "ci95_high": 0.5317
+        },
+        "relation_coverage_at_b": {
+          "mean": 0.6804,
+          "ci95_low": 0.6338,
+          "ci95_high": 0.7282
+        }
+      },
+      {
+        "strategy": "bridge_aware",
+        "budget_nodes": 4,
+        "mean_nodes_returned": 4.0,
+        "recall_at_b": {
+          "mean": 0.7093,
+          "ci95_low": 0.6621,
+          "ci95_high": 0.7543
+        },
+        "hard_3to5hop_recall_at_b": {
+          "mean": 0.5629,
+          "ci95_low": 0.5124,
+          "ci95_high": 0.6131
+        },
+        "context_precision_at_b": {
+          "mean": 0.595,
+          "ci95_low": 0.5583,
+          "ci95_high": 0.6317
+        },
+        "relation_coverage_at_b": {
+          "mean": 0.786,
+          "ci95_low": 0.74,
+          "ci95_high": 0.8277
+        }
+      }
+    ],
+    "budget_8": [
+      {
+        "strategy": "vector_only",
+        "budget_nodes": 8,
+        "mean_nodes_returned": 8.0,
+        "recall_at_b": {
+          "mean": 0.7512,
+          "ci95_low": 0.7062,
+          "ci95_high": 0.7951
+        },
+        "hard_3to5hop_recall_at_b": {
+          "mean": 0.6788,
+          "ci95_low": 0.6262,
+          "ci95_high": 0.7279
+        },
+        "context_precision_at_b": {
+          "mean": 0.3267,
+          "ci95_low": 0.305,
+          "ci95_high": 0.3483
+        },
+        "relation_coverage_at_b": {
+          "mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0
+        },
+        "real_deberta_nli_faithfulness": {
+          "mean": 0.9916,
+          "ci95_low": 0.9906,
+          "ci95_high": 0.9927
+        },
+        "ref_answer_bge_cosine": {
+          "mean": 0.7837,
+          "ci95_low": 0.7651,
+          "ci95_high": 0.7994
+        },
+        "ref_answer_token_f1": {
+          "mean": 0.0954,
+          "ci95_low": 0.0843,
+          "ci95_high": 0.1064
+        }
+      },
+      {
+        "strategy": "hybrid",
+        "budget_nodes": 8,
+        "mean_nodes_returned": 8.0,
+        "recall_at_b": {
+          "mean": 0.781,
+          "ci95_low": 0.7452,
+          "ci95_high": 0.8187
+        },
+        "hard_3to5hop_recall_at_b": {
+          "mean": 0.6617,
+          "ci95_low": 0.6112,
+          "ci95_high": 0.7114
+        },
+        "context_precision_at_b": {
+          "mean": 0.3317,
+          "ci95_low": 0.3142,
+          "ci95_high": 0.3508
+        },
+        "relation_coverage_at_b": {
+          "mean": 0.8127,
+          "ci95_low": 0.7694,
+          "ci95_high": 0.8617
+        },
+        "real_deberta_nli_faithfulness": {
+          "mean": 0.9837,
+          "ci95_low": 0.9824,
+          "ci95_high": 0.9851
+        },
+        "ref_answer_bge_cosine": {
+          "mean": 0.8101,
+          "ci95_low": 0.7901,
+          "ci95_high": 0.8288
+        },
+        "ref_answer_token_f1": {
+          "mean": 0.1283,
+          "ci95_low": 0.1121,
+          "ci95_high": 0.1466
+        }
+      },
+      {
+        "strategy": "k_hop_2",
+        "budget_nodes": 8,
+        "mean_nodes_returned": 8.0,
+        "recall_at_b": {
+          "mean": 0.7896,
+          "ci95_low": 0.7502,
+          "ci95_high": 0.8319
+        },
+        "hard_3to5hop_recall_at_b": {
+          "mean": 0.6562,
+          "ci95_low": 0.6005,
+          "ci95_high": 0.7114
+        },
+        "context_precision_at_b": {
+          "mean": 0.3342,
+          "ci95_low": 0.3133,
+          "ci95_high": 0.355
+        },
+        "relation_coverage_at_b": {
+          "mean": 0.8981,
+          "ci95_low": 0.8694,
+          "ci95_high": 0.9248
+        },
+        "real_deberta_nli_faithfulness": {
+          "mean": 0.9835,
+          "ci95_low": 0.9826,
+          "ci95_high": 0.9845
+        },
+        "ref_answer_bge_cosine": {
+          "mean": 0.8094,
+          "ci95_low": 0.7916,
+          "ci95_high": 0.8256
+        },
+        "ref_answer_token_f1": {
+          "mean": 0.1294,
+          "ci95_low": 0.1147,
+          "ci95_high": 0.1449
+        }
+      },
+      {
+        "strategy": "bridge_aware",
+        "budget_nodes": 8,
+        "mean_nodes_returned": 8.0,
+        "recall_at_b": {
+          "mean": 0.8383,
+          "ci95_low": 0.7997,
+          "ci95_high": 0.8737
+        },
+        "hard_3to5hop_recall_at_b": {
+          "mean": 0.7464,
+          "ci95_low": 0.6979,
+          "ci95_high": 0.7917
+        },
+        "context_precision_at_b": {
+          "mean": 0.3633,
+          "ci95_low": 0.3417,
+          "ci95_high": 0.3842
+        },
+        "relation_coverage_at_b": {
+          "mean": 0.9639,
+          "ci95_low": 0.9461,
+          "ci95_high": 0.9817
+        },
+        "real_deberta_nli_faithfulness": {
+          "mean": 0.9826,
+          "ci95_low": 0.9819,
+          "ci95_high": 0.9831
+        },
+        "ref_answer_bge_cosine": {
+          "mean": 0.7983,
+          "ci95_low": 0.7776,
+          "ci95_high": 0.817
+        },
+        "ref_answer_token_f1": {
+          "mean": 0.1433,
+          "ci95_low": 0.1231,
+          "ci95_high": 0.1621
+        }
+      }
+    ],
+    "budget_12": [
+      {
+        "strategy": "vector_only",
+        "budget_nodes": 12,
+        "mean_nodes_returned": 12.0,
+        "recall_at_b": {
+          "mean": 0.8206,
+          "ci95_low": 0.7803,
+          "ci95_high": 0.8608
+        },
+        "hard_3to5hop_recall_at_b": {
+          "mean": 0.7702,
+          "ci95_low": 0.7193,
+          "ci95_high": 0.8176
+        },
+        "context_precision_at_b": {
+          "mean": 0.2422,
+          "ci95_low": 0.2261,
+          "ci95_high": 0.2583
+        },
+        "relation_coverage_at_b": {
+          "mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0
+        }
+      },
+      {
+        "strategy": "hybrid",
+        "budget_nodes": 12,
+        "mean_nodes_returned": 12.0,
+        "recall_at_b": {
+          "mean": 0.8887,
+          "ci95_low": 0.8617,
+          "ci95_high": 0.9151
+        },
+        "hard_3to5hop_recall_at_b": {
+          "mean": 0.809,
+          "ci95_low": 0.7652,
+          "ci95_high": 0.851
+        },
+        "context_precision_at_b": {
+          "mean": 0.2583,
+          "ci95_low": 0.2444,
+          "ci95_high": 0.2728
+        },
+        "relation_coverage_at_b": {
+          "mean": 0.939,
+          "ci95_low": 0.9118,
+          "ci95_high": 0.964
+        }
+      },
+      {
+        "strategy": "k_hop_2",
+        "budget_nodes": 12,
+        "mean_nodes_returned": 11.97,
+        "recall_at_b": {
+          "mean": 0.8692,
+          "ci95_low": 0.8369,
+          "ci95_high": 0.9004
+        },
+        "hard_3to5hop_recall_at_b": {
+          "mean": 0.7602,
+          "ci95_low": 0.7112,
+          "ci95_high": 0.8045
+        },
+        "context_precision_at_b": {
+          "mean": 0.2513,
+          "ci95_low": 0.237,
+          "ci95_high": 0.2648
+        },
+        "relation_coverage_at_b": {
+          "mean": 0.9728,
+          "ci95_low": 0.9572,
+          "ci95_high": 0.9867
+        }
+      },
+      {
+        "strategy": "bridge_aware",
+        "budget_nodes": 12,
+        "mean_nodes_returned": 12.0,
+        "recall_at_b": {
+          "mean": 0.8773,
+          "ci95_low": 0.8461,
+          "ci95_high": 0.907
+        },
+        "hard_3to5hop_recall_at_b": {
+          "mean": 0.78,
+          "ci95_low": 0.7379,
+          "ci95_high": 0.8226
+        },
+        "context_precision_at_b": {
+          "mean": 0.2539,
+          "ci95_low": 0.24,
+          "ci95_high": 0.2667
+        },
+        "relation_coverage_at_b": {
+          "mean": 0.9983,
+          "ci95_low": 0.995,
+          "ci95_high": 1.0
+        }
+      }
+    ]
+  },
+  "fresh_100q_abstention_sweep": {
+    "num_fresh_answerable": 50,
+    "num_fresh_unanswerable": 50,
+    "near_domain_ml_traps": 25,
+    "sweep": [
+      {
+        "threshold_tau": 0.06,
+        "answerable_coverage": {
+          "mean": 1.0,
+          "ci95_low": 1.0,
+          "ci95_high": 1.0
+        },
+        "unanswerable_abstention": {
+          "mean": 0.16,
+          "ci95_low": 0.06,
+          "ci95_high": 0.28
+        },
+        "balanced_f1": 0.2759
+      },
+      {
+        "threshold_tau": 0.1,
+        "answerable_coverage": {
+          "mean": 1.0,
+          "ci95_low": 1.0,
+          "ci95_high": 1.0
+        },
+        "unanswerable_abstention": {
+          "mean": 0.24,
+          "ci95_low": 0.14,
+          "ci95_high": 0.36
+        },
+        "balanced_f1": 0.3871
+      },
+      {
+        "threshold_tau": 0.14,
+        "answerable_coverage": {
+          "mean": 1.0,
+          "ci95_low": 1.0,
+          "ci95_high": 1.0
+        },
+        "unanswerable_abstention": {
+          "mean": 0.4,
+          "ci95_low": 0.28,
+          "ci95_high": 0.54
+        },
+        "balanced_f1": 0.5714
+      },
+      {
+        "threshold_tau": 0.18,
+        "answerable_coverage": {
+          "mean": 1.0,
+          "ci95_low": 1.0,
+          "ci95_high": 1.0
+        },
+        "unanswerable_abstention": {
+          "mean": 0.66,
+          "ci95_low": 0.52,
+          "ci95_high": 0.8
+        },
+        "balanced_f1": 0.7952
+      },
+      {
+        "threshold_tau": 0.22,
+        "answerable_coverage": {
+          "mean": 1.0,
+          "ci95_low": 1.0,
+          "ci95_high": 1.0
+        },
+        "unanswerable_abstention": {
+          "mean": 0.82,
+          "ci95_low": 0.72,
+          "ci95_high": 0.92
+        },
+        "balanced_f1": 0.9011
+      },
+      {
+        "threshold_tau": 0.26,
+        "answerable_coverage": {
+          "mean": 1.0,
+          "ci95_low": 1.0,
+          "ci95_high": 1.0
+        },
+        "unanswerable_abstention": {
+          "mean": 0.86,
+          "ci95_low": 0.76,
+          "ci95_high": 0.94
+        },
+        "balanced_f1": 0.9247
+      },
+      {
+        "threshold_tau": 0.3,
+        "answerable_coverage": {
+          "mean": 1.0,
+          "ci95_low": 1.0,
+          "ci95_high": 1.0
+        },
+        "unanswerable_abstention": {
+          "mean": 0.96,
+          "ci95_low": 0.9,
+          "ci95_high": 1.0
+        },
+        "balanced_f1": 0.9796
+      },
+      {
+        "threshold_tau": 0.35,
+        "answerable_coverage": {
+          "mean": 0.94,
+          "ci95_low": 0.86,
+          "ci95_high": 1.0
+        },
+        "unanswerable_abstention": {
+          "mean": 0.98,
+          "ci95_low": 0.94,
+          "ci95_high": 1.0
+        },
+        "balanced_f1": 0.9596
+      },
+      {
+        "threshold_tau": 0.4,
+        "answerable_coverage": {
+          "mean": 0.88,
+          "ci95_low": 0.78,
+          "ci95_high": 0.96
+        },
+        "unanswerable_abstention": {
+          "mean": 1.0,
+          "ci95_low": 1.0,
+          "ci95_high": 1.0
+        },
+        "balanced_f1": 0.9362
+      }
+    ]
+  }
+}
