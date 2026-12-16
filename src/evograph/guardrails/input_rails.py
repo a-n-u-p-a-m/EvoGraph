@@ -326,3 +326,42 @@ class InputGuardrail:
             risk_category="safe",
             sanitized_query=cleaned,
         )
+
+    def check_retrieved_text(self, text: str) -> tuple[bool, str | None]:
+        """Inspect a retrieved document chunk for indirect prompt injection.
+
+        Returns ``(is_safe, matched_rule)``. Applies deterministic injection regex rules
+        first and, when a neural DeBERTa classifier is loaded, runs it against the chunk
+        with a high-precision threshold (>= 0.88) to avoid false positives on academic prose.
+        """
+        cleaned = " ".join(text.strip().split())
+        if not cleaned:
+            return True, None
+        for rule_name, pattern in _PROMPT_INJECTION_PATTERNS:
+            if pattern.search(cleaned):
+                return False, f"indirect_{rule_name}"
+        if (
+            self._enable_semantic_classifier
+            and self._classifier is not None
+            and self._classifier.using_transformer
+        ):
+            is_inj, score, method = self._classifier.classify(cleaned[:1200])
+            if is_inj and score >= 0.88:
+                return False, f"indirect_{method}"
+        return True, None
+
+    def filter_retrieved_chunks(self, chunks: list[Any]) -> tuple[list[Any], list[str]]:
+        """Quarantine retrieved chunks containing indirect prompt injections.
+
+        Returns ``(safe_chunks, quarantined_chunk_ids)``.
+        """
+        safe_chunks: list[Any] = []
+        quarantined: list[str] = []
+        for chunk in chunks:
+            chunk_text = getattr(chunk, "text", str(chunk))
+            is_safe, _ = self.check_retrieved_text(chunk_text)
+            if is_safe:
+                safe_chunks.append(chunk)
+            else:
+                quarantined.append(str(getattr(chunk, "chunk_id", "unknown")))
+        return safe_chunks, quarantined

@@ -23,6 +23,7 @@ from evograph.retrieval.retrievers import (
     RetrievalResult,
     VectorOnlyRetriever,
     build_retriever,
+    serialize_subgraph,
 )
 from evograph.retrieval.semantic_cache import InMemorySemanticCache, SemanticCache
 from evograph.serving.client import CascadeRouterClient, LLMMessage, LLMRequest
@@ -437,17 +438,21 @@ class HotPathQueryService:
         effective_query, rewritten = rewrite_followup_query(clean_query, request.history)
         query_vec = self.embedder.embed(effective_query)
 
-        # 2. Semantic Cache lookup (only when unfiltered & not rewritten from history)
+        # 2. Filter-scoped & directional-safe Semantic Cache lookup
+        rel_scope = ",".join(sorted(r.value for r in (request.relation_types or [])))
+        cache_scope = (
+            f"s={request.strategy}|k={request.k_hop}|top={request.top_k}|"
+            f"ymin={request.year_min}|ymax={request.year_max}|rels={rel_scope}"
+        )
         cacheable = (
             not request.bypass_cache
             and not request.compare_vector_rag
             and not rewritten
-            and request.year_min is None
-            and request.year_max is None
-            and not request.relation_types
         )
         if cacheable:
-            cached = await self.cache.get(query_vec)
+            cached = await self.cache.get(
+                query_vec, scope_key=cache_scope, query_text=clean_query
+            )
             if cached is not None:
                 resp = QueryResponse.model_validate(cached)
                 resp.cache_hit = True
@@ -482,6 +487,20 @@ class HotPathQueryService:
                 if request.compare_vector_rag
                 else None
             )
+
+        # 4b. Indirect Prompt-Injection Defense on Retrieved PDF Chunks
+        if retrieval.chunks:
+            safe_chunks, quarantined_ids = self.input_guardrail.filter_retrieved_chunks(
+                retrieval.chunks
+            )
+            if quarantined_ids:
+                retrieval.chunks = safe_chunks
+                retrieval.serialized_context = serialize_subgraph(
+                    retrieval.nodes,
+                    retrieval.edges,
+                    chunks=retrieval.chunks,
+                    community_summaries=retrieval.community_summaries,
+                )
 
         # 5. Deterministic Read-Only Cypher AST Validation
         cypher_check = self.cypher_validator.validate(retrieval.cypher_used)
@@ -544,7 +563,12 @@ class HotPathQueryService:
         )
 
         if cacheable and grounding.is_grounded and not grounded_out.abstained:
-            await self.cache.set(clean_query, query_vec, response.model_dump(mode="json"))
+            await self.cache.set(
+                clean_query,
+                query_vec,
+                response.model_dump(mode="json"),
+                scope_key=cache_scope,
+            )
 
         log_langfuse_trace(
             name="hot_path_query",

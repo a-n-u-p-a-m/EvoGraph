@@ -246,3 +246,225 @@ class TarjanStructuralEngine:
             component_by_node=component_by_node,
             component_count=len(all_components),
         )
+
+
+class IncrementalTarjanIndex:
+    """True stateful incremental Tarjan engine maintaining live adjacency & component indexes.
+
+    Unlike stateless `recompute_incremental()`, this index mutates adjacency lists and
+    component memberships in place so each delta runs in O(|V_affected| + |E_affected|)
+    rather than O(V + E), yielding large speedups on 10k-100k+ node multi-component graphs.
+    """
+
+    def __init__(
+        self,
+        nodes: list[GraphNode] | None = None,
+        edges: list[EvolutionaryEdge] | None = None,
+    ) -> None:
+        self._node_domains: dict[str, Domain] = {}
+        self._adj: dict[str, dict[str, str]] = {}  # node_id -> {edge_id: neighbor_id}
+        self._edge_endpoints: dict[str, tuple[str, str]] = {}
+        self._component_by_node: dict[str, int] = {}
+        self._component_members: dict[int, set[str]] = {}
+        self._next_comp_id: int = 0
+        self._articulations: set[str] = set()
+        self._bridges: set[str] = set()
+        self._cross_domain: set[str] = set()
+        self._engine = TarjanStructuralEngine()
+
+        if nodes or edges:
+            self.apply_delta(added_nodes=nodes or [], added_edges=edges or [])
+
+    def snapshot(self, *, canonical_component_ids: bool = False) -> StructuralAnalysisResult:
+        """Return the current structural analysis result."""
+        if canonical_component_ids:
+            ordered = sorted(
+                (m for m in self._component_members.values() if m),
+                key=lambda comp: min(comp),
+            )
+            comp_map: dict[str, int] = {}
+            for cid, members in enumerate(ordered):
+                for nid in members:
+                    comp_map[nid] = cid
+            comp_count = len(ordered)
+        else:
+            comp_map = dict(self._component_by_node)
+            comp_count = len(self._component_members)
+        return StructuralAnalysisResult(
+            articulation_node_ids=set(self._articulations),
+            bridge_edge_ids=set(self._bridges),
+            cross_domain_edge_ids=set(self._cross_domain),
+            component_by_node=comp_map,
+            component_count=comp_count,
+        )
+
+    def apply_delta(
+        self,
+        *,
+        added_nodes: list[GraphNode] | None = None,
+        removed_node_ids: set[str] | None = None,
+        added_edges: list[EvolutionaryEdge] | None = None,
+        removed_edge_ids: set[str] | None = None,
+    ) -> StructuralAnalysisResult:
+        """Mutate graph state in place, rerun Tarjan on touched components, and return snapshot."""
+        self.update_delta(
+            added_nodes=added_nodes,
+            removed_node_ids=removed_node_ids,
+            added_edges=added_edges,
+            removed_edge_ids=removed_edge_ids,
+        )
+        return self.snapshot()
+
+    def update_delta(
+        self,
+        *,
+        added_nodes: list[GraphNode] | None = None,
+        removed_node_ids: set[str] | None = None,
+        added_edges: list[EvolutionaryEdge] | None = None,
+        removed_edge_ids: set[str] | None = None,
+    ) -> int:
+        """Mutate graph state in strict O(|V_affected| + |E_affected|) without full snapshot copy.
+
+        Returns the number of nodes in the re-analyzed affected connected components.
+        """
+        touched_nodes: set[str] = set()
+        affected_old_cids: set[int] = set()
+
+        def _mark_old_comp(nid: str) -> None:
+            cid = self._component_by_node.get(nid)
+            if cid is not None:
+                affected_old_cids.add(cid)
+
+        # 1. Remove edges in O(|removed_edges|)
+        for eid in removed_edge_ids or ():
+            endpoints = self._edge_endpoints.pop(eid, None)
+            if endpoints is None:
+                continue
+            u, v = endpoints
+            _mark_old_comp(u)
+            _mark_old_comp(v)
+            if u in self._adj:
+                self._adj[u].pop(eid, None)
+            if v in self._adj:
+                self._adj[v].pop(eid, None)
+            self._bridges.discard(eid)
+            self._cross_domain.discard(eid)
+            touched_nodes.add(u)
+            touched_nodes.add(v)
+
+        # 2. Remove nodes (and any incident edges) in O(sum deg(removed))
+        for nid in removed_node_ids or ():
+            _mark_old_comp(nid)
+            self._node_domains.pop(nid, None)
+            self._articulations.discard(nid)
+            incident = self._adj.pop(nid, {})
+            for eid, nbr in incident.items():
+                self._edge_endpoints.pop(eid, None)
+                if nbr in self._adj:
+                    self._adj[nbr].pop(eid, None)
+                self._bridges.discard(eid)
+                self._cross_domain.discard(eid)
+                _mark_old_comp(nbr)
+                touched_nodes.add(nbr)
+
+        # 3. Add/update nodes in O(|added_nodes|)
+        for node in added_nodes or ():
+            old_dom = self._node_domains.get(node.id)
+            self._node_domains[node.id] = node.domain
+            if node.id not in self._adj:
+                self._adj[node.id] = {}
+            _mark_old_comp(node.id)
+            touched_nodes.add(node.id)
+            if old_dom is not None and old_dom != node.domain:
+                for eid, nbr in self._adj[node.id].items():
+                    nbr_dom = self._node_domains.get(nbr)
+                    if nbr_dom is not None and nbr_dom != node.domain:
+                        self._cross_domain.add(eid)
+                    else:
+                        self._cross_domain.discard(eid)
+
+        # 4. Add edges in O(|added_edges|)
+        for edge in added_edges or ():
+            u, v = edge.source_id, edge.target_id
+            if u not in self._adj or v not in self._adj:
+                continue
+            # If updating an existing edge ID, clean old endpoints first
+            prev_ep = self._edge_endpoints.get(edge.id)
+            if prev_ep is not None and prev_ep != (u, v):
+                pu, pv = prev_ep
+                _mark_old_comp(pu)
+                _mark_old_comp(pv)
+                if pu in self._adj:
+                    self._adj[pu].pop(edge.id, None)
+                if pv in self._adj:
+                    self._adj[pv].pop(edge.id, None)
+                touched_nodes.add(pu)
+                touched_nodes.add(pv)
+            self._edge_endpoints[edge.id] = (u, v)
+            self._adj[u][edge.id] = v
+            self._adj[v][edge.id] = u
+            _mark_old_comp(u)
+            _mark_old_comp(v)
+            touched_nodes.add(u)
+            touched_nodes.add(v)
+            if self._node_domains[u] != self._node_domains[v]:
+                self._cross_domain.add(edge.id)
+            else:
+                self._cross_domain.discard(edge.id)
+
+        # 5. Collect ONLY nodes belonging to affected old components + new/touched nodes
+        seeds: set[str] = set()
+        for cid in affected_old_cids:
+            old_members = self._component_members.pop(cid, set())
+            for nid in old_members:
+                self._component_by_node.pop(nid, None)
+                if nid in self._adj:
+                    seeds.add(nid)
+        for nid in touched_nodes:
+            if nid in self._adj:
+                seeds.add(nid)
+
+        if not seeds:
+            return 0
+
+        # 6. BFS from seeds over live adjacency to capture merged components (strictly local!)
+        affected_nodes: set[str] = set()
+        queue: deque[str] = deque(seeds)
+        while queue:
+            curr = queue.popleft()
+            if curr in affected_nodes:
+                continue
+            affected_nodes.add(curr)
+            old_cid = self._component_by_node.pop(curr, None)
+            if old_cid is not None:
+                extra = self._component_members.pop(old_cid, set())
+                for m in extra:
+                    if m in self._adj and m not in affected_nodes:
+                        queue.append(m)
+            for nbr in self._adj[curr].values():
+                if nbr not in affected_nodes:
+                    queue.append(nbr)
+
+        # Clear old articulations & bridges ONLY inside affected_nodes
+        self._articulations.difference_update(affected_nodes)
+        for nid in affected_nodes:
+            for eid in self._adj[nid]:
+                self._bridges.discard(eid)
+
+        # Build local adjacency view ONLY for affected_nodes and run iterative Tarjan
+        local_adj: dict[str, list[tuple[str, str]]] = {
+            nid: [(nbr, eid) for eid, nbr in self._adj[nid].items()] for nid in affected_nodes
+        }
+        new_artics, new_bridges, new_comps = self._engine._tarjan_on_subset(
+            affected_nodes, local_adj
+        )
+        self._articulations.update(new_artics)
+        self._bridges.update(new_bridges)
+        for comp in new_comps:
+            cid = self._next_comp_id
+            self._next_comp_id += 1
+            self._component_members[cid] = comp
+            for nid in comp:
+                self._component_by_node[nid] = cid
+
+        return len(affected_nodes)

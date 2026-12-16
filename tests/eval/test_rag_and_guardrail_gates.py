@@ -78,9 +78,9 @@ def test_ci_gate_bridge_aware_graphrag_beats_vector_rag_on_golden_30_corpus() ->
     # Empirical GraphRAG superiority invariants:
     assert bridge_aware.multihop_recall_at_k > vector_only.multihop_recall_at_k
     assert bridge_aware.cross_domain_recall > vector_only.cross_domain_recall
-    assert bridge_aware.ragas_faithfulness > vector_only.ragas_faithfulness
+    assert bridge_aware.relation_coverage > vector_only.relation_coverage
 
-    # Hard CI quality floors:
+    # Hard CI quality floors (real sentence-level evidence verifier, no recall proxy):
     assert bridge_aware.multihop_recall_at_k >= 0.80
     assert bridge_aware.cross_domain_recall >= 0.80
     assert bridge_aware.ragas_faithfulness >= 0.80

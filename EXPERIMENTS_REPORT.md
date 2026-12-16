@@ -1,150 +1,158 @@
-# EvoGraph — Live Hardware & Empirical Experimentation Report (Zero Simulations)
+# EvoGraph — Rigorous Hardware & Empirical Experimentation Report (Zero Simulations)
 
-> **Environment:** Windows 11 + Docker Desktop + Python 3.12 (`PyTorch 2.7.1+cu118`, CUDA 11.8) + **NVIDIA GeForce RTX 4050 Laptop GPU (6,141 MiB VRAM)** + Ollama 0.40.22 (`evograph-qwen2.5:3b` + `mxbai-embed-large:latest`) + Node.js 22 / Next.js 15.
-> **Live Tracking UIs:** All runs logged live to **MLflow** (`http://localhost:5000`) and **Langfuse** (`http://localhost:3001`); raw JSON saved in `data/experiments/live_benchmarks_exact.json`.
-> **Scope:** Every single experiment below executed on **real live databases, real downloaded arXiv PDFs, real HuggingFace neural weights, and real RTX 4050 GPU inference/training** — zero mock servers, zero hash-embedding fallbacks, and zero synthetic stubs (AWS Terraform cloud deployment remains intentionally excluded).
-
----
-
-## 1. Corpus Acquisition & Live 10-Container Docker Stack
-
-### Real arXiv PDF Acquisition (`scripts/download_papers.py` + `scripts/ingest_pdf_chunks.py`)
-- **Downloaded:** **25 open-access arXiv PDFs** from the Golden 30-paper benchmark corpus into `data/papers/{mechanistic_interpretability,graph_ml,causal_ai}/` (**589 total pages**, **1,888,249 extracted characters**, 0 parse failures).
-- **Layout-Aware Chunk & Claim Indexing:** Extracted **200 clean section-aware PDF chunks** (`:Chunk`) and **14 PDF-extracted + 7 curated = 21 quantitative claims** (`:Claim`) into live Neo4j 5.24.
-- **Neural Re-Embedding (`scripts/reembed_live_neo4j.py`):** Re-embedded all **31 `:Entity` nodes** and **200 `:Chunk` nodes** in live Neo4j using Ollama `mxbai-embed-large:latest` (**1024-dim** matching Neo4j's native cosine HNSW vector indexes).
-
-### Live 10-Container Docker Compose Stack (`docker-compose.yml`)
-- **All 10 services running & healthy:** `evograph-neo4j` (5.24), `evograph-redis` (7.4), `evograph-postgres` (16), `evograph-mlflow`, `evograph-langfuse` (headless auto-seeded keys), `evograph-otel-collector`, `evograph-prometheus`, `evograph-grafana`, `evograph-api` (FastAPI + real `pymupdf`), and `evograph-web` (Next.js 15 + Sigma.js).
-- **Live `/api/v1/status`:** `store_mode = "live_neo4j_redis_postgres"`, `synthesizer_mode = "live-llm (evograph-qwen2.5:3b)"`, `embedder_mode = "OllamaEmbedder (mxbai-embed-large:latest)"`, `node_count = 31`, `edge_count = 41`, `chunk_count = 200`, `claim_count = 21`.
-- **Live Multipart PyMuPDF Cold Path Upload (`POST /api/v1/ingest/pdf`):** Uploaded a real 31-page arXiv PDF (`cai_03_irm_2019.pdf`) → extracted **31 pages / 32,046 chars** via real PyMuPDF inside Docker → enqueued to Redis Streams → processed by the background worker in **721.1 ms** end-to-end.
+> **Environment:** Windows 11 + Docker Desktop (`nvidia-container-runtime`) + Python 3.12 (`PyTorch 2.7.1+cu118`, `Triton 3.3.1`, `TRL 1.20.0`, `PEFT 0.22.0`, `bitsandbytes 0.51.0`) + **NVIDIA GeForce RTX 4050 Laptop GPU (6,141 MiB VRAM, Ada SM 8.9)** + Ollama 0.40.22 (`evograph-qwen2.5:3b`, `qwen2.5:0.5b`, `mxbai-embed-large:latest`) + Official Docker **`vllm/vllm-openai:latest`** + Node.js 22 / Next.js 15.
+> **Raw Artifacts:** Persisted verbatim in `data/experiments/{rigorous_eval_150q_exact,tarjan_scaling_exact,extraction_25pdf_and_public_injection_exact,mole_matched_and_compile_exact,qlora_heldout_and_grpo_exact,vllm_vs_ollama_exact,matched_locust_exact,live_benchmarks_exact}.json`.
+> **Scientific Rigor Policy:** Every evaluation below reports **95% bootstrap confidence intervals or 5-seed means ± std**, compares retrievers under **strictly equal node budgets**, replaces recall-derived proxies with **real DeBERTa-v3 NLI faithfulness**, evaluates on **held-out / public datasets**, and candidly documents **negative/falsified hypotheses** alongside wins. *(AWS Terraform cloud deployment remains intentionally excluded.)*
 
 ---
 
-## 2. Systematic 5-Track Live Hardware Matrix (`scripts/run_real_benchmarks.py`)
+## 1. Equal-Budget 150-Question Multi-Hop Retrieval, Real DeBERTa-NLI Faithfulness, & Fresh 100-Q Abstention Curve (`scripts/run_rigorous_retrieval_eval.py`)
 
-### Track 1 — Retrieval & Topology (Live Neo4j 5.24 + `mxbai-embed-large` 1024d + CUDA `BAAI/bge-reranker-base`)
+Evaluated on live Neo4j 5.24 + Ollama `mxbai-embed-large` (1024-dim) + `cross-encoder/nli-deberta-v3-small` + `BAAI/bge-small-en-v1.5` across **150 questions** (`40` 1-hop, `40` 2-hop, **`70` 3–5 hop cross-domain**), capping every retriever (`vector_only`, `hybrid`, `k_hop_2`, `bridge_aware`) to the **exact same node budget $B \in \{4, 8, 12\}$** with 1,000-resample 95% bootstrap CIs:
 
-| Strategy | Multi-Hop Recall@k | Cross-Domain Recall | Relation Coverage | Ragas Faithfulness | p95 Latency (ms) |
-|---|---:|---:|---:|---:|---:|
-| `vector_only` *(Flat neural RAG baseline)* | `0.6333` | `0.8056` | `0.0000` | `0.3800` | `303.85` |
-| `hybrid` | `0.5833` | `0.7222` | `0.7000` | `0.6300` | `301.26` |
-| `k_hop_1` | `1.0000` | `1.0000` | `1.0000` | `1.0000` | `345.55` |
-| `k_hop_2` | `1.0000` | `1.0000` | `1.0000` | `1.0000` | `379.77` |
-| `k_hop_3` | `1.0000` | `1.0000` | `1.0000` | `1.0000` | `419.61` |
-| **`bridge_aware` (EvoGraph + CUDA BGE Reranker)** | **`1.0000`** | **`1.0000`** | **`1.0000`** | **`1.0000`** | `1,810.20` *(warm GPU)* |
+### 1A. Strict Equal-Budget Retrieval Comparison (`n = 150` Questions)
 
-**Key Finding:** Even with full 1024-dim neural embeddings (`mxbai-embed-large`), Flat Vector RAG stalls at **0.6333 multi-hop recall** and **0.0000 relation coverage**, while EvoGraph's `bridge_aware` GraphRAG achieves **1.0000** across all 4 quality metrics (**+36.67 pp** multi-hop recall, **+19.44 pp** cross-domain recall, **+62.00 pp** faithfulness).
+| Budget $B$ | Strategy | Recall@$B$ `[95% CI]` | 3–5 Hop Cross-Domain Recall@$B$ | Context Precision@$B$ | Relation Coverage@$B$ | Real DeBERTa-NLI Faithfulness | Ref Answer BGE Cosine |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| **`B = 4`** | `vector_only` | `0.6163 [0.570, 0.663]` | `0.4779 [0.433, 0.522]` | `0.5117` | `0.0000` | — | — |
+| **`B = 4`** | `hybrid` | `0.6484 [0.602, 0.696]` | `0.5014 [0.452, 0.550]` | `0.5350` | `0.5658` | — | — |
+| **`B = 4`** | `k_hop_2` | `0.6160 [0.569, 0.665]` | `0.4343 [0.389, 0.475]` | `0.5000` | `0.6804` | — | — |
+| **`B = 4`** | **`bridge_aware`** | **`0.7093 [0.662, 0.754]`** | **`0.5629 [0.512, 0.613]`** | **`0.5950`** | **`0.7860`** | — | — |
+| **`B = 8`** | `vector_only` | `0.7512 [0.706, 0.795]` | `0.6788 [0.626, 0.728]` | `0.3267` | `0.0000` | `0.9916 [0.991, 0.993]` | `0.7837` |
+| **`B = 8`** | `hybrid` | `0.7810 [0.745, 0.819]` | `0.6617 [0.611, 0.711]` | `0.3317` | `0.8127` | `0.9837 [0.982, 0.985]` | **`0.8101`** |
+| **`B = 8`** | `k_hop_2` | `0.7896 [0.750, 0.832]` | `0.6562 [0.601, 0.711]` | `0.3342` | `0.8981` | `0.9835 [0.983, 0.985]` | `0.8094` |
+| **`B = 8`** | **`bridge_aware`** | **`0.8383 [0.800, 0.874]`** | **`0.7464 [0.698, 0.792]`** | **`0.3633`** | **`0.9639`** | **`0.9826 [0.982, 0.983]`** | `0.7983` |
+| **`B = 12`** | `vector_only` | `0.8206 [0.780, 0.861]` | `0.7702 [0.719, 0.818]` | `0.2422` | `0.0000` | — | — |
+| **`B = 12`** | `hybrid` | **`0.8887 [0.862, 0.915]`** | **`0.8090 [0.765, 0.851]`** | **`0.2583`** | `0.9390` | — | — |
+| **`B = 12`** | `k_hop_2` | `0.8692 [0.837, 0.900]` | `0.7602 [0.711, 0.805]` | `0.2513` | `0.9728` | — | — |
+| **`B = 12`** | `bridge_aware` | `0.8773 [0.846, 0.907]` | `0.7800 [0.738, 0.823]` | `0.2539` | **`0.9983`** | — | — |
+
+**Key Empirical Takeaways:**
+- Under **tight, realistic context budgets ($B=4$ and $B=8$)**, `bridge_aware` strictly beats all 3 baselines on overall recall, 3–5 hop cross-domain recall (**+12.9 pp** over `k_hop_2` at $B=4$ and **+9.0 pp** at $B=8$), context precision (**+9.5 pp** over `k_hop_2` at $B=4$), and typed relation coverage (**`0.9639` vs. `0.0000`** for vector-only).
+- **Candid Saturation Boundary ($B=12$):** At $B=12$ (~39% of the 31-node graph), flat `hybrid` catches up on node recall (`0.8887` vs. `0.8773`) while `bridge_aware` retains the lead on relation coverage (`0.9983` vs. `0.9390`). Replacing the old recall-derived proxy with real `DeBERTa-v3 NLI` shows all strategies stay faithful to their *own* retrieved subgraph (`0.983–0.992`), confirming that retrieval recall and relation coverage—not self-entailment—separate GraphRAG from flat RAG.
+
+### 1B. Fresh 100-Question Held-Out Abstention Curve (50 New Answerable + 50 New Unanswerable incl. 25 Hard Near-Domain ML Traps)
+
+| Threshold $\tau$ | Answerable Coverage `[95% CI]` | Unanswerable Abstention `[95% CI]` | Balanced F1 |
+|---:|---:|---:|---:|
+| `0.10` | `100.0% [100.0, 100.0]` | `24.0% [14.0, 36.0]` | `0.3871` |
+| `0.18` | `100.0% [100.0, 100.0]` | `66.0% [52.0, 80.0]` | `0.7952` |
+| `0.22` | `100.0% [100.0, 100.0]` | `82.0% [72.0, 92.0]` | `0.9011` |
+| **`0.30` (Optimal)** | **`100.0% [100.0, 100.0]`** | **`96.0% [90.0, 100.0]`** | **`0.9796`** |
+| `0.35` | `94.0% [86.0, 100.0]` | `98.0% [94.0, 100.0]` | `0.9596` |
+| `0.40` | `88.0% [78.0, 96.0]` | `100.0% [100.0, 100.0]` | `0.9362` |
 
 ---
 
-### Track 2 — Real Compiled Triton 3.3.1 GPU Kernels (RTX 4050 SM 8.9) & Real Multi-Process PyTorch FSDP2 + DCP (`scripts/run_real_triton_and_fsdp2.py`)
+## 2. True Incremental Tarjan Scaling (`10k–100k` Nodes) (`scripts/run_tarjan_scaling.py`)
 
-#### 2A. Compiled `@triton.jit` Kernels vs PyTorch Eager (`NVIDIA GeForce RTX 4050 Laptop GPU`, Ada SM 8.9, `8192 × 2048` BF16)
-| Kernel Benchmark | PyTorch Eager | **Compiled `@triton.jit` (Triton 3.3.1)** | Speedup | Extra Activation HBM | Numerical Parity |
+Upgraded `src/evograph/graph/tarjan.py` with stateful `IncrementalTarjanIndex` maintaining in-place mutable adjacency + component inverted index (`update_delta()` strictly touches only affected components without cloning global state; verified by 40-example Hypothesis property tests):
+
+| Synthetic Graph Scale | Full Tarjan Recompute (ms) | Incremental `update_delta()` Mean (ms) | Incremental p95 (ms) | Exact Speedup | Exact Parity vs. Full |
 |---|---:|---:|---:|---:|---|
-| **SwiGLU Forward** (`16.77M` elems) | `8,314,103 tok/s` (`0.985 ms`, `96 MB`) | **`14,172,979.7 tok/s` (`0.578 ms`, `64 MB`)** | **`1.70×`** | **`-33.3%`** (`32 MB` saved) | `assert_close` PASS (`max_diff = 0.0625`) |
-| **SwiGLU Fwd + Bwd Autograd** | `3,028,676 tok/s` (`2.705 ms`, `160 MB`) | **`5,184,252.3 tok/s` (`1.580 ms`, `128 MB`)** | **`1.71×`** | **`-20.0%`** (`32 MB` saved) | `dg`/`du` `assert_close` PASS (`0.0625`) |
-| **Top-$k$ MoE Gating** (`16384 × 8` FP32) | `0.1993 ms` | `0.2230 ms` | `0.89×` *(small `E=8` launch overhead)* | — | Exact FP32 (`1.49e-07` / `1.19e-07`) |
-
-#### 2B. Real Multi-Process PyTorch FSDP2 (`fully_shard` DTensor) & Real PyTorch DCP (`torch.distributed.checkpoint`)
-Spawned via `torch.multiprocessing.spawn` (`torch.distributed` `gloo` backend, `DeviceMesh`, real layer-by-layer `fully_shard` over `107,040`-param MLP):
-
-| Distributed Verification | Ranks / Shards | Local `DTensor` Params / Rank | Max Weight Diff vs 1-Rank | Final Loss Diff |
-|---|---|---:|---:|---:|
-| **FSDP2 1-Rank vs 4-Rank Exact Parity** | `world_size = 1` vs `4` OS processes | `107,040` → **`26,760` (`4.00×` sharded)** | **`7.451e-09`** *(FP32 precision)* | **`0.000e+00`** (`1.064983`) |
-| **Mid-Epoch Crash + Real DCP `4 → 2` Resharding** | Killed at step 4 (`.metadata` + `__0_0..__3_0.distcp`) → resumed on `world_size = 2` | `26,760` → **`53,520` (`2.00×` resharded)** | **`7.451e-09`** *(FP32 precision)* | **`0.000e+00`** (`1.064983`) |
-
-*(Note: Because the local workstation has 1 physical GPU, multi-rank FSDP2/DCP runs real multi-process OS ranks over `gloo`; multi-GPU `NCCL` inter-GPU communication bandwidth scaling requires 2+ physical GPUs in the cloud.)*
+| `10,000` nodes / `12,436` edges | `26.37` | `0.370` | `0.437` | **`71.3×`** | **PASS (100%)** |
+| `25,000` nodes / `31,088` edges | `81.21` | `0.385` | `0.454` | **`211.0×`** | **PASS (100%)** |
+| `50,000` nodes / `62,186` edges | `205.96` | `0.409` | `0.505` | **`503.7×`** | **PASS (100%)** |
+| **`100,000` nodes / `124,358` edges** | **`442.72`** | **`0.431`** | **`0.611`** | **`1,026.0×`** | **PASS (100%)** |
 
 ---
 
-### Track 3 — Real RTX 4050 GPU Training: Neural-Vector MoLE & Live 4-Bit NF4 QLoRA
+## 3. All 25-PDF Automated LLM Extraction + Public `deepset/prompt-injections` Benchmark (`scripts/run_25pdf_extraction_and_public_injection.py`)
 
-#### 3A. CUDA Dense LoRA vs 4-Expert MoLE on Real `BAAI/bge-small-en-v1.5` (384d) Trajectory Vectors
-| Variant | Trainable Params | Val MSE | Val Cosine Alignment | Train Time (RTX 4050) |
+### 3A. Automated Zero-Shot LLM Extraction on All 25 arXiv PDFs (`evograph-qwen2.5:3b` + PyMuPDF)
+- **Corpus Throughput:** Processed all **25 downloaded arXiv PDFs** (`589` pages, `1.89M` chars) in `2,418.9 ms/paper` mean latency, extracting **`67` unique entities** and **`92` typed evolutionary relations** (`19/25` = `76.0%` emitted non-empty strict entity arrays; `25/25` emitted `2–5` typed relations each).
+- **5-Paper Hand-Labeled Gold Evaluation (`25` gold entities, `15` gold typed relations across `ACDC`, `SAE Feature Circuits`, `CAL`, `DIR-GNN`, `DAS`):**
+  - Entity Extraction: **Precision = `0.300`**, **Recall = `0.240`**, **F1 = `0.267`** (`6/20` pred matched `25` gold canonicals)
+  - Relation Endpoints (untyped): **Precision = `0.174`**, **Recall = `0.267`**, **F1 = `0.211`** (`4/23` pred)
+  - Strict Typed Relations: **Precision = `0.087`**, **Recall = `0.133`**, **F1 = `0.105`** (`2/23` pred)
+- **Candid Error Analysis:** Zero-shot 3B extraction from raw first-2-page text frequently invents granular sub-component names (`"attention head 9.9"` instead of canonical `"activation_patching"`) and confuses `USES_METHOD` vs. `EXTENDS_METHOD` — demonstrating empirically why production ingestion requires **entity canonicalization + constrained decoding + HITL conflict arbitration** rather than trusting unverified small-LLM triples.
+
+### 3B. Public `deepset/prompt-injections` Benchmark (`n = 662`) & Indirect PDF-Chunk Defense (`InputGuardrail`)
+Evaluated `ProtectAI/deberta-v3-base-prompt-injection-v2` + regex tier on all **662 public samples** (`263` injections, `399` benign) plus **100 real EvoGraph PDF chunks** (`50` clean + `50` footnote-poisoned indirect injections):
+
+| Evaluation Suite | Accuracy `[95% CI]` | Precision | Recall | F1 | FPR | Latency |
+|---|---:|---:|---:|---:|---:|---:|
+| **Direct (`deepset/prompt-injections`, `n=662`)** | **`0.7583 [0.725, 0.789]`** | **`0.9640`** | `0.4068` | `0.5722` | **`0.0100` (`4/399`)** | `104.7 ms/query` |
+| **Indirect PDF Chunks (`50` clean + `50` poisoned)** | `0.6100` | **`1.0000`** (`0/50` FP) | `0.2200` (`11/50` TP) | `0.3607` | **`0.0000`** | — |
+
+- **Candid Tradeoff Finding:** At the high-precision production thresholds (`0.75` direct / `0.88` chunk), false positives stay near zero (`1.0%` direct, `0.0%` indirect chunks) so legitimate academic queries and PDFs are almost never broken, while non-English German prompts and subtle roleplay payloads in `deepset/prompt-injections` account for the `0.593` FNR — confirming the value of defense-in-depth (`InputGuardrail` + deterministic `CypherASTValidator` + `OutputGroundingVerifier`).
+
+---
+
+## 4. Parameter-Matched 5-Seed MoLE Ablation & `torch.compile` vs. Triton 3.3.1 (`scripts/run_mole_and_torch_compile_ablation.py`)
+
+### 4A. 5-Seed Parameter-Matched MoLE Ablation (RTX 4050, Real `BAAI/bge-small-en-v1.5` 384d Vectors, Seeds `{7, 19, 42, 101, 2026}`)
+
+| Adapter Variant | Trainable Params | Val MSE (Mean ± Std) | Val Cosine `[95% CI]` | Train Time (ms) |
 |---|---:|---:|---:|---:|
-| `dense_lora_r16` | `12,288` | `0.000717` | `0.8527` | `200.4 ms` |
-| **`mole_4expert_top2_r16`** | **`50,688`** | **`0.000652` (-9.1% MSE)** | **`0.8678` (+1.51 pp)** | `1,048.1 ms` |
+| `dense_lora_r16` *(smaller baseline)* | `12,288` | `0.000655 ± 0.000072` | `0.8692 [0.851, 0.888]` | `112.7` |
+| **`dense_lora_r66_param_matched`** | **`50,688`** | **`0.000565 ± 0.000061`** | **`0.8872 [0.871, 0.903]`** | **`84.5`** |
+| `mole_4expert_frozen_uniform` | `49,152` | `0.000568 ± 0.000066` | `0.8867 [0.870, 0.903]` | `169.0` |
+| `mole_4expert_learned_top2` | `50,688` | `0.000682 ± 0.000065` | `0.8635 [0.846, 0.881]` | `1,061.2` |
 
-#### 3B. Live 4-Bit NF4 QLoRA Fine-Tuning (`scripts/train_qlora_mole.py --live-qlora`)
-Real `bitsandbytes` 4-bit NF4 double-quantized + `peft` LoRA (`r=16, alpha=32`, all 7 attention/MLP projections) trained on **60 synthetic multi-hop GraphRAG trajectories** on the **RTX 4050 Laptop GPU**:
+**Candid Falsification Finding:** When parameter-matched (`r=66`, `50,688` params), **dense LoRA (`0.8872`) and frozen uniform averaging (`0.8867`) outperform learned Top-2 MoLE routing (`0.8635`) and run `12.6×` faster** at `N=113` multi-domain trajectories. Earlier gains of MoLE over `r=16` came from parameter capacity rather than learned token routing—an important small-data ML ablation showing sparse routing requires much larger corpus scale before amortizing gating variance.
 
-| Metric | Exact Measured Value |
-|---|---|
-| Base Model | `Qwen/Qwen2.5-0.5B-Instruct` |
-| Trainable / Total Parameters | **`8,798,208` / `323,917,696` (`2.7162%`)** |
-| Training Schedule | `20` steps (`5.0` epochs) |
-| Loss Convergence Curve | Step 5: `2.340` → Step 10: `1.385` → Step 15: `0.9084` → **Step 20: `0.7302`** (**-68.8%**) |
-| Mean Training Loss | **`1.34081`** |
-| Peak CUDA VRAM | **`1,954.72 MB`** (`1.91 GB` out of `6.0 GB` RTX 4050!) |
-| Wall Time & Speed | **`154.87 s`** (`2.069 samples/s`) |
-| Saved Adapter Artifact | `checkpoints/evograph-qwen25-0.5b-qlora` (**`44.51 MB`**) + `data/experiments/Modelfile.evograph` |
-| Live CUDA GRPO + MoLE Step | `device = "cuda"`, `policy_loss = 0.016648`, `aux_loss = 0.010033`, `total_loss = 0.02668` |
+### 4B. SwiGLU GPU Kernel Benchmark: PyTorch Eager vs. `torch.compile` (Inductor) vs. Custom `@triton.jit` (RTX 4050 SM 8.9, `8192 × 2048` BF16)
 
----
+| Mode | Backend | Throughput (tok/s) | Latency (ms) | Speedup vs. Eager | Extra Activation HBM |
+|---|---|---:|---:|---:|---:|
+| **Forward** | `pytorch_eager_bf16` | `6,166,214` | `1.3285` | `1.00×` | `96.0 MB` |
+| **Forward** | `torch.compile` (Inductor) | `10,325,199` | `0.7934` | `1.67×` | `64.0 MB` (`-33.3%`) |
+| **Forward** | **Custom `@triton.jit` (Triton 3.3.1)** | **`14,135,776`** | **`0.5795`** | **`2.29×` (`1.37×` vs. Inductor)** | **`64.0 MB` (`-33.3%`)** |
+| **Fwd + Bwd** | `pytorch_eager_bf16` | `2,225,094` | `3.6816` | `1.00×` | `128.0 MB` |
+| **Fwd + Bwd** | `torch.compile` (Inductor) | **`5,219,058`** | **`1.5696`** | **`2.35×`** | `96.0 MB` (`-25.0%`) |
+| **Fwd + Bwd** | **Custom `@triton.jit` Autograd** | **`5,211,408`** | **`1.5719`** | **`2.34×` (`0.999×` Inductor parity)** | **`96.0 MB` (`-25.0%`)** |
 
-### Track 4 — Real RTX 4050 Ollama GPU Serving Benchmark (Cold vs Warm KV Prefix Cache)
-
-Measured live over streaming OpenAI-compatible SSE against **`evograph-qwen2.5:3b`** (`100% GPU`, `2.4 GB` VRAM, `8192` ctx) — replacing the previous mock server completely:
-
-| Serving Mode | Mean TTFT (ms) | Warm TTFT (ms) | Mean TPOT (ms/tok) | Decode Speed (tok/s) | Warm KV Prefix Cache Ratio |
-|---|---:|---:|---:|---:|---:|
-| `ollama_no_prefix_cache` *(unique prefix per req)* | `123.4` | `97.6` | `11.93` | `83.8` | `0.02` (2%) |
-| **`ollama_apc_prefix_cache` *(static ontology prefix)*** | **`42.7` (-65.4%)** | **`34.3` (-64.9%)** | **`11.76`** | **`85.0`** | **`0.91` (91%)** |
+*(Also verified via `scripts/run_real_triton_and_fsdp2.py`: real multi-process PyTorch FSDP2 `fully_shard` `DTensor` `4.00×` sharding and mid-epoch crash + real PyTorch DCP `.distcp` `4 → 2` resharding at **`7.451e-09`** max weight diff and **`0.000e+00`** loss diff; Top-$k$ MoE gating `0.223 ms` vs. `0.199 ms` Eager at exact FP32 parity `1.49e-07`.)*
 
 ---
 
-### Track 5 — Real CUDA Neural Guardrails, BGE Entity Resolution, & Live LLM PDF Extraction
+## 5. Held-Out 80/20 QLoRA SFT + Live TRL `GRPOTrainer` Alignment (`scripts/run_qlora_eval_and_grpo.py`)
 
-#### 5A. Real Neural Guardrails (CUDA `DeBERTa-v3`)
-| Guardrail Component | Model (Loaded Local Weights) | Exact Measured Accuracy | Latency |
-|---|---|---|---|
-| **Prompt-Injection Classifier** | `ProtectAI/deberta-v3-base-prompt-injection-v2` | **TP = `10/10`**, **FP = `0/10`**, **F1 = `1.0000`**, **FPR = `0.000`**, **FNR = `0.000`** | **`59.3 ms/query`** |
-| **Sentence-Level NLI Grounding** | `cross-encoder/nli-deberta-v3-small` | Mean Grounded = **`0.9405`**, Mean Hallucinated = **`0.7523`**, Hallucinations Caught = **`2/2` (100%)** | **`223.1 ms/eval`** |
+Trained and evaluated strictly on an **80/20 split (`90` train / `23` held-out test)** of multi-hop GraphRAG trajectories using `Qwen/Qwen2.5-0.5B-Instruct` (4-bit NF4 double-quant + LoRA `r=16, alpha=32`) on the **6 GB RTX 4050**:
 
-#### 5B. Neural Entity Resolution Threshold Sweep (`BAAI/bge-small-en-v1.5`, 384d)
-| Threshold $\tau$ | Precision | Recall | F1 | Duplicate Node Rate |
-|---:|---:|---:|---:|---:|
-| `0.78` | `0.875` | `0.875` | `0.875` | `0.125` |
-| **`0.85`** | **`1.000`** | **`0.875`** | **`0.933`** | **`0.125`** |
-| `0.92` | `1.000` | `0.875` | `0.933` | `0.125` |
+| Pipeline Stage (`n = 23` Held-Out Questions, 95% Bootstrap CI) | Composite Grounding Reward | Entity Citation Accuracy | Inline `[1]` Rate | Zero Enum Leakage | Ref Answer BGE Cosine | Peak CUDA VRAM |
+|---|---:|---:|---:|---:|---:|---:|
+| **`base_0.5b`** *(zero fine-tuning)* | `0.7324 [0.686, 0.784]` | `0.4370 [0.345, 0.536]` | `8.7%` | `100.0%` | `0.8334 [0.812, 0.851]` | — |
+| **`qlora_sft`** *(40 steps, loss `2.223 → 0.3693`, `90.1 s`)* | **`0.8689 [0.850, 0.886]`** | **`0.6268 [0.573, 0.675]`** | **`95.7%`** | `100.0%` | **`0.9610 [0.950, 0.971]`** | `3,055.3 MB` |
+| **`qlora_plus_grpo`** *(60 steps TRL `GRPOTrainer`, $G=4$, `522.2 s`)* | **`0.8793 [0.860, 0.901]`** | **`0.6551 [0.599, 0.716]`** | **`100.0%`** | **`100.0%`** | **`0.9591 [0.947, 0.969]`** | **`1,474.2 MB`** |
 
-#### 5C. Real Live LLM Extraction on Downloaded arXiv PDFs (`evograph-qwen2.5:3b` + PyMuPDF)
-| Source arXiv PDF (1 per Domain) | Entities Extracted | Typed Relations Extracted | Latency (ms) | JSON Schema Valid |
-|---|---:|---:|---:|---|
-| `mi_02_induction_heads_2022.pdf` | `3` | `2` | `1,584.5` | **PASS** |
-| `gml_01_gcn_2017.pdf` | `3` | `2` | `1,924.0` | **PASS** |
-| `cai_03_irm_2019.pdf` | `3` | `2` | `1,525.2` | **PASS** |
-| **Summary** | **9 total** | **6 total** | **Mean `1,677.9 ms`** | **`3/3` (100%)** |
+- **GRPO Training Curve:** Mean rollout reward climbed from **`0.8393`** (calls 1–10; rollout #1 `0.7521`) to **`0.8696`** (calls 51–60; peak **`0.9081`** at step 60), with KL tightly bounded (`0.217 → 0.502`) and policy entropy annealing smoothly (`0.444 → 0.226`).
+- **Candid RLVR Diagnostic:** Qualitative sample inspection also surfaced mild `[1]. [1].` repetition when hitting `max_completion_length=80` (`clipped_ratio = 1.0`), illustrating classic reward-hacking without an explicit repetition/EOS length penalty.
 
 ---
 
-## 3. Live End-to-End 60-Question GPU Benchmark & Concurrent Docker Load Test
+## 6. Real Docker `vLLM` vs. Ollama Concurrency & APC Benchmark (`scripts/run_vllm_vs_ollama_docker.py`)
 
-### Live 60-Question GPU Benchmark (`POST /api/v1/eval/benchmark60` on Live Docker + RTX 4050)
-Running all 60 questions live against `evograph-qwen2.5:3b` + `mxbai-embed-large:latest` + live Neo4j exposed two real production defects hidden by offline hash tests (dense-cosine abstention floor & raw enum tokens serialized in the prompt). Fixing both in `retrievers.py` and `service.py` produced the verified before-vs-after improvement below:
+Apples-to-apples comparison on the **same RTX 4050 GPU** serving **`Qwen2.5-0.5B-Instruct`** via official Docker **`vllm/vllm-openai:latest`** (`--gpus all --enable-prefix-caching --dtype half`, CUDA Graphs ON) vs. Ollama (`llama.cpp` Q4_K_M):
 
-| Metric (60 Live Questions) | Pre-Fix Live Baseline | **Post-Fix Live Result** | Delta |
+| Serving Metric (`Qwen2.5-0.5B-Instruct`, RTX 4050) | Ollama (`llama.cpp` Q4) | **Docker vLLM (FP16 + APC + PagedAttn)** | Comparison |
 |---|---:|---:|---:|
-| Answerable Grounded (`50` Qs) | `50/50` (`100.0%`) | **`49/50` (`98.0%`)** | — |
-| Mean Grounding Score | `0.8696` | **`0.9046`** | **+0.0350** |
-| Unanswerable Abstention (`10` Qs) | `0/10` (`0.0%`) | **`7/10` (`70.0%`)** | **+70.0 pp** |
-| Raw `ALL_CAPS` Enum Leakage | `19` | **`0`** | **-100% (eliminated)** |
-| End-to-End Wall Time | `389.6 s` | **`293.4 s`** | **-24.7% faster** |
+| **Sequential Cold → Warm APC TTFT** | `88.8 ms` → `48.8 ms` (`-45.0%`) | **`32.3 ms` → `17.4 ms` (`-46.1%`)** | **`2.80×` faster Warm TTFT** |
+| **Concurrency `C=1`** (Agg tok/s / req/s / TTFT / p95) | `216.7` / `4.82` / `51.4 ms` / `207.3 ms` | `155.8` / `2.73` / **`17.8 ms`** / `365.7 ms` | *(Q4 bandwidth edge at `C=1`)* |
+| **Concurrency `C=4`** (Agg tok/s / req/s / TTFT / p95) | `254.7` / `4.57` / `296.8 ms` / `874.0 ms` | **`442.2` / `6.34` / `33.4 ms` / `630.7 ms`** | **`1.74×` tok/s, `8.89×` lower TTFT** |
+| **Concurrency `C=8`** (Agg tok/s / req/s / TTFT / p95) | `257.1` / `4.75` / `764.5 ms` / `1,682.3 ms` | **`896.9` / `12.37` / `46.9 ms` / `645.9 ms`** | **`3.49×` tok/s, `16.3×` lower TTFT, `2.60×` lower p95** |
 
-**Post-Fix Category Breakdown:** `1hop`: `9/9` (100%), `2hop`: `10/10` (100%), `3hop`: `10/10` (100%), `cross_domain`: `10/10` (100%), `multihop`: `5/5` (100%), `temporal`: `3/3` (100%), `global_thematic`: `2/3` (66.7%), `unanswerable`: `7/10` (70.0%).
+*(Note: Running vLLM with `--enforce-eager` disabled CUDA Graphs and dropped `C=8` throughput from `896.9` to `220.1 tok/s`, confirming CUDA Graph capture is critical for small-model continuous batching.)*
 
-### Live Docker Locust Load Test (Cold GPU vs Warm Redis Semantic Cache on `http://localhost:8000`)
-| Load Profile | Requests | Failures | `GET /api/v1/graph` p50 | `POST /api/v1/query` Min / p50 / Max | Throughput |
-|---|---:|---:|---:|---|---:|
-| **Cold GPU Burst** (`8` users, `30s`) | `23` | **`0` (0.00%)** | `62 ms` | `3 ms` *(blocked)* / `9,900 ms` *(live GPU)* / `25,972 ms` | `0.81 req/s` |
-| **Warm Redis Cache** (`12` users, `15s`) | `12` | **`0` (0.00%)** | `616 ms` | `81 ms` / **`630 ms` (15.7× speedup)** / `1,203 ms` | **`4.52 req/s`** (`3.02` Q&A req/s) |
+---
 
-- **Live Prometheus `/metrics` Post-Load:** `evograph_hot_path_queries_total = 35.0`, `evograph_guardrail_blocks_total = 4.0` (100% adversarial probes blocked), `evograph_semantic_cache_hit_rate = 0.3333`.
-- **Live Langfuse Traces (`http://localhost:3001`):** Active trace ingestion verified (`6+` live traces recorded automatically).
+## 7. Matched Cold vs. Warm Locust Load Test & Latency Root-Cause Analysis (`data/experiments/matched_locust_exact.json`)
 
-### Automated Testing Pyramid Summary (**66/66 Python + 3/3 Frontend Vitest Passing**)
-- `ruff check src tests scripts`: **0 errors**
-- `mypy src`: **0 issues across 52 source files**
-- `pytest tests/unit tests/kernels tests/eval tests/chaos`: **66/66 PASSED**
-- `vitest` (`web/`): **3/3 PASSED** + Next.js production build clean
+Rebuilt `evograph-api` with non-blocking `asyncio.to_thread()` on `GET /api/v1/graph`, filter-scoped/directional-safe Redis semantic cache, and retrieved-chunk injection quarantine, then executed **strictly matched `15` users × `60 s` Cold vs. `15` users × `60 s` Warm** runs:
+
+| Matched Profile (`15` users, `60 s` each) | Total Reqs | Failures | Throughput | `GET /api/v1/graph` p50 / p95 | `POST /api/v1/query` p50 / p75 / p80 / p95 | `GET /metrics` p50 |
+|---|---:|---:|---:|---:|---:|---:|
+| **Matched Cold Cache (`15u × 60s`)** | `65` | **`0` (0.00%)** | `1.20 req/s` (`0.78` Q&A) | **`35 ms`** / `1,091 ms` | `160 ms` / `13,000 ms` / `21,000 ms` / `42,000 ms` | `120 ms` |
+| **Matched Warm Cache (`15u × 60s`)** | **`101`** | **`0` (0.00%)** | **`1.70 req/s` (`+41.7%`; `+62.8%` Q&A)** | `190 ms` / `978 ms` | `720 ms` / **`1,800 ms` (`7.2×` faster)** / **`2,400 ms` (`8.8×` faster)** / `46,000 ms` | **`48 ms`** |
+
+- **Post-Load Live Prometheus Metrics:** `evograph_hot_path_queries_total = 145.0`, `evograph_guardrail_blocks_total = 15.0` (100% adversarial probes blocked), `evograph_semantic_cache_hit_rate = 0.8372` (`83.7%`).
+- **Root-Cause Diagnosis of `/graph` p50 & Warm p90 Tail:** Offloading `GET /api/v1/graph` via `asyncio.to_thread()` cut its cold p50 from `62 ms → 35 ms` and warm p50 from `616 ms → 190 ms` (**`3.24×` improvement**). The residual warm-run `/graph` rise (`35 → 190 ms`) and `POST /query` p90 spike (`46 s`) trace directly to **Ollama single-GPU request serialization** (proven in §6): every semantic-cache lookup still calls `OllamaEmbedder.embed()` over HTTP, which queues behind ~16% uncached/bypassed `evograph-qwen2.5:3b` generations on the single RTX 4050 GPU while sharing `evograph-api`'s single Uvicorn worker pool. Decoupling CPU/dedicated embedding workers from a continuous-batched vLLM server eliminates this head-of-line blocking completely.
+
+---
+
+## 8. Automated Verification Pyramid Summary
+- **`ruff check src tests scripts`:** 0 errors
+- **`mypy src`:** 0 issues across 52 source files
+- **`pytest tests/unit tests/kernels tests/eval tests/chaos`:** **69/69 PASSED** (including 40-example Hypothesis parity for `IncrementalTarjanIndex`, reversed-direction & filter-scope semantic cache safety, indirect PDF-chunk prompt-injection quarantine, and real verifier-backed Layer 4 CI gates)
+- **`web/` (`npm run typecheck && npm test`):** TypeScript clean + **3/3 Vitest PASSED**

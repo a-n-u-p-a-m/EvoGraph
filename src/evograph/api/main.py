@@ -636,20 +636,24 @@ def create_app(
         year_min: int | None = None,
         year_max: int | None = None,
     ) -> dict[str, Any]:
-        with active_container.uow_factory() as uow:
-            nodes = uow.repo.list_nodes(domain=domain)
-            nodes = [
-                n
-                for n in nodes
-                if (year_min is None or n.year is None or n.year >= year_min)
-                and (year_max is None or n.year is None or n.year <= year_max)
-            ]
-            node_ids = {n.id for n in nodes}
-            edges = [
-                e
-                for e in uow.repo.list_edges()
-                if e.source_id in node_ids and e.target_id in node_ids
-            ]
+        def _load_graph() -> tuple[list[GraphNode], list[EvolutionaryEdge]]:
+            with active_container.uow_factory() as uow:
+                ns = uow.repo.list_nodes(domain=domain)
+                ns = [
+                    n
+                    for n in ns
+                    if (year_min is None or n.year is None or n.year >= year_min)
+                    and (year_max is None or n.year is None or n.year <= year_max)
+                ]
+                n_ids = {n.id for n in ns}
+                es = [
+                    e
+                    for e in uow.repo.list_edges()
+                    if e.source_id in n_ids and e.target_id in n_ids
+                ]
+                return ns, es
+
+        nodes, edges = await asyncio.to_thread(_load_graph)
 
         return {
             "nodes": [
